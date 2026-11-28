@@ -1,0 +1,80 @@
+name: Render SYSTEM WORLD Cinematic Intro Preview
+
+on:
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/render-cinematic-intro-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: system-cinematic-preview-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render gameplay-asset intro preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install renderer and video encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+
+      - name: Download Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Import canonical game assets
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          "$GODOT" --headless --editor --path "$PROJECT" --import
+
+      - name: Render intro using live gameplay worlds and shared GLB characters
+        shell: bash
+        env:
+          SYSTEM_INTRO_RENDER_DIR: ${{ runner.temp }}/system-intro-frames
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          mkdir -p "$SYSTEM_INTRO_RENDER_DIR"
+          xvfb-run -a "$GODOT" \
+            --path "$PROJECT" \
+            --rendering-method gl_compatibility \
+            --audio-driver Dummy \
+            --script res://tools/render_cinematic_intro_preview.gd
+
+      - name: Encode MP4 preview
+        shell: bash
+        run: |
+          ffmpeg -hide_banner -y -framerate 24 \
+            -i "$RUNNER_TEMP/system-intro-frames/frame_%05d.png" \
+            -c:v libx264 -preset medium -crf 18 \
+            -pix_fmt yuv420p -movflags +faststart \
+            "$RUNNER_TEMP/SYSTEM-WORLD-cinematic-intro-preview.mp4"
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,codec_type,width,height,r_frame_rate \
+            -of json "$RUNNER_TEMP/SYSTEM-WORLD-cinematic-intro-preview.mp4"
+
+      - name: Upload cinematic preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-WORLD-cinematic-intro-preview
+          path: ${{ runner.temp }}/SYSTEM-WORLD-cinematic-intro-preview.mp4
+          if-no-files-found: error
+          retention-days: 7
