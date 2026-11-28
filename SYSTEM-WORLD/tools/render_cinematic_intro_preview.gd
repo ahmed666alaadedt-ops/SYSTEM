@@ -34,6 +34,7 @@ func _initialize() -> void:
 	call_deferred("_render")
 
 func _render() -> void:
+	root.size = Vector2i(1280, 720)
 	Engine.max_fps = FPS
 	Engine.time_scale = 1.0
 	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
@@ -199,8 +200,8 @@ func _prepare_segment(segment: Dictionary) -> void:
 		else:
 			active_root.add_child(_rival)
 	var is_fight := bool(segment.fight)
-	var target := segment.target as Vector3
-	var camera_position := segment.camera as Vector3
+	var target: Vector3 = segment.target
+	var camera_position: Vector3 = segment.camera
 	if is_fight:
 		var fight_z := -45.0 if world_id == 2 else (-45.0 if world_id == 3 else 0.0)
 		_player.position = Vector3(-1.28, 0.0, fight_z)
@@ -220,7 +221,6 @@ func _prepare_segment(segment: Dictionary) -> void:
 		if is_instance_valid(_player_model):
 			_player_model.call("set_outfit", str(segment.outfit), 0)
 			_player_model.call("set_activity", "walk")
-	camera_position = camera_position
 	_camera.global_position = camera_position
 	_camera.look_at(target, Vector3.UP)
 	_background.modulate.a = 0.0
