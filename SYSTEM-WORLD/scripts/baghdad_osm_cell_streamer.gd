@@ -431,7 +431,7 @@ func _build_building_overview_feature(parent: Node3D, feature: Dictionary) -> in
 		instance.set_meta("system_facade_detail_level", "regional_extrusion_lod")
 		instance.set_meta("system_access_state", "regional_exterior_lod_no_collision_or_interior")
 		parent.add_child(instance)
-		if not sensitive_site and kind in ["mosque", "church"]:
+		if not sensitive_site and kind in ["mosque", "church", "monastery"]:
 			_add_polygon_worship_detail(parent, ring, height, kind, feature_id, tags)
 		built += 1
 	return built
@@ -733,7 +733,7 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 			if kind in ["villa", "palace"]:
 				_add_luxury_residential_entry_details(parent, ring, height, kind, feature_id, approach)
 		built += 1
-		if not sensitive_site and kind in ["church", "mosque"]:
+		if not sensitive_site and kind in ["church", "mosque", "monastery"]:
 			_add_polygon_worship_detail(parent, ring, height, kind, feature_id, tags)
 	return built
 
