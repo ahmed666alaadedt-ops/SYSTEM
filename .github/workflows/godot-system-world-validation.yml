@@ -21,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   validate:
@@ -30,6 +31,77 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Find latest successful Baghdad OSM source artifact for this branch
+        id: baghdad_osm_source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [ -z "$SOURCE_BRANCH" ]; then SOURCE_BRANCH="main"; fi
+          RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify-baghdad-osm-source.yml/runs?branch=$SOURCE_BRANCH&per_page=20" --jq '.workflow_runs | map(select(.conclusion == "success")) | .[0].id // empty')"
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::No successful Baghdad OSM source artifact exists for branch $SOURCE_BRANCH."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Using verified Baghdad OSM source run $RUN_ID for $SOURCE_BRANCH."
+
+      - name: Download verified Baghdad OSM data packs
+        uses: actions/download-artifact@v4
+        with:
+          name: SYSTEM-WORLD-Baghdad-OSM-boundary-candidate
+          path: ${{ runner.temp }}/baghdad-osm-artifact
+          run-id: ${{ steps.baghdad_osm_source.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install and validate Baghdad OSM runtime data
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          SOURCE="$RUNNER_TEMP/baghdad-osm-artifact"
+          install_pack() {
+            local archive="$1"
+            local destination="$2"
+            if [ ! -s "$SOURCE/$archive" ]; then
+              echo "::error::Required Baghdad OSM data pack is missing: $archive"
+              exit 1
+            fi
+            mkdir -p "$destination"
+            unzip -q "$SOURCE/$archive" -d "$destination"
+            test -s "$destination/manifest.json"
+            test -s "$destination/cells/0_0.json"
+          }
+          install_pack "baghdad-metric-cell-pack-bridge-extended.zip" "$PROJECT/data/geography/baghdad/cell_pack"
+          install_pack "baghdad-citywide-roads-1km.zip" "$PROJECT/data/geography/baghdad/regional_roads"
+          install_pack "baghdad-citywide-urban-1km.zip" "$PROJECT/data/geography/baghdad/regional_urban"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("SYSTEM-WORLD/data/geography/baghdad")
+          checks = [
+              ("cell_pack", 200.0, None),
+              ("regional_roads", 1000.0, ["roads"]),
+              ("regional_urban", 1000.0, [
+                  "buildings", "waterways", "bridges", "landuse", "amenities",
+                  "railway", "natural-water", "wetlands", "entrances"
+              ]),
+          ]
+          for folder, cell_size, layers in checks:
+              directory = root / folder
+              manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+              assert manifest["region_id"] == "iraq_baghdad_region", folder
+              assert manifest["coordinate_system"] == "SYSTEM_LOCAL_ECEF_TANGENT", folder
+              assert manifest["cell_size_m"] == cell_size, folder
+              if layers is not None:
+                  assert manifest["layers_included"] == layers, folder
+              assert (directory / "cells" / "0_0.json").is_file(), folder
+              print(f"Verified {folder}: {manifest['cell_count']} cells at {cell_size:g} m.")
+          PY
 
       - name: Download Godot 4.3
         shell: bash
