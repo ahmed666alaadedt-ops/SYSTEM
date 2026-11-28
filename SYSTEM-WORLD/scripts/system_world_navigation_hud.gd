@@ -151,7 +151,7 @@ func _build_settings_panel() -> void:
 	_master_volume_slider.custom_minimum_size.y = 32.0
 	_master_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _master_bus_index >= 0:
-		_master_volume_slider.value = AudioServer.get_bus_volume_linear(_master_bus_index) * 100.0
+		_master_volume_slider.value = db_to_linear(AudioServer.get_bus_volume_db(_master_bus_index)) * 100.0
 		_master_volume_slider.value_changed.connect(_on_master_volume_changed)
 	else:
 		_master_volume_slider.editable = false
@@ -293,7 +293,7 @@ func _toggle_camera_view() -> void:
 func _on_master_volume_changed(value: float) -> void:
 	if _master_bus_index < 0:
 		return
-	AudioServer.set_bus_volume_linear(_master_bus_index, clampf(value / 100.0, 0.0, 1.0))
+	AudioServer.set_bus_volume_db(_master_bus_index, linear_to_db(maxf(clampf(value / 100.0, 0.0, 1.0), 0.0001)))
 	_update_master_volume_label()
 
 
