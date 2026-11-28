@@ -579,7 +579,7 @@ func _apply_guide_world_outfit() -> void:
 	var world_id := str(WORLD_DATA[_selected_world].id)
 	var outfit_id := "modern"
 	match world_id:
-		"historical": outfit_id = "historical"
+		"historical": outfit_id = "babylonian"
 		"fantasy": outfit_id = "royal_witch"
 		"greed_island": outfit_id = "angelic"
 	_world_outfit_id = outfit_id
