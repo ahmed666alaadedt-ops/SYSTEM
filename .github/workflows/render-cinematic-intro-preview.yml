@@ -11,14 +11,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: system-cinematic-preview-${{ github.event.pull_request.number || github.ref_name }}
+  group: system-cinematic-preview-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   render:
     name: Render gameplay-asset intro preview
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
