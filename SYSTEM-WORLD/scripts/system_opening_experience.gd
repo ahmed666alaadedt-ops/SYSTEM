@@ -446,7 +446,10 @@ func _finish_intro() -> void:
 	_fighters.map(func(f): f.hide())
 	_combat_lines.map(func(l): l.hide())
 	_build_main_menu()
+	_menu.modulate.a = 0.0
 	_menu.show()
+	var menu_reveal := create_tween()
+	menu_reveal.tween_property(_menu,"modulate:a",1.0,0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_menu_visible = true
 	if is_instance_valid(_monster_visual):
 		_monster_visual.hide()
