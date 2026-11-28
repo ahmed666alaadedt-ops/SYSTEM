@@ -54,7 +54,7 @@ func _build_interface() -> void:
 
     guide_panel = PanelContainer.new()
     guide_panel.name = "MiyarGuidePanel"
-    guide_panel.anchor_left = 0.52
+    guide_panel.anchor_left = 0.48
     guide_panel.anchor_right = 0.98
     guide_panel.anchor_top = 0.12
     guide_panel.anchor_bottom = 0.90
@@ -62,7 +62,8 @@ func _build_interface() -> void:
     guide_panel.offset_right = 0.0
     guide_panel.offset_top = 0.0
     guide_panel.offset_bottom = 0.0
-    guide_panel.custom_minimum_size = Vector2(320, 360)
+    guide_panel.custom_minimum_size = Vector2(340, 380)
+    guide_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = PANEL_BG
     panel_style.border_color = Color(GOLD, 0.85)
@@ -163,6 +164,9 @@ func _add_tab(parent: GridContainer, title: String, section_id: String) -> Butto
     button.text = title
     button.custom_minimum_size = Vector2(88, 42)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.toggle_mode = true
+    button.add_theme_color_override("font_color", MUTED)
+    button.add_theme_color_override("font_pressed_color", GOLD)
     button.pressed.connect(_show_section.bind(section_id))
     parent.add_child(button)
     _section_buttons[section_id] = button
@@ -187,7 +191,8 @@ func _show_section(section_id: String) -> void:
         return
     for key in _section_buttons:
         var tab: Button = _section_buttons[key]
-        tab.button_pressed = key == section_id
+        tab.set_pressed_no_signal(key == section_id)
+        tab.add_theme_color_override("font_color", GOLD if key == section_id else MUTED)
     rewards_list.visible = section_id == "rewards"
     body_text.visible = section_id != "rewards"
     match section_id:
