@@ -34,6 +34,7 @@ func _initialize() -> void:
 	call_deferred("_render")
 
 func _render() -> void:
+	print("SYSTEM INTRO RENDER: boot")
 	root.size = Vector2i(1280, 720)
 	Engine.max_fps = FPS
 	Engine.time_scale = 1.0
@@ -53,6 +54,7 @@ func _render() -> void:
 	root.add_child(_main)
 	for frame in range(8):
 		await process_frame
+	print("SYSTEM INTRO RENDER: main scene ready")
 
 	# The rendered trailer is independent from the interactive opening/menu.
 	var old_opening := _main.get_node_or_null("SYSTEMOpeningExperience")
@@ -95,11 +97,14 @@ func _render() -> void:
 	}, 2)
 
 	_build_overlay()
+	print("SYSTEM INTRO RENDER: shared player and rival GLBs prepared")
 	await _render_logo("XSX", "A NEW WORLD AWAKENS", 3.0)
 
 	for segment in TOTAL_SEGMENTS:
+		print("SYSTEM INTRO RENDER: segment start ", segment.id)
 		await _prepare_segment(segment)
 		await _render_segment(segment)
+		print("SYSTEM INTRO RENDER: segment complete ", segment.id, " frames=", _frame_index)
 
 	await _render_logo("SYSTEM\nWORLD", "الإنسان نحو الارتقاء", 3.0)
 	print("SYSTEM CINEMATIC PREVIEW RENDER PASS: ", _frame_index, " frames saved to ", _output_dir)
@@ -263,6 +268,8 @@ func _capture_frame() -> void:
 		_fail("Could not save cinematic frame " + str(_frame_index))
 		return
 	_frame_index += 1
+	if _frame_index % 48 == 0:
+		print("SYSTEM INTRO RENDER: captured frames=", _frame_index)
 
 func _fail(message: String) -> void:
 	push_error("SYSTEM CINEMATIC PREVIEW FAIL: " + message)
