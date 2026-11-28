@@ -62,6 +62,7 @@
 ### فحص الجودة
 
 - CINEMATIC_INTRO_QA_CHECKLIST.md
+- CINEMATIC_INTRO_CURRENT_MP4_AUDIT.md — تدقيق بيانات ومعاينة مورد MP4 الحالي
 
 ## 5. مراحل التنفيذ
 
