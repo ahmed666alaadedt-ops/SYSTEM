@@ -200,6 +200,9 @@ func _on_navigation_pressed(key: String) -> void:
 			_toggle_manager_panel(main, "AccountMenu", "_toggle_panel", "واجهة الحساب غير متاحة حالياً.")
 		"worlds":
 			_toggle_manager_panel(main, "WorldPortalMenu", "_toggle_panel", "مركز العوالم غير متاح حالياً.")
+			var portal_menu := main.get_node_or_null("WorldPortalMenu")
+			if portal_menu != null and portal_menu.has_method("refresh_status"):
+				portal_menu.call("refresh_status")
 		"settings":
 			_settings_panel.visible = not _settings_panel.visible
 			if _settings_panel.visible:
