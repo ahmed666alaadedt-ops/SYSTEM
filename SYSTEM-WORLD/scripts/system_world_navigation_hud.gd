@@ -42,6 +42,10 @@ func _build_navigation() -> void:
 	_add_button(bar, "profile", "حسابي")
 	_add_button(bar, "worlds", "العوالم")
 	_add_button(bar, "settings", "الإعدادات")
+	_add_button(bar, "global_chat", "الدردشة العالمية")
+	_add_button(bar, "clan_chat", "دردشة الفريق")
+	_add_button(bar, "friends", "الأصدقاء")
+	_add_button(bar, "character", "تعديل الشخصية")
 	_add_button(bar, "close", "إغلاق")
 
 func _add_button(parent: HBoxContainer, key: String, caption: String) -> void:
@@ -231,8 +235,34 @@ func _on_navigation_pressed(key: String) -> void:
 			_settings_panel.visible = not _settings_panel.visible
 			if _settings_panel.visible:
 				_refresh_settings_status()
+		"global_chat":
+			_open_social_channel(main, "global")
+		"friends":
+			_open_social_channel(main, "friends")
+		"clan_chat":
+			var clan := main.get_node_or_null("ClanManager")
+			if clan != null and clan.has_method("open_clan_chat"):
+				clan.call("open_clan_chat")
+			else:
+				_show_feedback("دردشة الفريق غير متاحة حالياً.")
+		"character":
+			_toggle_manager_panel(main, "SYSTEMPlayerCharacterCreator", "_toggle_panel", "تعديل الشخصية غير متاح حالياً.")
 		"close":
 			_close_open_panels(main)
+
+
+func _open_social_channel(main: Node, channel: String) -> void:
+	var social := main.get_node_or_null("SocialChat")
+	if social == null:
+		_show_feedback("مركز الأصدقاء والدردشة غير متاح حالياً.")
+		return
+	var social_panel: Control = social.get("social_panel")
+	if social_panel != null and not social_panel.visible and social.has_method("_toggle_panel"):
+		social.call("_toggle_panel")
+	if channel == "global" and social.has_method("_show_global_chat"):
+		social.call("_show_global_chat")
+	elif channel == "friends" and social.has_method("_show_friends"):
+		social.call("_show_friends")
 
 func _toggle_manager_panel(main: Node, node_name: String, method_name: String, error_message: String) -> void:
 	var manager := main.get_node_or_null(node_name)
