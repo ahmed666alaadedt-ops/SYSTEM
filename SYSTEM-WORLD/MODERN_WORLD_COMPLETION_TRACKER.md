@@ -1,3 +1,9 @@
+## Antiques Tower artifact visual-detail pass — 28 November 2026
+
+- [x] Added civilization-specific low-cost 3D detail meshes to the 102 physical museum specimens: Mesopotamian cuneiform relief marks, Egyptian scarab wing details, classical amphora handles, Silk Road jade-disc ornament, and provenance medallions for research/private-gallery/market/vault displays.
+- [x] Added exact runtime assertions for every exhibit detail root and its generated mesh-detail count; existing unique artifact IDs, glass cases, pedestals, labels, Area3D interactions and floor metadata remain covered.
+- [ ] Await the exact-head Godot runtime validation and canonical Android APK export before marking this visual pass verified. These are procedural display enhancements, not finished photogrammetry or a claim of final cinematic art quality.
+
 ## Air transport payment security gate — 28 November 2026
 
 - [x] Removed the unsafe client-side behavior that marked an air ticket paid whenever a non-empty receipt string was supplied.
