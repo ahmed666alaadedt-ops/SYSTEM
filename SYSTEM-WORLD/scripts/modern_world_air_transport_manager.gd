@@ -17,6 +17,8 @@ const AIRSHIP_ROUTE_RADIUS_M := 3000.0
 const AIRSHIP_CRUISE_ALTITUDE_M := 190.0
 const AIRSHIP_SPEED_MPS := 17.5
 const CITY_AIRCRAFT_CAPACITY := 180
+const SCHEDULE_INTERVAL_SECONDS := 1800
+const BOARD_REFRESH_INTERVAL_SECONDS := 30.0
 
 var city_airports: Dictionary = {}
 var routes: Dictionary = {}
@@ -28,6 +30,7 @@ var _airship_station: Node3D
 var _baghdad_anchor_position: Vector3 = Vector3.ZERO
 var _airship_path_length: float = 0.0
 var _airship_dwell_remaining: float = 20.0
+var _board_refresh_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +53,10 @@ func _process(delta: float) -> void:
 				_airship_follow.progress = 0.0
 				_airship_dwell_remaining = 20.0
 	_update_passenger_arrivals()
+	_board_refresh_remaining -= delta
+	if _board_refresh_remaining <= 0.0:
+		_board_refresh_remaining = BOARD_REFRESH_INTERVAL_SECONDS
+		_refresh_terminal_route_boards()
 
 
 func _register_existing_city_airports() -> void:
@@ -128,7 +135,7 @@ func _register_route_pair(origin_id: String, destination_id: String, transport_t
 	var duration_minutes := maxi(minimum_duration, int(ceil(distance / transport_speed / 60.0)))
 	var route_id := origin_id + "__" + destination_id + "__" + transport_type
 	var reverse_id := destination_id + "__" + origin_id + "__" + transport_type
-	routes[route_id] = {"route_id": route_id, "origin_city_id": origin_id, "destination_city_id": destination_id, "transport_type": transport_type, "duration_minutes": duration_minutes, "capacity": route_capacity, "enabled": true}
+	routes[route_id] = {"route_id": route_id, "origin_city_id": origin_id, "destination_city_id": destination_id, "transport_type": transport_type, "duration_minutes": duration_minutes, "capacity": route_capacity, "schedule_interval_seconds": SCHEDULE_INTERVAL_SECONDS, "enabled": true}
 	routes[reverse_id] = {"route_id": reverse_id, "origin_city_id": destination_id, "destination_city_id": origin_id, "transport_type": transport_type, "duration_minutes": duration_minutes, "capacity": route_capacity, "enabled": true}
 
 
@@ -239,22 +246,50 @@ func _refresh_terminal_route_boards() -> void:
 		if terminal == null:
 			continue
 		var board := terminal.get_node_or_null("CityDestinationsBoard") as Label3D
-		if board == null:
-			continue
+		var departure_board := terminal.get_node_or_null("DepartureBoardLabel") as Label3D
+		var arrival_board := terminal.get_node_or_null("ArrivalBoardLabel") as Label3D
 		var destinations: Array[String] = []
+		var departures: Array[String] = []
+		var arrivals: Array[String] = []
 		for route in get_available_routes(str(city_id)):
-			if str(route.get("origin_city_id", "")) != str(city_id):
-				continue
 			var destination_id := str(route.get("destination_city_id", ""))
-			if destination_id == str(city_id) or not city_airports.has(destination_id):
-				continue
-			var destination: Dictionary = city_airports[destination_id]
-			var symbol := "✈" if str(route.get("transport_type", "")) == "aircraft" else "◉"
-			var destination_line := symbol + " " + str(destination.get("city_name", destination_id))
-			if not destinations.has(destination_line):
-				destinations.append(destination_line)
-		board.text = "وجهات الرحلات | CITY DESTINATIONS\n" + "\n".join(PackedStringArray(destinations.slice(0, 6)))
-		terminal.set_meta("system_route_board_destination_count", destinations.size())
+			var origin_id := str(route.get("origin_city_id", ""))
+			var transport_type := str(route.get("transport_type", ""))
+			var symbol := "✈" if transport_type == "aircraft" else "◉"
+			if origin_id == str(city_id) and destination_id != str(city_id) and city_airports.has(destination_id):
+				var destination: Dictionary = city_airports[destination_id]
+				var destination_line := symbol + " " + str(destination.get("city_name", destination_id))
+				if not destinations.has(destination_line):
+					destinations.append(destination_line)
+				var departure_time := get_next_departure_unix(str(route.get("route_id", "")))
+				departures.append("%s %s  %s  %s" % [symbol, str(destination.get("city_name", destination_id)), _format_board_time(departure_time), "مجدولة"])
+			elif destination_id == str(city_id) and origin_id != str(city_id) and city_airports.has(origin_id):
+				var origin: Dictionary = city_airports[origin_id]
+				var arrival_time := get_next_departure_unix(str(route.get("route_id", ""))) + int(route.get("duration_minutes", 5)) * 60
+				arrivals.append("%s %s  %s  %s" % [symbol, str(origin.get("city_name", origin_id)), _format_board_time(arrival_time), "متوقعة"])
+		if board != null:
+			board.text = "وجهات الرحلات | CITY DESTINATIONS\n" + "\n".join(PackedStringArray(destinations.slice(0, 6)))
+			terminal.set_meta("system_route_board_destination_count", destinations.size())
+		if departure_board != null:
+			departure_board.text = "المغادرات | DEPARTURES\n" + "\n".join(PackedStringArray(departures.slice(0, 4)))
+			departure_board.set_meta("system_schedule_preview_only", true)
+		if arrival_board != null:
+			arrival_board.text = "الوصول | ARRIVALS\n" + "\n".join(PackedStringArray(arrivals.slice(0, 4)))
+			arrival_board.set_meta("system_schedule_preview_only", true)
+
+
+func get_next_departure_unix(route_id: String, now_unix: int = -1) -> int:
+	if not routes.has(route_id):
+		return -1
+	var route: Dictionary = routes[route_id]
+	var interval := maxi(60, int(route.get("schedule_interval_seconds", SCHEDULE_INTERVAL_SECONDS)))
+	var now := now_unix if now_unix >= 0 else int(Time.get_unix_time_from_system())
+	return (int(now / interval) + 1) * interval
+
+
+func _format_board_time(unix_time: int) -> String:
+	var clock: Dictionary = Time.get_datetime_dict_from_unix_time(unix_time)
+	return "%02d:%02d" % [int(clock.get("hour", 0)), int(clock.get("minute", 0))]
 
 
 func request_route_selection(player_id: String, origin_city_id: String) -> Array:
