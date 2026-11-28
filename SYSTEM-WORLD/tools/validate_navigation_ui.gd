@@ -119,7 +119,19 @@ func _run_validation() -> void:
 					_fail("Close button left a panel open: " + node_name + "." + property_name)
 					return
 
-	print("SYSTEM NAVIGATION QA PASS: all eight navigation buttons are present; map, inventory, missions, shop, profile, worlds and settings open their intended interfaces; camera setting changes mode; close dismisses open panels.")
+	_press(hud, "map")
+	if not bool(hud.get("_map_panel").visible):
+		_fail("Map panel did not reopen before Android back-key validation.")
+		return
+	var back_event := InputEventAction.new()
+	back_event.action = "ui_cancel"
+	back_event.pressed = true
+	hud.call("_unhandled_input", back_event)
+	if bool(hud.get("_map_panel").visible):
+		_fail("Android back/ui_cancel did not dismiss the open map panel.")
+		return
+
+	print("SYSTEM NAVIGATION QA PASS: all eight navigation buttons are present; map, inventory, missions, shop, profile, worlds and settings open their intended interfaces; camera setting changes mode; close and Android back dismiss open panels.")
 	quit(0)
 
 func _press(hud: Node, key: String) -> void:
