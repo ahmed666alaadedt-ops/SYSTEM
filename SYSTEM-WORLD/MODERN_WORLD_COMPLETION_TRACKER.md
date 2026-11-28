@@ -1,3 +1,11 @@
+## Baghdad OSM park vegetation pass — 28 November 2026
+
+- [x] Added deterministic tree placement sampled only inside mapped OSM green-space polygons: leisure parks/gardens/commons/recreation grounds, grass/meadow/forest/orchard/village-green landuse, natural wood/scrub and tree/grass landcover.
+- [x] Added separate trunk and canopy MultiMeshes, with per-cell caps and lower-density regional overview spacing to control Android draw calls and instance counts.
+- [x] Each generated tree retains its source OSM feature ID and mapped tag provenance; residential polygons are excluded.
+- [x] Added a Godot runtime regression for polygon containment, source attribution, batched tree geometry and non-park exclusion.
+- [ ] Exact-head Godot validation and Android device performance inspection remain required. This is mapped park vegetation, not completion of the separate million-plant citywide target.
+
 ## Antiques Tower artifact visual-detail pass — 28 November 2026
 
 - [x] Added civilization-specific low-cost 3D detail meshes to the 102 physical museum specimens: Mesopotamian cuneiform relief marks, Egyptian scarab wing details, classical amphora handles, Silk Road jade-disc ornament, and provenance medallions for research/private-gallery/market/vault displays.
