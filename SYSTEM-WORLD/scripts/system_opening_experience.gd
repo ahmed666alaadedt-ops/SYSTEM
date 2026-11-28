@@ -183,7 +183,8 @@ func _build_intro_combat_art() -> void:
 func _start_intro() -> void:
 	_intro_running = true
 	_menu_visible = false
-	_menu.hide() if is_instance_valid(_menu) else null
+	if is_instance_valid(_menu):
+		_menu.hide()
 	_skip_button.show()
 	_show_beat(0)
 
@@ -455,15 +456,24 @@ func _update_world_theme(index: int) -> void:
 			_world_buttons[i].add_theme_stylebox_override("normal",_panel_style(accent,0.9 if i == index else 0.48))
 
 func _enter_selected_world() -> void:
-	var data: Dictionary = WORLD_DATA[_selected_world]
-	var world_id := str(data.id)
-	var bridge := get_node_or_null("/root/SYSTEMAndroidBridge")
-	if bridge != null and bridge.has_method("request_world_entry"):
-		bridge.call("request_world_entry",world_id)
-	# For the in-game native Godot launch, notify the owning MainScene as well.
-	var main := get_parent()
-	if main != null and main.has_method("enter_world_from_opening"):
-		main.call("enter_world_from_opening",world_id)
+	var world_id := str(WORLD_DATA[_selected_world].id)
+	var world_manager := get_parent().get("world_manager") as Node
+	if world_manager == null:
+		push_warning("SYSTEM opening: WorldManager is unavailable; keep the world menu open.")
+		return
+	var target_id := 2
+	match world_id:
+		"fantasy":
+			target_id = 0
+		"historical":
+			target_id = 1
+		"modern":
+			target_id = 2
+		"greed_island":
+			target_id = 3
+	world_manager.call("switch_world",target_id)
+	var active_root: Node3D = world_manager.call("get_active_world")
+	get_parent().set("active_world_root",active_root)
 	visible = false
 	queue_free()
 
