@@ -429,13 +429,17 @@ func set_eye_direction(direction: Vector2) -> void:
 
 func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	if not is_instance_valid(imported_model):
+		if is_instance_valid(fallback_model) and fallback_model.has_method("set_outfit"):
+			fallback_model.call("set_outfit",outfit_id,variant_index)
 		return
 	var palettes := {
 		"civilian": [Color8(54, 82, 92), Color8(86, 68, 48), Color8(72, 78, 83), Color8(48, 76, 62)],
 		"modern": [Color8(22, 48, 70), Color8(38, 62, 78), Color8(48, 52, 62), Color8(30, 76, 78)],
 		"historical": [Color8(112, 62, 34), Color8(92, 46, 38), Color8(142, 112, 62), Color8(54, 68, 52)],
 		"mythic": [Color8(58, 42, 112), Color8(112, 70, 34), Color8(38, 68, 112), Color8(112, 42, 64)],
+		"royal_witch": [Color8(48, 24, 76), Color8(78, 34, 102), Color8(34, 38, 78), Color8(112, 72, 132)],
 		"greed_island": [Color8(38, 104, 92), Color8(76, 82, 42), Color8(62, 62, 112), Color8(132, 76, 32)],
+		"angelic": [Color8(238, 226, 190), Color8(218, 222, 232), Color8(244, 238, 218), Color8(198, 166, 104)],
 		"hunter": [Color8(20, 48, 82), Color8(30, 64, 82), Color8(36, 42, 68), Color8(62, 54, 36)],
 		"guard": [Color8(72, 42, 28), Color8(46, 58, 72), Color8(72, 62, 34), Color8(42, 66, 54)],
 		"royal": [Color8(86, 54, 104), Color8(105, 74, 34), Color8(44, 62, 104), Color8(92, 42, 54)],
