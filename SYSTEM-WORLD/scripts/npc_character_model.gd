@@ -436,6 +436,7 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		"civilian": [Color8(54, 82, 92), Color8(86, 68, 48), Color8(72, 78, 83), Color8(48, 76, 62)],
 		"modern": [Color8(22, 48, 70), Color8(38, 62, 78), Color8(48, 52, 62), Color8(30, 76, 78)],
 		"historical": [Color8(112, 62, 34), Color8(92, 46, 38), Color8(142, 112, 62), Color8(54, 68, 52)],
+		"babylonian": [Color8(112, 62, 28), Color8(35, 76, 112), Color8(132, 94, 38), Color8(48, 62, 76)],
 		"mythic": [Color8(58, 42, 112), Color8(112, 70, 34), Color8(38, 68, 112), Color8(112, 42, 64)],
 		"royal_witch": [Color8(48, 24, 76), Color8(78, 34, 102), Color8(34, 38, 78), Color8(112, 72, 132)],
 		"greed_island": [Color8(38, 104, 92), Color8(76, 82, 42), Color8(62, 62, 112), Color8(132, 76, 32)],
@@ -509,6 +510,18 @@ func _apply_combat_costume_details(outfit_id: String, cloth_color: Color) -> voi
 				_add_costume_box(details, "Bracer", Vector3(side * 0.37, 0.94, -0.04), Vector3(0.13, 0.28, 0.16), Color(0.48, 0.25, 0.12), 0.15)
 			_add_costume_box(details, "WaistSash", Vector3(0.0, 0.94, -0.02), Vector3(0.55, 0.11, 0.31), Color(0.64, 0.12, 0.12), 0.12)
 			_add_costume_box(details, "GoldenCrest", Vector3(0.0, 1.66, -0.12), Vector3(0.16, 0.10, 0.07), gold, 0.12)
+		"babylonian":
+			# Babylonian-inspired bronze armor with lapis-blue and gold relief accents.
+			_add_costume_box(details, "BabylonianBronzeCuirass", Vector3(0.0, 1.22, -0.19), Vector3(0.49, 0.48, 0.12), Color(0.48, 0.25, 0.10), 0.2)
+			for row in range(3):
+				var plate_color := Color(0.08, 0.25, 0.42) if row % 2 == 0 else gold
+				_add_costume_box(details, "BabylonianReliefBand", Vector3(0.0, 1.30 - row * 0.13, -0.263), Vector3(0.43, 0.045, 0.025), plate_color, 0.14)
+			for side in [-1.0, 1.0]:
+				_add_costume_box(details, "BabylonianShoulderGuard", Vector3(side * 0.30, 1.39, -0.02), Vector3(0.22, 0.14, 0.25), gold, 0.16)
+				_add_costume_box(details, "BabylonianBracer", Vector3(side * 0.37, 0.94, -0.04), Vector3(0.13, 0.28, 0.16), Color(0.08, 0.25, 0.42), 0.18)
+			_add_costume_box(details, "BabylonianRoyalSash", Vector3(0.0, 0.94, -0.02), Vector3(0.55, 0.11, 0.31), Color(0.08, 0.25, 0.42), 0.16)
+			_add_costume_box(details, "BabylonianSunCrest", Vector3(0.0, 1.66, -0.12), Vector3(0.18, 0.12, 0.07), gold, 0.12)
+			_add_costume_box(details, "LapisChestEmblem", Vector3(0.0, 1.23, -0.285), Vector3(0.12, 0.12, 0.025), Color(0.05, 0.22, 0.42), 0.12)
 		"royal_witch", "mythic", "fantasy":
 			_add_costume_box(details, "ArcaneBreastplate", Vector3(0.0, 1.22, -0.20), Vector3(0.46, 0.43, 0.10), Color(0.16, 0.10, 0.30), 0.30)
 			_add_costume_box(details, "ArcaneSigil", Vector3(0.0, 1.24, -0.263), Vector3(0.13, 0.19, 0.025), Color(0.40, 0.86, 0.78), 0.12)
