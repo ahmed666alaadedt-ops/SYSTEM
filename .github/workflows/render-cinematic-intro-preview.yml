@@ -25,8 +25,11 @@ jobs:
 
       - name: Install renderer and video encoder
         run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+          if ! command -v xvfb-run >/dev/null 2>&1; then sudo apt-get install -y xvfb; fi
+          if ! command -v ffmpeg >/dev/null 2>&1; then sudo apt-get install -y ffmpeg; fi
+          if ! ldconfig -p | grep -q "libGL.so.1"; then sudo apt-get install -y libgl1-mesa-dri; fi
+          command -v xvfb-run
+          command -v ffmpeg
 
       - name: Download Godot 4.3
         shell: bash
