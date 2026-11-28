@@ -472,6 +472,115 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 			material.roughness = 0.78
 			mesh_node.material_override = material
 
+	_apply_combat_costume_details(outfit_id.to_lower(), cloth_color)
+
+## Adds a distinct silhouette and visible equipment to the guide's world-specific
+## costume. These generated accessories are a visual pass; final tailored cloth
+## simulation and authored costume meshes remain a separate art-production task.
+func _apply_combat_costume_details(outfit_id: String, cloth_color: Color) -> void:
+	if not is_instance_valid(imported_model):
+		return
+	var old_details := imported_model.get_node_or_null("SYSTEMCombatCostumeDetails")
+	if is_instance_valid(old_details):
+		old_details.queue_free()
+	var details := Node3D.new()
+	details.name = "SYSTEMCombatCostumeDetails"
+	imported_model.add_child(details)
+	var dark := Color(0.045, 0.055, 0.075)
+	var metal := Color(0.62, 0.68, 0.74)
+	var gold := Color(0.82, 0.61, 0.24)
+	var accent := cloth_color.lightened(0.24)
+	match outfit_id:
+		"modern":
+			_add_costume_box(details, "TacticalChestPlate", Vector3(0.0, 1.20, -0.205), Vector3(0.48, 0.42, 0.095), dark, 0.38)
+			_add_costume_box(details, "ArmoredShoulderL", Vector3(-0.29, 1.37, -0.01), Vector3(0.20, 0.16, 0.25), metal, 0.28)
+			_add_costume_box(details, "ArmoredShoulderR", Vector3(0.29, 1.37, -0.01), Vector3(0.20, 0.16, 0.25), metal, 0.28)
+			_add_costume_box(details, "ChestHarness", Vector3(0.0, 1.20, -0.265), Vector3(0.08, 0.43, 0.025), gold, 0.24)
+			_add_costume_box(details, "UtilityBelt", Vector3(0.0, 0.91, -0.02), Vector3(0.53, 0.10, 0.30), dark, 0.30)
+			for side in [-1.0, 1.0]:
+				_add_costume_box(details, "ForearmGuard", Vector3(side * 0.37, 0.94, -0.04), Vector3(0.13, 0.28, 0.17), metal, 0.24)
+				_add_costume_box(details, "TacticalPouch", Vector3(side * 0.24, 0.91, -0.19), Vector3(0.12, 0.13, 0.09), accent, 0.20)
+		"historical":
+			_add_costume_box(details, "LamellarTorsoArmor", Vector3(0.0, 1.22, -0.19), Vector3(0.49, 0.48, 0.12), Color(0.39, 0.18, 0.10), 0.18)
+			for row in range(3):
+				_add_costume_box(details, "LamellarPlate", Vector3(0.0, 1.30 - row * 0.13, -0.263), Vector3(0.43, 0.045, 0.025), gold, 0.12)
+			for side in [-1.0, 1.0]:
+				_add_costume_box(details, "HistoricalShoulderGuard", Vector3(side * 0.30, 1.39, -0.02), Vector3(0.22, 0.12, 0.25), gold, 0.18)
+				_add_costume_box(details, "Bracer", Vector3(side * 0.37, 0.94, -0.04), Vector3(0.13, 0.28, 0.16), Color(0.48, 0.25, 0.12), 0.15)
+			_add_costume_box(details, "WaistSash", Vector3(0.0, 0.94, -0.02), Vector3(0.55, 0.11, 0.31), Color(0.64, 0.12, 0.12), 0.12)
+			_add_costume_box(details, "GoldenCrest", Vector3(0.0, 1.66, -0.12), Vector3(0.16, 0.10, 0.07), gold, 0.12)
+		"royal_witch", "mythic", "fantasy":
+			_add_costume_box(details, "ArcaneBreastplate", Vector3(0.0, 1.22, -0.20), Vector3(0.46, 0.43, 0.10), Color(0.16, 0.10, 0.30), 0.30)
+			_add_costume_box(details, "ArcaneSigil", Vector3(0.0, 1.24, -0.263), Vector3(0.13, 0.19, 0.025), Color(0.40, 0.86, 0.78), 0.12)
+			for side in [-1.0, 1.0]:
+				_add_costume_box(details, "EnchantedShoulder", Vector3(side * 0.30, 1.39, -0.01), Vector3(0.21, 0.15, 0.23), Color(0.35, 0.22, 0.56), 0.22)
+				_add_costume_capsule(details, "ArcaneBracer", Vector3(side * 0.37, 0.96, -0.05), 0.075, 0.30, Color(0.55, 0.40, 0.82))
+			_add_costume_box(details, "SpellBelt", Vector3(0.0, 0.94, -0.02), Vector3(0.52, 0.09, 0.30), gold, 0.16)
+			_add_costume_box(details, "WitchMantle", Vector3(0.0, 1.26, 0.16), Vector3(0.60, 0.52, 0.08), Color(0.12, 0.07, 0.22), 0.28)
+			_add_costume_box(details, "Diadem", Vector3(0.0, 1.70, -0.04), Vector3(0.30, 0.055, 0.08), gold, 0.12)
+		"greed_island":
+			_add_costume_box(details, "IslandExplorerVest", Vector3(0.0, 1.20, -0.20), Vector3(0.48, 0.45, 0.09), Color(0.16, 0.30, 0.23), 0.72)
+			_add_costume_box(details, "ExplorerHarness", Vector3(0.0, 1.19, -0.265), Vector3(0.07, 0.44, 0.025), gold, 0.52)
+			_add_costume_box(details, "ExplorerBelt", Vector3(0.0, 0.94, -0.02), Vector3(0.54, 0.10, 0.30), Color(0.28, 0.20, 0.12), 0.72)
+			_add_costume_box(details, "FieldPack", Vector3(0.0, 1.19, 0.24), Vector3(0.38, 0.45, 0.18), Color(0.24, 0.20, 0.12), 0.82)
+			for side in [-1.0, 1.0]:
+				_add_costume_box(details, "ExplorerShoulder", Vector3(side * 0.29, 1.37, -0.01), Vector3(0.18, 0.12, 0.22), accent, 0.65)
+				_add_costume_box(details, "MapPouch", Vector3(side * 0.24, 0.92, -0.19), Vector3(0.13, 0.15, 0.10), Color(0.53, 0.34, 0.15), 0.8)
+		"angelic":
+			_add_costume_box(details, "AngelicBattleBodice", Vector3(0.0, 1.22, -0.20), Vector3(0.46, 0.46, 0.10), Color(0.90, 0.87, 0.76), 0.26)
+			_add_costume_box(details, "GoldenBreastplateTrim", Vector3(0.0, 1.22, -0.265), Vector3(0.10, 0.40, 0.025), gold, 0.18)
+			_add_costume_box(details, "AngelicWaistGuard", Vector3(0.0, 0.94, -0.02), Vector3(0.54, 0.10, 0.30), gold, 0.18)
+			for side in [-1.0, 1.0]:
+				var wing := _add_costume_box(details, "AngelWing", Vector3(side * 0.39, 1.40, 0.20), Vector3(0.22, 0.62, 0.07), Color(0.96, 0.94, 0.86), 0.35)
+				wing.rotation.z = side * -0.30
+				_add_costume_box(details, "GoldenShoulder", Vector3(side * 0.29, 1.39, -0.01), Vector3(0.20, 0.13, 0.22), gold, 0.18)
+			_add_costume_torus(details, "Halo", Vector3(0.0, 1.91, 0.0), 0.15, 0.018, gold)
+
+func _add_costume_box(parent: Node3D, part_name: String, at: Vector3, dimensions: Vector3, tint: Color, roughness: float) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	var node := MeshInstance3D.new()
+	node.name = part_name
+	node.mesh = mesh
+	node.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = roughness
+	material.metallic = 0.35 if roughness < 0.4 else 0.08
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _add_costume_capsule(parent: Node3D, part_name: String, at: Vector3, radius: float, height: float, tint: Color) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	var node := MeshInstance3D.new()
+	node.name = part_name
+	node.mesh = mesh
+	node.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.32
+	node.material_override = material
+	parent.add_child(node)
+
+func _add_costume_torus(parent: Node3D, part_name: String, at: Vector3, radius: float, thickness: float, tint: Color) -> void:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = radius - thickness
+	mesh.outer_radius = radius + thickness
+	var node := MeshInstance3D.new()
+	node.name = part_name
+	node.mesh = mesh
+	node.position = at
+	node.rotation.x = deg_to_rad(90.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = 0.72
+	material.roughness = 0.2
+	node.material_override = material
+	parent.add_child(node)
+
 func _sanitize_empty_mesh_instances(root: Node) -> void:
 	for child in root.get_children():
 		if child is MeshInstance3D:
