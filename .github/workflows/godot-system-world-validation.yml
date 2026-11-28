@@ -222,3 +222,38 @@ jobs:
           path: ${{ runner.temp }}/baghdad-tower-operations-validation.log
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Render cinematic intro preview from live game worlds and shared GLBs
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        env:
+          SYSTEM_INTRO_RENDER_DIR: ${{ runner.temp }}/system-intro-frames
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgl1-mesa-dri
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          mkdir -p "$SYSTEM_INTRO_RENDER_DIR"
+          xvfb-run -a "$GODOT" \
+            --path "$PROJECT" \
+            --rendering-method gl_compatibility \
+            --audio-driver Dummy \
+            --script res://tools/render_cinematic_intro_preview.gd
+          ffmpeg -hide_banner -y -framerate 24 \
+            -i "$SYSTEM_INTRO_RENDER_DIR/frame_%05d.png" \
+            -c:v libx264 -preset medium -crf 18 \
+            -pix_fmt yuv420p -movflags +faststart \
+            "$RUNNER_TEMP/SYSTEM-WORLD-cinematic-intro-preview.mp4"
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,codec_type,width,height,r_frame_rate \
+            -of json "$RUNNER_TEMP/SYSTEM-WORLD-cinematic-intro-preview.mp4"
+
+      - name: Upload cinematic intro preview artifact
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-WORLD-cinematic-intro-preview
+          path: ${{ runner.temp }}/SYSTEM-WORLD-cinematic-intro-preview.mp4
+          if-no-files-found: ignore
+          retention-days: 7
