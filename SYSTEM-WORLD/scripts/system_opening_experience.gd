@@ -324,6 +324,9 @@ func _finish_intro() -> void:
 	if is_instance_valid(_element_visual):
 		_element_visual.hide()
 	_update_world_theme(_selected_world)
+	var navigation_hud := get_parent().get_node_or_null("WorldNavigationHUD")
+	if navigation_hud != null:
+		navigation_hud.show()
 
 func _build_main_menu() -> void:
 	if is_instance_valid(_menu):
@@ -546,6 +549,9 @@ func _enter_selected_world() -> void:
 	world_manager.call("switch_world",target_id)
 	var active_root: Node3D = world_manager.call("get_active_world")
 	get_parent().set("active_world_root",active_root)
+	var navigation_hud := get_parent().get_node_or_null("WorldNavigationHUD")
+	if navigation_hud != null:
+		navigation_hud.show()
 	visible = false
 	queue_free()
 
