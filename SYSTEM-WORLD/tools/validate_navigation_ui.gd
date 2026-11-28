@@ -99,9 +99,9 @@ func _run_validation() -> void:
 	if volume_slider == null or master_bus < 0:
 		_fail("Master volume slider or Master audio bus is missing.")
 		return
-	var original_volume := AudioServer.get_bus_volume_linear(master_bus)
+	var original_volume: float = db_to_linear(AudioServer.get_bus_volume_db(master_bus))
 	volume_slider.value = 35.0
-	if not is_equal_approx(AudioServer.get_bus_volume_linear(master_bus), 0.35):
+	if not is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(master_bus)), 0.35):
 		_fail("Master volume slider did not update the actual audio bus.")
 		return
 	volume_slider.value = original_volume * 100.0
