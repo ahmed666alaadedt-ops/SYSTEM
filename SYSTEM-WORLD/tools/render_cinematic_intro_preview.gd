@@ -1,0 +1,269 @@
+extends SceneTree
+
+const FPS := 24
+const TOTAL_SEGMENTS := [
+	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"babylonian","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"modern_combat","world":2,"title":"الحرب الحديثة","caption":"معدات معاصرة ومواجهات تكتيكية","outfit":"modern","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"elements","world":0,"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","outfit":"mythic","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.2, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"world_modern","world":2,"title":"العالم الحديث","caption":"مدن معاصرة وشوارع نابضة وحياة لا تتوقف","outfit":"modern","fight":false,"seconds":4.0,"camera":Vector3(0.0, 34.0, 48.0),"target":Vector3(0.0, 9.0, -45.0)},
+	{"id":"world_historical","world":1,"title":"العالم التاريخي","caption":"بابل والحضارات القديمة ومعالمها العظيمة","outfit":"babylonian","fight":false,"seconds":4.0,"camera":Vector3(0.0, 40.0, 70.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_fantasy","world":0,"title":"العالم الخيالي","caption":"جبال وقلاع وغابات وبلورات سحرية","outfit":"mythic","fight":false,"seconds":4.0,"camera":Vector3(0.0, 42.0, 72.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":4.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
+]
+
+const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
+
+var _main: Node3D
+var _world_manager: Node
+var _camera: Camera3D
+var _rival: Node3D
+var _overlay: CanvasLayer
+var _background: ColorRect
+var _title: Label
+var _caption: Label
+var _logo: Label
+var _frame_top: ColorRect
+var _frame_bottom: ColorRect
+var _player: CharacterBody3D
+var _player_model: Node3D
+var _frame_index := 0
+var _output_dir := ""
+
+func _initialize() -> void:
+	call_deferred("_render")
+
+func _render() -> void:
+	Engine.max_fps = FPS
+	Engine.time_scale = 1.0
+	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
+	if _output_dir.is_empty():
+		_output_dir = OS.get_user_data_dir().path_join("system_intro_preview_frames")
+	DirAccess.make_dir_recursive_absolute(_output_dir)
+
+	var packed := load("res://MainScene.tscn") as PackedScene
+	if packed == null:
+		_fail("MainScene.tscn could not be loaded.")
+		return
+	_main = packed.instantiate() as Node3D
+	if _main == null:
+		_fail("MainScene did not instantiate as Node3D.")
+		return
+	root.add_child(_main)
+	for frame in range(8):
+		await process_frame
+
+	# The rendered trailer is independent from the interactive opening/menu.
+	var old_opening := _main.get_node_or_null("SYSTEMOpeningExperience")
+	if old_opening != null:
+		old_opening.queue_free()
+	var hud := _main.get_node_or_null("SYSTEMWorldNavigationHUD")
+	if hud != null:
+		hud.hide()
+
+	_world_manager = _main.get("world_manager") as Node
+	_player = _main.get("player") as CharacterBody3D
+	if _world_manager == null or _player == null:
+		_fail("The live WorldManager or player actor is unavailable.")
+		return
+
+	_camera = Camera3D.new()
+	_camera.name = "SYSTEMIntroRenderCamera"
+	_camera.fov = 42.0
+	_camera.near = 0.05
+	_camera.far = 900.0
+	_main.add_child(_camera)
+	_camera.current = true
+
+	_rival = CHARACTER_MODEL_SCRIPT.new() as Node3D
+	_rival.name = "SYSTEMIntroRivalSharedGLB"
+	_rival.call("configure", {
+		"name":"SYSTEMIntroRival",
+		"gender":"female",
+		"age":26,
+		"age_group":"adult",
+		"body_type":"athletic",
+		"height_type":"average",
+		"skin_tone":"warm",
+		"hair_style":"long",
+		"hair_color":"black",
+		"eye_color":"brown",
+		"job":"hunter",
+		"world_id":"modern",
+		"is_player_character":true
+	}, 2)
+
+	_build_overlay()
+	await _render_logo("XSX", "A NEW WORLD AWAKENS", 3.0)
+
+	for segment in TOTAL_SEGMENTS:
+		await _prepare_segment(segment)
+		await _render_segment(segment)
+
+	await _render_logo("SYSTEM\nWORLD", "الإنسان نحو الارتقاء", 3.0)
+	print("SYSTEM CINEMATIC PREVIEW RENDER PASS: ", _frame_index, " frames saved to ", _output_dir)
+	quit(0)
+
+func _build_overlay() -> void:
+	_overlay = CanvasLayer.new()
+	_overlay.name = "SYSTEMIntroRenderOverlay"
+	_overlay.layer = 120
+	_main.add_child(_overlay)
+
+	var root_control := Control.new()
+	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(root_control)
+
+	_background = ColorRect.new()
+	_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_background.color = Color.BLACK
+	root_control.add_child(_background)
+
+	_title = Label.new()
+	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_title.position = Vector2(-520, 82)
+	_title.size = Vector2(1040, 72)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", 42)
+	_title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.64))
+	root_control.add_child(_title)
+
+	_caption = Label.new()
+	_caption.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_caption.position = Vector2(-520, 150)
+	_caption.size = Vector2(1040, 54)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.add_theme_font_size_override("font_size", 24)
+	_caption.add_theme_color_override("font_color", Color(0.9, 0.88, 0.82))
+	root_control.add_child(_caption)
+
+	_logo = Label.new()
+	_logo.set_anchors_preset(Control.PRESET_CENTER)
+	_logo.position = Vector2(-420, -140)
+	_logo.size = Vector2(840, 280)
+	_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_logo.add_theme_font_size_override("font_size", 112)
+	_logo.add_theme_color_override("font_color", Color(0.92, 0.72, 0.38))
+	_logo.add_theme_color_override("font_shadow_color", Color(0.62, 0.12, 0.06, 0.85))
+	_logo.add_theme_constant_override("shadow_offset_y", 7)
+	root_control.add_child(_logo)
+
+	_frame_top = ColorRect.new()
+	_frame_top.color = Color(0.006, 0.006, 0.009, 0.98)
+	_frame_top.anchor_right = 1.0
+	_frame_top.offset_bottom = 54
+	_frame_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(_frame_top)
+
+	_frame_bottom = ColorRect.new()
+	_frame_bottom.color = Color(0.006, 0.006, 0.009, 0.98)
+	_frame_bottom.anchor_top = 1.0
+	_frame_bottom.anchor_right = 1.0
+	_frame_bottom.offset_top = -54
+	_frame_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(_frame_bottom)
+
+func _render_logo(text_value: String, caption_value: String, duration: float) -> void:
+	_background.color = Color(0.008, 0.007, 0.012, 1.0)
+	_background.modulate.a = 1.0
+	_title.text = "كل العوالم تبدأ من هنا" if text_value.begins_with("SYSTEM") else "بوابة إلى عوالم لا تنتهي"
+	_caption.text = caption_value
+	_logo.text = text_value
+	_logo.show()
+	_title.show()
+	_caption.show()
+	var total := int(duration * FPS)
+	for frame in range(total):
+		var pulse := 1.0 + sin(float(frame) / FPS * 1.2) * 0.018
+		_logo.scale = Vector2.ONE * pulse
+		await _capture_frame()
+
+func _prepare_segment(segment: Dictionary) -> void:
+	var world_id := int(segment.world)
+	_world_manager.call("switch_world", world_id)
+	for frame in range(18):
+		await process_frame
+	_player = _main.get("player") as CharacterBody3D
+	_player_model = _main.get("player_mesh") as Node3D
+	var active_root := _world_manager.call("get_active_world") as Node3D
+	if active_root == null:
+		_fail("A world root was not initialized for " + str(segment.id))
+		return
+	if _rival.get_parent() != active_root:
+		if _rival.get_parent() != null:
+			_rival.reparent(active_root, false)
+		else:
+			active_root.add_child(_rival)
+	var is_fight := bool(segment.fight)
+	var target := segment.target as Vector3
+	var camera_position := segment.camera as Vector3
+	if is_fight:
+		var fight_z := -45.0 if world_id == 2 else (-45.0 if world_id == 3 else 0.0)
+		_player.position = Vector3(-1.28, 0.0, fight_z)
+		_rival.position = Vector3(1.28, 0.0, fight_z)
+		_player.rotation.y = -PI * 0.5
+		_rival.rotation.y = PI * 0.5
+		_rival.visible = true
+		if is_instance_valid(_player_model):
+			_player_model.call("set_outfit", str(segment.outfit), 0)
+			_player_model.call("set_activity", "attack")
+		_rival.call("set_outfit", str(segment.outfit), 2)
+		_rival.call("set_activity", "defend")
+	else:
+		_player.position = Vector3(0.0, 0.0, -45.0 if world_id == 3 else 0.0)
+		_player.rotation.y = 0.0
+		_rival.visible = false
+		if is_instance_valid(_player_model):
+			_player_model.call("set_outfit", str(segment.outfit), 0)
+			_player_model.call("set_activity", "walk")
+	camera_position = camera_position
+	_camera.global_position = camera_position
+	_camera.look_at(target, Vector3.UP)
+	_background.modulate.a = 0.0
+	_logo.hide()
+	_title.text = str(segment.title)
+	_caption.text = str(segment.caption)
+	_title.show()
+	_caption.show()
+
+func _render_segment(segment: Dictionary) -> void:
+	var total := int(float(segment.seconds) * FPS)
+	var camera_origin := _camera.global_position
+	var target_origin := _camera.global_transform.origin + (-_camera.global_transform.basis.z * 8.0)
+	for frame in range(total):
+		var t := float(frame) / maxf(1.0, float(total - 1))
+		var drift := sin(t * PI) * 0.55
+		_camera.global_position = camera_origin + Vector3(drift, sin(t * PI * 2.0) * 0.08, 0.0)
+		_camera.look_at(target_origin + Vector3(0.0, 0.0, sin(t * PI) * 0.35), Vector3.UP)
+		if bool(segment.fight):
+			_player.position.x = -1.28 + sin(t * TAU) * 0.18
+			_rival.position.x = 1.28 - sin(t * TAU) * 0.18
+			if frame == total / 2:
+				if is_instance_valid(_player_model):
+					_player_model.call("set_activity", "defend")
+				_rival.call("set_activity", "attack")
+		await _capture_frame()
+
+func _capture_frame() -> void:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := root.get_texture().get_image()
+	if image.is_empty():
+		_fail("The render viewport returned an empty frame.")
+		return
+	if image.get_width() != 1280 or image.get_height() != 720:
+		image.resize(1280, 720, Image.INTERPOLATE_LANCZOS)
+	var frame_path := _output_dir.path_join("frame_%05d.png" % _frame_index)
+	var error := image.save_png(frame_path)
+	if error != OK:
+		_fail("Could not save cinematic frame " + str(_frame_index))
+		return
+	_frame_index += 1
+
+func _fail(message: String) -> void:
+	push_error("SYSTEM CINEMATIC PREVIEW FAIL: " + message)
+	quit(1)
