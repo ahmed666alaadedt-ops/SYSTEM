@@ -65,6 +65,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_miyar_model) and _menu_visible:
 		_miyar_model.rotation.y = sin(_elapsed * 0.55) * 0.13
 		_miyar_model.position.y = 0.04 + sin(_elapsed * 1.25) * 0.045
+		if fposmod(_elapsed,4.0) < 0.08 and _miyar_model.has_method("set_facial_expression"):
+			_miyar_model.call("set_facial_expression","happy")
 	for i in _fighters.size():
 		var fighter := _fighters[i]
 		if is_instance_valid(fighter):
@@ -315,6 +317,12 @@ func _finish_intro() -> void:
 	_build_main_menu()
 	_menu.show()
 	_menu_visible = true
+	if is_instance_valid(_monster_visual):
+		_monster_visual.hide()
+	if is_instance_valid(_weapon_visual):
+		_weapon_visual.hide()
+	if is_instance_valid(_element_visual):
+		_element_visual.hide()
 	_update_world_theme(_selected_world)
 
 func _build_main_menu() -> void:
