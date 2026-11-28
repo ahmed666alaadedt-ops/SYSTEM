@@ -39,6 +39,7 @@ const PowerTowerManagerScript = preload("res://scripts/system_power_tower_manage
 const BaghdadTowerOperationsManagerScript = preload("res://scripts/system_baghdad_tower_operations_manager.gd")
 const PlayerCombatHealthScript = preload("res://scripts/system_player_combat_health.gd")
 const InventoryPanelScript = preload("res://scripts/system_inventory_panel.gd")
+const WorldNavigationHUDScript = preload("res://scripts/system_world_navigation_hud.gd")
 const PlayerCharacterModelScript = preload("res://scripts/npc_character_model.gd")
 const PlayerCharacterCreatorScript = preload("res://scripts/system_player_character_creator.gd")
 const SYSTEMCompanionManagerScript = preload("res://scripts/system_companion_manager.gd")
@@ -69,6 +70,7 @@ var tower_operations_manager
 var power_tower_score_event_counter := 0
 var player_combat_health: Node
 var inventory_panel: CanvasLayer
+var world_navigation_hud: CanvasLayer
 
 var active_world_root: Node3D
 
@@ -132,6 +134,7 @@ func _ready() -> void:
 	create_mobile_controls()
 	create_interaction_prompt()
 	create_baghdad_tower_operations_manager()
+	create_world_navigation_hud()
 	call_deferred("_connect_hunter_tower_recruitment")
 
 	update_camera_mode()
@@ -333,6 +336,14 @@ func create_inventory_panel() -> void:
 	inventory_panel.name = "SYSTEMInventoryPanel"
 	add_child(inventory_panel)
 	inventory_panel.call("setup", player_progression)
+
+
+func create_world_navigation_hud() -> void:
+	if is_instance_valid(world_navigation_hud):
+		return
+	world_navigation_hud = WorldNavigationHUDScript.new()
+	world_navigation_hud.name = "SYSTEMWorldNavigationHUD"
+	add_child(world_navigation_hud)
 
 
 func create_player_vehicle_manager() -> void:
