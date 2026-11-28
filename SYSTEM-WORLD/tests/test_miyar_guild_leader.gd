@@ -1,0 +1,68 @@
+extends SceneTree
+
+const MAIN_SCENE := preload("res://MainScene.tscn")
+
+
+func _initialize() -> void:
+	call_deferred("_run_miyar_acceptance")
+
+
+func _run_miyar_acceptance() -> void:
+	var main_scene := MAIN_SCENE.instantiate()
+	root.add_child(main_scene)
+
+	# Allow world managers and the Baghdad tower operations manager to initialize.
+	for _frame in range(18):
+		await process_frame
+
+	var miyar := main_scene.find_child("MiyarGuildLeader", true, false) as Node3D
+	if miyar == null:
+		_fail("MiyarGuildLeader was not spawned in the runtime scene.")
+		return
+
+	if miyar.get_parent() == null or miyar.get_parent().name != "PublicLobby_Blockout":
+		_fail("Mayar is not located inside the Hunter Association public lobby.")
+		return
+
+	if not miyar.is_in_group("system_interactable"):
+		_fail("Mayar is missing the system_interactable group.")
+		return
+	if not bool(miyar.get_meta("system_miyar_guild_leader", false)):
+		_fail("Mayar leader identity metadata was not registered.")
+		return
+	if str(miyar.get_meta("system_interaction_prompt", "")).is_empty():
+		_fail("Mayar interaction prompt is missing.")
+		return
+
+	var interaction_area := miyar.get_node_or_null("MiyarInteractionArea") as Area3D
+	if interaction_area == null:
+		_fail("Mayar interaction Area3D is missing.")
+		return
+	var interaction_shape := interaction_area.get_node_or_null("MiyarInteractionShape") as CollisionShape3D
+	if interaction_shape == null or interaction_shape.shape == null:
+		_fail("Mayar interaction collision shape is missing.")
+		return
+
+	var guide_ui := main_scene.get_node_or_null("MiyarGuideUI")
+	if guide_ui == null or not guide_ui.has_method("open_guide"):
+		_fail("Miyar guide UI is not connected to MainScene.")
+		return
+
+	main_scene.call("_on_interaction_performed", miyar, "")
+	await process_frame
+	var guide_panel: Variant = guide_ui.get("guide_panel")
+	if not guide_panel is Control or not (guide_panel as Control).visible:
+		_fail("Interacting with Mayar did not open the existing guide panel.")
+		return
+
+	if miyar.get_parent() == main_scene.get("player"):
+		_fail("Mayar was incorrectly parented to the player.")
+		return
+
+	print("SYSTEM MIYAR ACCEPTANCE: PASS — lobby spawn, identity, interaction collider and guide UI callback verified.")
+	quit(0)
+
+
+func _fail(reason: String) -> void:
+	push_error("SYSTEM MIYAR ACCEPTANCE: FAIL — " + reason)
+	quit(1)
