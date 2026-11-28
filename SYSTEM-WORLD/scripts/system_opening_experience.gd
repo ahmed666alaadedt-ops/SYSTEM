@@ -515,6 +515,16 @@ func _show_beat(index: int) -> void:
 	tw.tween_callback(_show_beat.bind(index+1))
 
 func _apply_beat_visual(kind: String, accent: Color) -> void:
+	var world_preview_id := ""
+	match kind:
+		"world_modern": world_preview_id = "modern"
+		"world_historical": world_preview_id = "historical"
+		"world_fantasy": world_preview_id = "fantasy"
+		"world_greed": world_preview_id = "greed_island"
+	for world_key in _world_backdrop_layers:
+		var backdrop_layer: Node2D = _world_backdrop_layers[world_key]
+		backdrop_layer.visible = str(world_key) == world_preview_id and not world_preview_id.is_empty()
+
 	var combat_visible := kind in ["nen","weapons","elements","modern"]
 	if is_instance_valid(_cinematic_viewport_container):
 		_cinematic_viewport_container.visible = combat_visible
