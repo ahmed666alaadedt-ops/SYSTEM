@@ -290,7 +290,9 @@ func get_next_departure_unix(route_id: String, now_unix: int = -1) -> int:
 
 
 func _format_board_time(unix_time: int) -> String:
-	var clock: Dictionary = Time.get_datetime_dict_from_unix_time(unix_time)
+	var timezone: Dictionary = Time.get_time_zone_from_system()
+	var local_unix := unix_time + int(timezone.get("bias", 0)) * 60
+	var clock: Dictionary = Time.get_datetime_dict_from_unix_time(local_unix)
 	return "%02d:%02d" % [int(clock.get("hour", 0)), int(clock.get("minute", 0))]
 
 
