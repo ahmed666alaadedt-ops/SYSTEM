@@ -198,7 +198,7 @@ func _build_world_backdrops() -> void:
 	for world_id in layer_specs:
 		var group := Node2D.new()
 		group.name = "Backdrop_" + str(world_id)
-		group.z_index = -2
+		group.z_index = 0
 		group.hide()
 		for spec in layer_specs[world_id]:
 			var shape := Polygon2D.new()
@@ -206,6 +206,7 @@ func _build_world_backdrops() -> void:
 			shape.color = spec.color
 			group.add_child(shape)
 		_root.add_child(group)
+		_root.move_child(group,2)
 		_world_backdrop_layers[world_id] = group
 
 func _build_ambient_particles() -> void:
