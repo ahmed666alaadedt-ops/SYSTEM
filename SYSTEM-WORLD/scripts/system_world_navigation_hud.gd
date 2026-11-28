@@ -106,28 +106,22 @@ func _on_navigation_pressed(key: String) -> void:
 			_close_open_panels(main)
 
 func _close_open_panels(main: Node) -> void:
-	for node_name in ["SYSTEMWorldMapUI", "SYSTEMInventoryPanel", "HunterGuildMenu", "AccountMenu", "WorldPortalMenu", "BaghdadTowerOperationsManager"]:
+	var panel_properties := {
+		"SYSTEMWorldMapUI": ["map_panel", "blocker"],
+		"SYSTEMInventoryPanel": ["panel"],
+		"HunterGuildMenu": ["guild_panel"],
+		"AccountMenu": ["account_panel"],
+		"WorldPortalMenu": ["portal_panel"],
+		"BaghdadTowerOperationsManager": ["panel"]
+	}
+	for node_name in panel_properties:
 		var node := main.get_node_or_null(node_name)
 		if node == null:
 			continue
-		for child in node.get_children():
-			if child is Control and child.visible:
-				child.hide()
-		var panel := node.get("panel")
-		if panel is Control:
-			panel.hide()
-		var map_panel := node.get("map_panel")
-		if map_panel is Control:
-			map_panel.hide()
-		var guild_panel := node.get("guild_panel")
-		if guild_panel is Control:
-			guild_panel.hide()
-		var account_panel := node.get("account_panel")
-		if account_panel is Control:
-			account_panel.hide()
-		var portal_panel := node.get("portal_panel")
-		if portal_panel is Control:
-			portal_panel.hide()
+		for property_name in panel_properties[node_name]:
+			var panel: Variant = node.get(property_name)
+			if panel is Control:
+				panel.hide()
 
 func _show_feedback(message: String) -> void:
 	var toast := Label.new()
