@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - feature/system-cinematic-world-intro-20261128
     paths:
       - "SYSTEM-WORLD/**"
       - ".github/workflows/canonical-godot-validation.yml"
@@ -70,6 +71,16 @@ jobs:
           set -o pipefail
           "$GODOT" --headless --editor --path "$PROJECT" --import \
             2>&1 | tee "$RUNNER_TEMP/canonical-godot-import.log"
+
+      - name: Validate original geometry coverage across all four worlds
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" \\
+            --script res://tools/validate_cinematic_world_coverage.gd \\
+            2>&1 | tee "$RUNNER_TEMP/cinematic-world-coverage.log"
 
       - name: Validate Android marketplace bridge protocol and request correlation
         shell: bash
@@ -203,6 +214,7 @@ jobs:
           path: |
             ${{ runner.temp }}/canonical-godot-import.log
             ${{ runner.temp }}/canonical-godot-runtime.log
+            ${{ runner.temp }}/cinematic-world-coverage.log
             ${{ runner.temp }}/geography-anchor-runtime.log
             ${{ runner.temp }}/baghdad-star-gate-runtime.log
             ${{ runner.temp }}/terrain-cell-streaming.log
