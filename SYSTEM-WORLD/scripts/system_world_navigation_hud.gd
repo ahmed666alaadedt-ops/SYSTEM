@@ -112,7 +112,13 @@ func _refresh_map_panel(main: Node) -> void:
 	if map_manager == null or not map_manager.has_method("get_map_snapshot"):
 		_map_status.text = "بيانات الخريطة غير متاحة حالياً."
 		return
-	var snapshot: Dictionary = map_manager.call("get_map_snapshot", "2")
+	var world_id := ""
+	if main.has_method("get_current_map_world_id"):
+		world_id = str(main.call("get_current_map_world_id"))
+	if world_id.is_empty():
+		_map_status.text = "تعذر تحديد العالم الحالي لعرض الخريطة."
+		return
+	var snapshot: Dictionary = map_manager.call("get_map_snapshot", world_id)
 	var regions: Array = snapshot.get("discovered_regions", [])
 	var locations: Array = snapshot.get("discovered_locations", [])
 	var markers: Array = snapshot.get("personal_markers", [])
