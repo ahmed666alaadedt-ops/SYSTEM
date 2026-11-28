@@ -330,7 +330,9 @@ func _has_open_panels(main: Node) -> bool:
 		"HunterGuildMenu": ["guild_panel"],
 		"AccountMenu": ["account_panel"],
 		"WorldPortalMenu": ["portal_panel"],
-		"BaghdadTowerOperationsManager": ["panel"]
+		"BaghdadTowerOperationsManager": ["panel"],
+		"ClanManager": ["clan_panel", "clan_chat_panel"],
+		"SocialChat": ["social_panel"]
 	}
 	for node_name in panel_properties:
 		var node := main.get_node_or_null(node_name)
