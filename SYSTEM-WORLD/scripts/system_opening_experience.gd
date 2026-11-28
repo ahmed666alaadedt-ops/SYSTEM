@@ -12,6 +12,12 @@ const WORLD_DATA := [
 	{"id":"fantasy","name":"العالم الخيالي","subtitle":"سحر وعناصر ووحوش أسطورية","accent":Color(0.46,0.72,0.48),"base":Color(0.025,0.075,0.055)},
 	{"id":"greed_island","name":"جزيرة الطمع","subtitle":"جزيرة الاختبار والمغامرة","accent":Color(0.68,0.42,0.78),"base":Color(0.065,0.035,0.09)}
 ]
+const WORLD_EXPLANATIONS := [
+	"هذا هو العالم الحديث: مدن ضخمة وشوارع مزدحمة، حياة يومية، تقنيات متطورة، ومواجهات بأسلحة ومعدات معاصرة. هنا تبدأ رحلتك بين المدن والمهام.",
+	"وهنا العالم التاريخي: حضارات قديمة ومدن أثرية وقصور ومعابد وأسرار من الماضي. ستكتشف آثاراً وتواجه تحديات بأسلحة ودروع مستوحاة من العصور القديمة.",
+	"أما العالم الخيالي، فهو عالم السحر والعناصر والمخلوقات الأسطورية. ستواجه وحوشاً قوية، وتتعلم قدرات خارقة، وتستكشف أماكن لا تخضع لقوانين عالمنا.",
+	"وهذه جزيرة الطمع: جزيرة مليئة بالاختبارات والألغاز والمخاطر والفرص النادرة. الاستكشاف والذكاء والشجاعة هي طريقك لاكتشاف أسرارها."
+]
 const INTRO_BEATS := [
 	{"title":"XSX","caption":"A NEW WORLD AWAKENS","kind":"opening_logo","color":Color(0.82,0.66,0.38)},
 	{"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","kind":"nen","color":Color(0.75,0.38,0.92)},
@@ -45,6 +51,11 @@ var _miyar_model: Node3D
 var _miyar_camera: Camera3D
 var _miyar_key_light: DirectionalLight3D
 var _miyar_dialogue: Label
+var _miyar_frame: PanelContainer
+var _guide_tour_active := false
+var _guide_tour_timer := 0.0
+var _guide_tour_index := 0
+var _guide_move_tween: Tween
 var _miyar_name: Label
 var _character_choice := "miyar"
 var _particle_layer: Control
@@ -124,6 +135,15 @@ func _process(delta: float) -> void:
 		for i in _world_buttons.size():
 			var pulse := 1.0 + sin(_elapsed * 1.8 + float(i) * 0.7) * 0.012
 			_world_buttons[i].scale = Vector2.ONE * pulse * (1.035 if i == _selected_world else 1.0)
+		if _guide_tour_active:
+			_guide_tour_timer += delta
+			if _guide_tour_timer >= 6.5:
+				_guide_tour_timer = 0.0
+				_guide_tour_index += 1
+				if _guide_tour_index >= WORLD_DATA.size():
+					_guide_tour_active = false
+				else:
+					_on_world_selected(_guide_tour_index)
 
 func _build_root() -> void:
 	_root = Control.new()
@@ -466,6 +486,7 @@ func _finish_intro() -> void:
 	var menu_reveal := create_tween()
 	menu_reveal.tween_property(_menu,"modulate:a",1.0,0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_menu_visible = true
+	_start_guide_world_tour()
 	if is_instance_valid(_monster_visual):
 		_monster_visual.hide()
 	if is_instance_valid(_weapon_visual):
@@ -566,13 +587,14 @@ func _build_main_menu() -> void:
 	_menu.add_child(_world_preview)
 
 func _build_miyar_center() -> void:
-	var frame := PanelContainer.new()
-	frame.name = "MiyarCinematicPresence"
-	frame.set_anchors_preset(Control.PRESET_CENTER)
-	frame.position = Vector2(-150,-260)
-	frame.size = Vector2(300,430)
-	frame.add_theme_stylebox_override("panel",_panel_style(Color(0.78,0.56,0.28),0.34))
-	_menu.add_child(frame)
+	_miyar_frame = PanelContainer.new()
+	_miyar_frame.name = "MiyarCinematicPresence"
+	_miyar_frame.set_anchors_preset(Control.PRESET_CENTER)
+	_miyar_frame.position = Vector2(-150,-260)
+	_miyar_frame.size = Vector2(300,430)
+	_miyar_frame.add_theme_stylebox_override("panel",_panel_style(Color(0.78,0.56,0.28),0.34))
+	_menu.add_child(_miyar_frame)
+	var frame := _miyar_frame
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation",4)
@@ -624,15 +646,48 @@ func _build_miyar_center() -> void:
 	_miyar_name.add_theme_color_override("font_color",Color(0.92,0.78,0.56))
 	column.add_child(_miyar_name)
 	_miyar_dialogue = Label.new()
-	_miyar_dialogue.text = "أهلاً بك… أي عالم تود أن تكتشف أولاً؟"
+	_miyar_dialogue.text = "أهلاً بك… سأرافقك بين العوالم الأربعة وأشرح لك أسرار كل واحد منها."
 	_miyar_dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_miyar_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_miyar_dialogue.custom_minimum_size.y = 54
-	_miyar_dialogue.add_theme_font_size_override("font_size",16)
+	_miyar_dialogue.custom_minimum_size = Vector2(270,82)
+	_miyar_dialogue.add_theme_font_size_override("font_size",15)
 	_miyar_dialogue.add_theme_color_override("font_color",Color(0.9,0.86,0.78))
 	column.add_child(_miyar_dialogue)
 
+func _start_guide_world_tour() -> void:
+	if _character_choice != "miyar" or _world_buttons.size() != WORLD_DATA.size():
+		return
+	_guide_tour_active = true
+	_guide_tour_timer = 0.0
+	_guide_tour_index = 0
+	_on_world_selected(0)
+
+func _move_miyar_beside_world(index: int) -> void:
+	if not is_instance_valid(_miyar_frame) or index < 0 or index >= _world_buttons.size():
+		return
+	var button := _world_buttons[index]
+	var rect := button.get_global_rect()
+	var viewport_size := get_viewport().get_visible_rect().size
+	var frame_size := Vector2(300,430)
+	var place_left := rect.get_center().x > viewport_size.x * 0.5
+	var target_x := rect.position.x - frame_size.x - 18.0 if place_left else rect.end.x + 18.0
+	target_x = clampf(target_x,12.0,viewport_size.x-frame_size.x-12.0)
+	var target_y := clampf(rect.get_center().y - frame_size.y * 0.5 - 22.0,12.0,viewport_size.y-frame_size.y-12.0)
+	var target_position := Vector2(target_x,target_y) - viewport_size * 0.5
+	if _guide_move_tween != null and _guide_move_tween.is_running():
+		_guide_move_tween.kill()
+	if is_instance_valid(_miyar_model) and _miyar_model.has_method("set_activity"):
+		_miyar_model.call("set_activity","walk")
+	_guide_move_tween = create_tween()
+	_guide_move_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_guide_move_tween.tween_property(_miyar_frame,"position",target_position,0.72)
+	_guide_move_tween.tween_callback(func():
+		if is_instance_valid(_miyar_model) and _miyar_model.has_method("set_activity"):
+			_miyar_model.call("set_activity","idle")
+	)
+
 func _select_guide(guide: String) -> void:
+	_guide_tour_active = false
 	_character_choice = guide
 	if guide == "adam":
 		_miyar_name.text = "آدم — دليل التحديات"
@@ -682,9 +737,10 @@ func _on_world_selected(index: int) -> void:
 	var data: Dictionary = WORLD_DATA[_selected_world]
 	_world_preview.text = str(data.name) + "\n" + str(data.subtitle) + "\n\n" + "البوابة المختارة"
 	if _character_choice == "miyar":
-		_miyar_dialogue.text = "أرى أن بوابة " + str(data.name) + " تناديك… هل أنت مستعد؟"
+		_miyar_dialogue.text = str(WORLD_EXPLANATIONS[_selected_world])
 	else:
 		_miyar_dialogue.text = "تم تحديد " + str(data.name) + ". استعد للمهمة."
+	_move_miyar_beside_world(_selected_world)
 	_miyar_dialogue.modulate.a = 0.0
 	var dialogue_tween := create_tween()
 	dialogue_tween.tween_property(_miyar_dialogue,"modulate:a",1.0,0.38)
