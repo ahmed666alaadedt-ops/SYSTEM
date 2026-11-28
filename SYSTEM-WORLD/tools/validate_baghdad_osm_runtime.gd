@@ -814,7 +814,7 @@ func _run_validation() -> void:
 	# Baghdad airship, and enforces ticket -> payment -> boarding -> arrival.
 	var air_transport = AIR_TRANSPORT.new()
 	root.add_child(air_transport)
-if air_transport.get_node_or_null("BaghdadAirshipPassengerStation") == null or air_transport.get_node_or_null("BaghdadAirshipPassengerStation/AirshipPlatformCollision") == null or air_transport.get_node_or_null("BaghdadAirshipCircularRoute/HunterInspiredPassengerAirshipRouteFollower/HunterInspiredBaghdadPassengerAirship") == null:
+	if air_transport.get_node_or_null("BaghdadAirshipPassengerStation") == null or air_transport.get_node_or_null("BaghdadAirshipPassengerStation/AirshipPlatformCollision") == null or air_transport.get_node_or_null("BaghdadAirshipCircularRoute/HunterInspiredPassengerAirshipRouteFollower/HunterInspiredBaghdadPassengerAirship") == null:
 		_fail("Baghdad passenger airship station or moving route scene was not created.")
 		return
 	var airship_loop_route: Dictionary = air_transport.routes.get("baghdad_airship_loop", {})
