@@ -189,8 +189,8 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
     camera.name = "MiyarPreviewCamera"
     camera.position = Vector3(0.0, 1.22, 3.15)
     camera.fov = 34.0
-    camera.look_at(Vector3(0.0, 1.08, 0.0), Vector3.UP)
     stage.add_child(camera)
+    camera.look_at(Vector3(0.0, 1.08, 0.0), Vector3.UP)
     camera.current = true
 
     var key_light := DirectionalLight3D.new()
