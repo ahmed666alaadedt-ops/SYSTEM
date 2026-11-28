@@ -1,3 +1,12 @@
+## Air transport payment security gate — 28 November 2026
+
+- [x] Removed the unsafe client-side behavior that marked an air ticket paid whenever a non-empty receipt string was supplied.
+- [x] The Godot manager now fails closed: unverified receipt strings cannot authorize boarding or change ticket status.
+- [x] Extended Baghdad OSM/air-transport runtime QA to reject a forged receipt before simulating a server-settled ticket for the remaining travel-state regression.
+- [ ] Connect a server-authoritative SYSTEM wallet/escrow payment adapter that verifies and settles ticket payments; until then, air-ticket payment and boarding intentionally remain unavailable rather than accepting client claims.
+- [ ] Add live transaction, replay/race, refund/cancellation and two-account Android round-trip tests before enabling ticket sales.
+- This is a security hardening step, not a claim that air-ticket payments are live or that airport visuals are complete.
+
 ## Current authoritative Hunter route — 25 November 2026
 
 This current section supersedes older historical entries below that describe the former multi-stage examination or the restaurant secret-door route.
