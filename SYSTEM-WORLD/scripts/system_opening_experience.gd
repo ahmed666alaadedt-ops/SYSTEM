@@ -52,6 +52,8 @@ var _weapon_visual: Line2D
 var _element_visual: Polygon2D
 var _world_preview: Label
 var _ambient_tween: Tween
+var _world_motif: Label
+var _world_outfit_id := "modern"
 
 func _ready() -> void:
 	layer = 100
@@ -110,6 +112,18 @@ func _build_root() -> void:
 	_particle_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_particle_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_particle_layer)
+
+	_world_motif = Label.new()
+	_world_motif.name = "WorldAtmosphereMotif"
+	_world_motif.set_anchors_preset(Control.PRESET_CENTER)
+	_world_motif.position = Vector2(-360,-210)
+	_world_motif.size = Vector2(720,420)
+	_world_motif.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_world_motif.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_world_motif.add_theme_font_size_override("font_size",112)
+	_world_motif.add_theme_color_override("font_color",Color(1,1,1,0.07))
+	_world_motif.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_world_motif)
 
 	_title = Label.new()
 	_title.name = "CinematicTitle"
@@ -462,7 +476,7 @@ func _build_miyar_center() -> void:
 	_miyar_viewport.add_child(_miyar_model)
 	_miyar_model.call("configure",{
 		"name":"ميار","gender":"female","age":27,"age_group":"adult",
-		"body_type":"average","height_type":"average","skin_tone":"olive",
+		"body_type":"average","height_type":"average","skin_tone":"olive","world_id":"modern",
 		"hair_style":"long","hair_color":"black","eye_color":"brown",
 		"face_shape":"soft","job":"civilian","is_player_character":false
 	},2)
@@ -504,10 +518,12 @@ func _select_guide(guide: String) -> void:
 		_miyar_viewport.add_child(_miyar_model)
 		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":27,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
 	_miyar_model.call("set_activity","idle")
+	_apply_guide_world_outfit()
 
 func _on_world_selected(index: int) -> void:
 	_selected_world = clampi(index,0,WORLD_DATA.size()-1)
 	_update_world_theme(_selected_world)
+	_apply_guide_world_outfit()
 	for i in _world_buttons.size():
 		_world_buttons[i].scale = Vector2.ONE * (1.04 if i == _selected_world else 1.0)
 	var data: Dictionary = WORLD_DATA[_selected_world]
@@ -517,8 +533,26 @@ func _on_world_selected(index: int) -> void:
 	else:
 		_miyar_dialogue.text = "تم تحديد " + str(data.name) + ". استعد للمهمة."
 
+func _apply_guide_world_outfit() -> void:
+	if _character_choice != "miyar" or not is_instance_valid(_miyar_model):
+		return
+	var world_id := str(WORLD_DATA[_selected_world].id)
+	var outfit_id := "modern"
+	match world_id:
+		"historical": outfit_id = "historical"
+		"fantasy": outfit_id = "royal_witch"
+		"greed_island": outfit_id = "angelic"
+	_world_outfit_id = outfit_id
+	if _miyar_model.has_method("set_outfit"):
+		_miyar_model.call("set_outfit",outfit_id,2)
+	if _miyar_model.has_method("set_hair_style"):
+		_miyar_model.call("set_hair_style","long" if world_id != "fantasy" else "braided")
+
 func _update_world_theme(index: int) -> void:
 	var data: Dictionary = WORLD_DATA[clampi(index,0,WORLD_DATA.size()-1)]
+	var motifs := {"modern":"◈","historical":"❖","fantasy":"✧","greed_island":"✦"}
+	_world_motif.text = str(motifs.get(str(data.id),"◈"))
+	_world_motif.add_theme_color_override("font_color",Color(data.accent.r,data.accent.g,data.accent.b,0.11))
 	var tw := create_tween()
 	tw.tween_property(_backdrop,"color",data.base,0.65)
 	tw.parallel().tween_property(_glow,"color",Color(data.accent.r,data.accent.g,data.accent.b,0.19),0.65)
