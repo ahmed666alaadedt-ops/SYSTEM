@@ -22,6 +22,10 @@ var welcome_button: Button
 var exam_button: Button
 var rewards_button: Button
 var _section_buttons: Dictionary = {}
+var miyar_preview_model: Node3D
+var _preview_time := 0.0
+
+const MiyarCharacterScript = preload("res://scripts/npc_character_model.gd")
 
 func _ready() -> void:
     layer = 28
@@ -105,6 +109,8 @@ func _build_interface() -> void:
     subtitle.add_theme_font_size_override("font_size", 14)
     heading_box.add_child(subtitle)
 
+    _build_miyar_3d_preview(header)
+
     var close_button := Button.new()
     close_button.text = "✕"
     close_button.custom_minimum_size = Vector2(42, 42)
@@ -159,6 +165,84 @@ func _build_interface() -> void:
 
     guide_panel.hide()
 
+func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
+    var preview_container := SubViewportContainer.new()
+    preview_container.name = "Miyar3DPreview"
+    preview_container.custom_minimum_size = Vector2(112, 138)
+    preview_container.size_flags_horizontal = Control.SIZE_SHRINK_END
+    preview_container.stretch = true
+    parent.add_child(preview_container)
+
+    var viewport := SubViewport.new()
+    viewport.name = "MiyarCharacterViewport"
+    viewport.size = Vector2i(256, 320)
+    viewport.transparent_bg = true
+    viewport.own_world_3d = true
+    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    preview_container.add_child(viewport)
+
+    var stage := Node3D.new()
+    stage.name = "MiyarPreviewStage"
+    viewport.add_child(stage)
+
+    var camera := Camera3D.new()
+    camera.name = "MiyarPreviewCamera"
+    camera.position = Vector3(0.0, 1.22, 3.15)
+    camera.fov = 34.0
+    camera.look_at(Vector3(0.0, 1.08, 0.0), Vector3.UP)
+    stage.add_child(camera)
+    camera.current = true
+
+    var key_light := DirectionalLight3D.new()
+    key_light.rotation_degrees = Vector3(-24.0, -28.0, 0.0)
+    key_light.light_energy = 1.35
+    key_light.shadow_enabled = false
+    stage.add_child(key_light)
+
+    var fill_light := OmniLight3D.new()
+    fill_light.position = Vector3(-1.1, 1.7, 1.8)
+    fill_light.light_color = CYAN
+    fill_light.light_energy = 0.45
+    fill_light.omni_range = 4.0
+    stage.add_child(fill_light)
+
+    miyar_preview_model = MiyarCharacterScript.new() as Node3D
+    if miyar_preview_model == null:
+        push_warning("SYSTEM Miyar: character model script could not be instantiated.")
+        return
+    miyar_preview_model.name = "Miyar3DCharacter"
+    stage.add_child(miyar_preview_model)
+    miyar_preview_model.call("configure", {
+        "name": "ميار",
+        "gender": "female",
+        "age": 32,
+        "age_group": "adult",
+        "body_type": "average",
+        "height_type": "average",
+        "skin_tone": "olive",
+        "hair_style": "long",
+        "hair_color": "brown",
+        "eye_color": "hazel",
+        "face_shape": "soft",
+        "job": "hunter",
+        "world_id": "modern",
+        "is_player_character": false
+    }, 4)
+    miyar_preview_model.rotation.y = PI
+    miyar_preview_model.scale = Vector3.ONE * 0.88
+    if miyar_preview_model.has_method("set_activity"):
+        miyar_preview_model.call("set_activity", "idle")
+    if miyar_preview_model.has_method("set_facial_expression"):
+        miyar_preview_model.call("set_facial_expression", "happy")
+
+
+func _process(delta: float) -> void:
+    if not is_instance_valid(miyar_preview_model):
+        return
+    _preview_time += delta
+    miyar_preview_model.rotation.y = PI + sin(_preview_time * 0.32) * 0.055
+
+
 func _add_tab(parent: GridContainer, title: String, section_id: String) -> Button:
     var button := Button.new()
     button.text = title
@@ -187,6 +271,8 @@ func open_guide(section_id: String = "welcome") -> void:
 
 func _show_section(section_id: String) -> void:
     active_section = section_id
+    if is_instance_valid(miyar_preview_model) and miyar_preview_model.has_method("set_facial_expression"):
+        miyar_preview_model.call("set_facial_expression", "happy" if section_id != "exam" else "neutral")
     if not is_instance_valid(body_text) or not is_instance_valid(section_title):
         return
     for key in _section_buttons:
