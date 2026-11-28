@@ -56,6 +56,22 @@ func _run_validation() -> void:
 	if not combat_viewport.visible:
 		_fail("The 3D combat viewport did not activate for the Nen combat beat.")
 		return
+	var world_layers: Dictionary = opening.get("_world_backdrop_layers")
+	var world_beats := {
+		"world_modern": "modern",
+		"world_historical": "historical",
+		"world_fantasy": "fantasy",
+		"world_greed": "greed_island"
+	}
+	for beat_kind in world_beats:
+		opening.call("_apply_beat_visual", beat_kind, Color(0.82, 0.68, 0.4))
+		await process_frame
+		var expected_layer := str(world_beats[beat_kind])
+		for world_key in world_layers:
+			var layer := world_layers[world_key] as Node2D
+			if layer.visible != (str(world_key) == expected_layer):
+				_fail("World reveal backdrop does not match cinematic beat: " + beat_kind)
+				return
 
 	# Simulate the end of the cinematic (also the destination of Skip).
 	opening.call("_finish_intro")
