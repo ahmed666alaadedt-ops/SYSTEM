@@ -2339,8 +2339,10 @@ func _is_sensitive_state_site(tags: Dictionary) -> bool:
 	var landuse := str(tags.get("landuse", "")).to_lower()
 	var military := str(tags.get("military", "")).to_lower()
 	var security := str(tags.get("security", "")).to_lower()
+	var government := str(tags.get("government", "")).to_lower()
+	var defence := str(tags.get("defence", "")).to_lower()
 	var aeroway := str(tags.get("aeroway", "")).to_lower()
-	return military != "" or security != "" or aeroway in ["military", "airbase"] or amenity in ["police", "police_station"] or building in ["military", "bunker", "government"] or office == "government" or landuse in ["military", "government"]
+	return military != "" or security != "" or government != "" or defence != "" or aeroway in ["military", "airbase"] or amenity in ["police", "police_station", "prison"] or building in ["military", "bunker", "government"] or office == "government" or landuse in ["military", "government"]
 
 
 func _game_worship_presentation_type(tags: Dictionary) -> String:
