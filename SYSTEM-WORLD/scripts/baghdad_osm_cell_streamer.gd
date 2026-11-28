@@ -29,6 +29,7 @@ var road_marking_material: StandardMaterial3D
 var sidewalk_material: StandardMaterial3D
 var streetlight_metal_material: StandardMaterial3D
 var streetlight_glow_material: StandardMaterial3D
+var road_sign_material: StandardMaterial3D
 var bridge_material: StandardMaterial3D
 var water_material: StandardMaterial3D
 var land_material: StandardMaterial3D
@@ -151,6 +152,11 @@ func _create_materials() -> void:
 	streetlight_glow_material.emission = Color(1.0, 0.58, 0.22)
 	streetlight_glow_material.emission_energy_multiplier = 1.25
 
+	road_sign_material = StandardMaterial3D.new()
+	road_sign_material.albedo_color = Color(0.94, 0.94, 0.88)
+	road_sign_material.roughness = 0.72
+	road_sign_material.vertex_color_use_as_albedo = true
+
 	bridge_material = StandardMaterial3D.new()
 	bridge_material.albedo_color = Color(0.34, 0.35, 0.36)
 	bridge_material.roughness = 0.82
@@ -247,6 +253,7 @@ func _load_cell(cell: Vector2i) -> void:
 		_flush_road_marking_multimesh(cell_root)
 		_flush_sidewalk_multimesh(cell_root)
 		_flush_streetlight_multimeshes(cell_root)
+		_flush_road_sign_multimeshes(cell_root)
 	var building_count := 0
 	var building_features: Array = layers.get("buildings", [])
 	var building_feature_ids: Dictionary = {}
@@ -1518,6 +1525,7 @@ func _build_line_feature(parent: Node3D, feature: Dictionary, width: float, mate
 			_collect_road_center_markings(parent, line, width, feature_tags)
 			_collect_sidewalk_transforms(parent, line, width, feature_tags, lift)
 			_collect_streetlight_transforms(parent, line, width, feature_tags, is_bridge)
+			_collect_road_sign_transforms(parent, line, width, feature_tags, is_bridge)
 		var mesh := _commit_surface_tool_if_valid(surface)
 		if mesh == null:
 			continue
@@ -2251,6 +2259,118 @@ func _flush_streetlight_multimeshes(parent: Node3D) -> void:
 	parent.set_meta("system_streetlight_pole_transforms", [])
 	parent.set_meta("system_streetlight_arm_transforms", [])
 	parent.set_meta("system_streetlight_head_transforms", [])
+
+
+func _collect_road_sign_transforms(parent: Node3D, line: PackedVector2Array, road_width: float, tags: Dictionary, is_bridge: bool) -> void:
+	# Only create roadside signs when the source road explicitly carries a
+	# speed-limit or one-way tag. Placement along that way is inferred, not
+	# represented as a surveyed OSM sign location.
+	if is_bridge or road_width < 3.0:
+		return
+	var maxspeed := str(tags.get("maxspeed", "")).strip_edges()
+	var oneway := str(tags.get("oneway", "")).to_lower()
+	var sign_text := ""
+	var sign_kind := ""
+	if maxspeed != "":
+		sign_text = maxspeed.replace(" km/h", "").replace(" kmh", "")
+		sign_kind = "osm_explicit_maxspeed"
+	elif oneway in ["yes", "1", "true"]:
+		sign_text = "→"
+		sign_kind = "osm_explicit_oneway"
+	else:
+		return
+	var records: Array = parent.get_meta("system_road_sign_records", [])
+	if records.size() >= 8:
+		return
+	for segment_index in range(line.size() - 1):
+		var start: Vector2 = line[segment_index]
+		var finish: Vector2 = line[segment_index + 1]
+		var segment := finish - start
+		if segment.length() < 18.0:
+			continue
+		var direction := segment.normalized()
+		var side := Vector2(-direction.y, direction.x)
+		var point := start.lerp(finish, 0.55) + side * (road_width * 0.5 + 0.9)
+		var ground := _terrain_height(point)
+		var position := Vector3(point.x, ground, point.y)
+		var rotation_basis := Basis(
+			Vector3(direction.x, 0.0, direction.y),
+			Vector3.UP,
+			Vector3(-direction.y, 0.0, direction.x)
+		)
+		records.append({
+			"position": position,
+			"basis": rotation_basis,
+			"text": sign_text,
+			"kind": sign_kind,
+			"source": "OSM way tags: " + ("maxspeed=" + maxspeed if maxspeed != "" else "oneway=" + oneway)
+		})
+		break
+	parent.set_meta("system_road_sign_records", records)
+
+
+func _flush_road_sign_multimeshes(parent: Node3D) -> void:
+	var records: Array = parent.get_meta("system_road_sign_records", [])
+	if records.is_empty():
+		return
+	var pole_mesh := BoxMesh.new()
+	pole_mesh.size = Vector3(0.09, 1.0, 0.09)
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(0.78, 0.62, 0.10)
+	var poles := MultiMesh.new()
+	poles.transform_format = MultiMesh.TRANSFORM_3D
+	poles.mesh = pole_mesh
+	poles.instance_count = records.size()
+	var boards := MultiMesh.new()
+	boards.transform_format = MultiMesh.TRANSFORM_3D
+	boards.mesh = board_mesh
+	boards.use_colors = true
+	boards.instance_count = records.size()
+	for index in range(records.size()):
+		var record: Dictionary = records[index]
+		var position: Vector3 = record.get("position", Vector3.ZERO)
+		var basis: Basis = record.get("basis", Basis.IDENTITY)
+		poles.set_instance_transform(index, Transform3D(
+			Basis().scaled(Vector3(1.0, 2.15, 1.0)),
+			position + Vector3(0.0, 1.075, 0.0)
+		))
+		boards.set_instance_transform(index, Transform3D(
+			basis.scaled(Vector3(1.0, 1.0, 1.0)),
+			position + Vector3(0.0, 2.05, 0.0)
+		))
+		boards.set_instance_color(index, Color(0.91, 0.94, 0.96) if str(record.get("kind", "")) == "osm_explicit_maxspeed" else Color(0.12, 0.36, 0.78))
+	var pole_node := MultiMeshInstance3D.new()
+	pole_node.name = "BaghdadCellMappedRoadSignPoles"
+	pole_node.multimesh = poles
+	pole_node.material_override = streetlight_metal_material
+	pole_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(pole_node)
+	var board_node := MultiMeshInstance3D.new()
+	board_node.name = "BaghdadCellMappedRoadSignBoards"
+	board_node.multimesh = boards
+	board_node.material_override = road_sign_material
+	board_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(board_node)
+	for record in records:
+		var label := Label3D.new()
+		label.name = "RoadSignText_%02d" % parent.get_child_count()
+		label.text = str(record.get("text", ""))
+		label.font_size = 28
+		label.outline_size = 5
+		label.modulate = Color(0.06, 0.07, 0.08) if str(record.get("kind", "")) == "osm_explicit_maxspeed" else Color.WHITE
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.no_depth_test = false
+		label.position = (record.get("position", Vector3.ZERO) as Vector3) + Vector3(0.0, 2.05, 0.07)
+		label.set_meta("system_road_sign_kind", str(record.get("kind", "")))
+		label.set_meta("system_road_sign_source", str(record.get("source", "")))
+		parent.add_child(label)
+	for node in [pole_node, board_node]:
+		node.set_meta("system_road_detail_type", "osm_tag_driven_road_signage")
+		node.set_meta("system_road_sign_source", "explicit OSM maxspeed/oneway tags; roadside placement inferred")
+		node.set_meta("system_road_sign_count", records.size())
+		node.set_meta("system_road_sign_draw_calls_per_cell", 2)
+	parent.set_meta("system_road_sign_count", records.size())
+	parent.set_meta("system_road_sign_records", [])
 
 
 func _flush_road_marking_multimesh(parent: Node3D) -> void:
