@@ -4586,6 +4586,7 @@ func _create_specialized_floor_facility(room: Node3D, tower_id: String, floor_nu
 				artifact_model.set_meta("system_artifact_name", artifact_name)
 				artifact_model.set_meta("system_artifact_civilization", artifact_civilization)
 				root.add_child(artifact_model)
+				_add_museum_artifact_detail(root, floor_number, exhibit_index, exhibit_position, artifact_material)
 				var artifact_label := Label3D.new()
 				artifact_label.name = "ArtifactLabel_%02d" % exhibit_index
 				artifact_label.text = "%s\n%s\n%s" % [artifact_name, artifact_civilization, exhibit_id]
@@ -9104,3 +9105,91 @@ func get_operations_status() -> Dictionary:
 		total_customers += ids.size()
 	return {"tower_count": tower_nodes.size(), "staff_count": total_staff, "customer_count": total_customers, "npc_purchase_count": npc_purchase_count, "npc_sales_total": npc_sales_total, "credits": credits, "interior_tower_count": prepared_towers.size(), "power_floor_active": power_floor_in_progress, "power_floor_waiting": power_floor_entry_pending or (not active_power_floor_data.is_empty() and not power_floor_in_progress), "power_tower_matchmaking": "ONLINE_HUMAN_1V1_REQUIRED", "advertising_mode": "npc_staff_managed_internal_external", "active_campaign_id": active_ad_campaign_id, "campaign_rotation_count": ad_rotation_count, "campaign_expires_msec": active_ad_campaign_expires_msec}
 
+
+
+func _add_museum_artifact_detail(root: Node3D, floor_number: int, exhibit_index: int, exhibit_position: Vector3, source_material: Material) -> void:
+	# Add small, low-cost silhouette details so the museum does not repeat only
+	# three generic primitives across all 102 display specimens.
+	var detail_root := Node3D.new()
+	detail_root.name = "ArtifactDetailRoot_%02d" % exhibit_index
+	detail_root.position = exhibit_position + Vector3(0.0, 2.55, 0.0)
+	detail_root.set_meta("system_artifact_detail_floor", floor_number)
+	detail_root.set_meta("system_artifact_detail_index", exhibit_index)
+	var accent_material := StandardMaterial3D.new()
+	accent_material.albedo_color = Color(0.88, 0.68, 0.32) if floor_number % 2 == 0 else Color(0.62, 0.76, 0.82)
+	accent_material.metallic = 0.72
+	accent_material.roughness = 0.24
+	var detail_count := 0
+
+	if floor_number <= 4:
+		# Mesopotamian seals/tablets: incised-looking horizontal and diagonal marks.
+		for mark_index in range(3):
+			var mark := MeshInstance3D.new()
+			mark.name = "CuneiformRelief_%02d" % mark_index
+			var wedge := BoxMesh.new()
+			wedge.size = Vector3(0.22, 0.045, 0.055)
+			mark.mesh = wedge
+			mark.position = Vector3(-0.12 + float(mark_index % 2) * 0.22, -0.18 + float(mark_index) * 0.16, 0.14)
+			mark.rotation.z = -0.28 if mark_index % 2 == 0 else 0.28
+			mark.material_override = accent_material
+			detail_root.add_child(mark)
+			detail_count += 1
+	elif floor_number <= 8:
+		# Egyptian scarab wings and a small gilded head.
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			wing.name = "ScarabWing_%s" % ("L" if side < 0.0 else "R")
+			var wing_mesh := SphereMesh.new()
+			wing_mesh.radius = 0.34
+			wing_mesh.height = 0.22
+			wing.mesh = wing_mesh
+			wing.scale = Vector3(1.0, 0.55, 1.45)
+			wing.position = Vector3(side * 0.34, 0.02, 0.0)
+			wing.material_override = accent_material
+			detail_root.add_child(wing)
+			detail_count += 1
+	elif floor_number <= 12:
+		# Classical amphorae: paired loop handles.
+		for side in [-1.0, 1.0]:
+			var handle := MeshInstance3D.new()
+			handle.name = "AmphoraHandle_%s" % ("L" if side < 0.0 else "R")
+			var handle_mesh := TorusMesh.new()
+			handle_mesh.inner_radius = 0.13
+			handle_mesh.outer_radius = 0.19
+			handle.mesh = handle_mesh
+			handle.scale = Vector3(0.72, 1.0, 0.72)
+			handle.position = Vector3(side * 0.52, 0.2, 0.0)
+			handle.material_override = accent_material
+			detail_root.add_child(handle)
+			detail_count += 1
+	elif floor_number <= 16:
+		# Silk Road jade discs / porcelain ornament.
+		var jade_ring := MeshInstance3D.new()
+		jade_ring.name = "JadeDiscRelief"
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 0.24
+		ring_mesh.outer_radius = 0.36
+		jade_ring.mesh = ring_mesh
+		jade_ring.scale = Vector3(1.0, 1.0, 0.35)
+		jade_ring.material_override = accent_material
+		detail_root.add_child(jade_ring)
+		detail_count += 1
+	else:
+		# Research, private galleries, market lots and vault pieces receive a
+		# numbered brass provenance medallion, never an invented authenticity claim.
+		var medallion := MeshInstance3D.new()
+		medallion.name = "ProvenanceMedallion"
+		var coin := CylinderMesh.new()
+		coin.top_radius = 0.18
+		coin.bottom_radius = 0.18
+		coin.height = 0.055
+		medallion.mesh = coin
+		medallion.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		medallion.position = Vector3(0.0, -0.62, 0.34)
+		medallion.material_override = accent_material
+		detail_root.add_child(medallion)
+		detail_count += 1
+
+	detail_root.set_meta("system_artifact_detail_count", detail_count)
+	detail_root.set_meta("system_artifact_detail_style", "civilization_specific_low_cost_meshes")
+	root.add_child(detail_root)
