@@ -811,13 +811,13 @@ func _handle_hunter_exam_guide_interaction() -> void:
 ## Register an existing world NPC as Mayar, the independent Hunter Association leader.
 ## This only adds interaction metadata; it never attaches her to the player or follows them.
 func register_miyar_guild_leader(npc: Node3D) -> bool:
-    if not is_instance_valid(npc):
-        return false
-    npc.add_to_group("system_interactable")
-    npc.set_meta("system_miyar_guild_leader", true)
-    npc.set_meta("system_interaction_prompt", "تحدث إلى ميار — قائدة جمعية الصيادين")
-    npc.set_meta("system_display_name", "ميار — قائدة جمعية الصيادين")
-    return true
+	if not is_instance_valid(npc):
+		return false
+	npc.add_to_group("system_interactable")
+	npc.set_meta("system_miyar_guild_leader", true)
+	npc.set_meta("system_interaction_prompt", "تحدث إلى ميار — قائدة جمعية الصيادين")
+	npc.set_meta("system_display_name", "ميار — قائدة جمعية الصيادين")
+	return true
 
 
 func create_mission_reward_manager() -> void:
@@ -1167,11 +1167,11 @@ func _on_interaction_performed(
 		" / ",
 		location_id
 	)
-    if target.has_meta("system_miyar_guild_leader"):
-        var miyar_ui := get_node_or_null("MiyarGuideUI")
-        if is_instance_valid(miyar_ui) and miyar_ui.has_method("open_guide"):
-            miyar_ui.call("open_guide", "welcome")
-        return
+	if target.has_meta("system_miyar_guild_leader"):
+		var miyar_ui := get_node_or_null("MiyarGuideUI")
+		if is_instance_valid(miyar_ui) and miyar_ui.has_method("open_guide"):
+			miyar_ui.call("open_guide", "welcome")
+		return
 	if target.has_meta("system_exam_stage_objective") or target.has_meta("system_exam_rival_id"):
 		if hunter_exam_stage_runtime == null or not hunter_exam_stage_runtime.has_method("handle_interaction"):
 			if interaction_prompt_label != null:
