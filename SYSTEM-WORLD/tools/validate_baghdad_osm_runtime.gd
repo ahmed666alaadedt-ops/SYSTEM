@@ -631,7 +631,7 @@ func _run_validation() -> void:
 		{"tags": {"leisure": "park"}, "expected": "leisure"},
 		{"tags": {"aeroway": "terminal"}, "expected": "transport"},
 		{"tags": {"healthcare": "hospital"}, "expected": "healthcare"},
-		{"tags": {"office": "government"}, "expected": "civic"},
+		{"tags": {"office": "ngo"}, "expected": "civic"},
 		{"tags": {"amenity": "marketplace"}, "expected": "market"},
 		{"tags": {"shop": "mall"}, "expected": "market"},
 		{"tags": {"amenity": "bus_station"}, "expected": "transport"},
