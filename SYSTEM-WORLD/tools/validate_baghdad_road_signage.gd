@@ -67,7 +67,59 @@ func _run() -> void:
 		_fail("Road sign label is missing source/provenance metadata.")
 		return
 
-	print("Baghdad road signage validation passed: explicit maxspeed/oneway tags, readable labels, two batched MultiMeshes, and no invented signs.")
+
+	var traffic_road := {
+		"id": "road_control_validation_road_001",
+		"geometry": {"type": "LineString", "coordinates": [[0.0, 0.0], [60.0, 0.0]]},
+		"tags": {"highway": "primary", "lanes": "2"}
+	}
+	var traffic_signal := {
+		"id": "road_control_validation_signal_001",
+		"geometry": {"type": "Point", "coordinates": [20.0, 0.0]},
+		"tags": {"highway": "traffic_signals"}
+	}
+	var pedestrian_crossing := {
+		"id": "road_control_validation_crossing_001",
+		"geometry": {"type": "Point", "coordinates": [40.0, 0.0]},
+		"tags": {"highway": "crossing", "crossing": "marked"}
+	}
+	var road_controls := Node3D.new()
+	road_controls.name = "RoadControlValidationCell"
+	root.add_child(road_controls)
+	if int(streamer.call("_build_amenity_feature", road_controls, traffic_signal, [traffic_road])) != 1:
+		_fail("Mapped OSM traffic signal was not accepted near its source road.")
+		return
+	if int(streamer.call("_build_amenity_feature", road_controls, pedestrian_crossing, [traffic_road])) != 1:
+		_fail("Mapped OSM pedestrian crossing was not accepted near its source road.")
+		return
+	var signal_records: Array = road_controls.get_meta("system_traffic_signal_records", [])
+	var crossing_transforms: Array = road_controls.get_meta("system_crosswalk_transforms", [])
+	if signal_records.size() != 1 or str(signal_records[0].get("feature_id", "")) != "road_control_validation_signal_001":
+		_fail("Traffic signal lost its OSM source ID or was not recorded.")
+		return
+	if crossing_transforms.size() < 4 or crossing_transforms.size() > 14:
+		_fail("Pedestrian crossing did not generate a bounded set of mapped crosswalk stripes.")
+		return
+	streamer.call("_flush_traffic_signal_multimeshes", road_controls)
+	streamer.call("_flush_crosswalk_multimesh", road_controls)
+	var signal_poles := road_controls.get_node_or_null("BaghdadCellTrafficSignalPoles") as MultiMeshInstance3D
+	var signal_heads := road_controls.get_node_or_null("BaghdadCellTrafficSignalHeads") as MultiMeshInstance3D
+	var signal_lenses := road_controls.get_node_or_null("BaghdadCellTrafficSignalLenses") as MultiMeshInstance3D
+	var crosswalk := road_controls.get_node_or_null("BaghdadCellPedestrianCrosswalkStripes") as MultiMeshInstance3D
+	if signal_poles == null or signal_heads == null or signal_lenses == null or crosswalk == null:
+		_fail("Traffic signal or pedestrian crossing MultiMesh resources are missing.")
+		return
+	if signal_poles.multimesh.instance_count != 1 or signal_heads.multimesh.instance_count != 1 or signal_lenses.multimesh.instance_count != 3:
+		_fail("Traffic signal pole/head/lens instance counts are inconsistent.")
+		return
+	if crosswalk.multimesh.instance_count != crossing_transforms.size():
+		_fail("Crosswalk stripe MultiMesh count does not match source transforms.")
+		return
+	if str(crosswalk.get_meta("system_road_detail_type", "")) != "osm_mapped_pedestrian_crossing":
+		_fail("Crosswalk detail is missing its OSM source classification.")
+		return
+
+	print("Baghdad road signage validation passed: explicit maxspeed/oneway signs, OSM traffic signals, mapped pedestrian crossings, bounded MultiMeshes, and no invented road-control points.")
 	road_parent.queue_free()
 	streamer.queue_free()
 	quit(0)
