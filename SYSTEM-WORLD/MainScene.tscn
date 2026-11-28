@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world_portal_menu.gd" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/system_account_menu.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/system_player_progression.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/system_opening_experience.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/system_world_navigation_hud.gd" id="9"]
 
 [node name="SYSTEMWorld" type="Node3D"]
 script = ExtResource("1")
@@ -32,3 +33,7 @@ script = ExtResource("6")
 
 [node name="SYSTEMOpeningExperience" type="CanvasLayer" parent="."]
 script = ExtResource("8")
+
+[node name="WorldNavigationHUD" type="CanvasLayer" parent="."]
+visible = false
+script = ExtResource("9")
