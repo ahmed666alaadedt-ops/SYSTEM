@@ -5,7 +5,7 @@ const EXPECTED_WORLD_NODES := {
 	0: "FantasyWorldEnvironment",
 	1: "HistoricalCivilizationsEnvironment",
 	2: "ModernWorldRegionManager",
-	3: "GreedIslandEnvironment"
+	3: "GreedIslandManager"
 }
 const WORLD_NAMES := {
 	0: "Fantasy",
