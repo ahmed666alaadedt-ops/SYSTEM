@@ -66,6 +66,17 @@ func _run_validation() -> void:
 	if portals == null or portals.get("portal_panel") == null or not bool(portals.get("portal_panel").visible):
 		_fail("Worlds button did not open the world-gate information panel.")
 		return
+	if not portals.has_method("refresh_status"):
+		_fail("Worlds panel does not expose live Star Gate status refresh.")
+		return
+	portals.call("refresh_status")
+	var gate_status := portals.get("portal_panel").find_child("GateStatus", true, false) as Label
+	if gate_status == null or not gate_status.text.contains("مركز البوابات في بغداد"):
+		_fail("Worlds panel does not explain the Baghdad-only Star Gate hub.")
+		return
+	if not gate_status.text.contains("بوابة جزيرة الطمع"):
+		_fail("Worlds panel does not show the seasonal Greed Island gate status.")
+		return
 
 	_press(hud, "settings")
 	var settings_panel := hud.get("_settings_panel") as Control
