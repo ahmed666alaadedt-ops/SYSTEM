@@ -280,7 +280,6 @@ func _render_segment(segment: Dictionary) -> void:
 
 func _capture_frame() -> void:
 	await process_frame
-	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if image.is_empty():
 		_fail("The render viewport returned an empty frame.")
