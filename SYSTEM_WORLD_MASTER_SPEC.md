@@ -720,6 +720,9 @@ Development must follow these principles:
 - Performance optimization.
 - Mobile compatibility.
 - Testing before integration.
+- One shared approved 3D source asset for each character, creature, weapon, and environment used in both cinematic footage and playable worlds.
+- Cinematic footage must not introduce substitute redesigns; preserve mesh identity, silhouette, proportions, materials identity, rig, and animation source. Rendering quality and LOD may vary by platform or camera distance only.
+- Maintain an asset manifest that maps each cinematic shot to the exact gameplay asset source and version.
 
 Existing project files must be inspected before modification.
 
@@ -753,6 +756,9 @@ Development should proceed in organized stages.
 - Program opening.
 - Dream sequence.
 - Four-world introduction.
+- Shared cinematic/gameplay asset pipeline and asset identity checks.
+- XSX → combat montage → four-world showcase → SYSTEM WORLD → post-video menu sequence.
+- Miyar appears only after the intro video and guides the world cards.
 - Alarm and environmental audio.
 - World-entry sequence.
 
