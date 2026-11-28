@@ -57,9 +57,12 @@ func _run_validation() -> void:
 			return
 
 		var expected_node_name: String = EXPECTED_WORLD_NODES[world_id]
-		var expected_node := world_root.find_child(expected_node_name, true, false)
+		var expected_node := world_root.get_node_or_null(NodePath(expected_node_name))
 		if expected_node == null:
-			_fail("%s world is missing its original geometry manager (%s)." % [WORLD_NAMES[world_id], expected_node_name])
+			var direct_children: PackedStringArray = []
+			for child in world_root.get_children():
+				direct_children.append(child.name)
+			_fail("%s world is missing its original geometry manager (%s). Direct children: %s" % [WORLD_NAMES[world_id], expected_node_name, ", ".join(direct_children)])
 			return
 
 		var meshes := world_root.find_children("*", "MeshInstance3D", true, false)
