@@ -299,7 +299,6 @@ func _load_cell(cell: Vector2i) -> void:
 		_build_area_feature(cell_root, feature, water_material, 0.08, "OSMNaturalWater")
 	for feature in layers.get("wetlands", []):
 		_build_area_feature(cell_root, feature, land_material, 0.12, "OSMWetland")
-	_flush_park_vegetation_multimeshes(cell_root)
 	var amenity_count := 0
 	for feature in layers.get("amenities", []):
 		if overview_mode:
@@ -313,6 +312,7 @@ func _load_cell(cell: Vector2i) -> void:
 			amenity_count += _build_regional_poi_feature(cell_root, feature)
 		else:
 			amenity_count += _build_amenity_feature(cell_root, feature)
+	_flush_park_vegetation_multimeshes(cell_root)
 	var entrance_count := 0
 	if not overview_mode:
 		for feature in layers.get("entrances", []):
@@ -322,6 +322,7 @@ func _load_cell(cell: Vector2i) -> void:
 	counts["waterways"] = water_count
 	counts["bridges"] = bridge_count
 	counts["amenities"] = amenity_count
+	counts["vegetation_trees"] = int(cell_root.get_meta("system_park_tree_instance_count", 0))
 	cell_root.set_meta("feature_counts", counts)
 	add_child(cell_root)
 	loaded_cells[cell] = cell_root
@@ -486,6 +487,9 @@ func _build_regional_poi_feature(parent: Node3D, feature: Dictionary) -> int:
 	var geometry: Dictionary = feature.get("geometry", {})
 	var geometry_type := str(geometry.get("type", ""))
 	var aeroway_kind := str(tags.get("aeroway", "")).to_lower()
+	var leisure_kind := str(tags.get("leisure", "")).to_lower()
+	if geometry_type in ["Polygon", "MultiPolygon"] and leisure_kind in ["park", "garden", "common", "recreation_ground"]:
+		_build_area_feature(parent, feature, land_material, 0.035, "OSMPark")
 	if geometry_type in ["LineString", "MultiLineString"] and aeroway_kind in ["runway", "taxiway"]:
 		var runway_width := 42.0 if aeroway_kind == "runway" else 18.0
 		return _build_line_feature(parent, feature, runway_width, bridge_material, 0.12, "OSMCivilAirport_" + aeroway_kind)
@@ -1553,7 +1557,7 @@ func _build_line_feature(parent: Node3D, feature: Dictionary, width: float, mate
 
 
 func _build_area_feature(parent: Node3D, feature: Dictionary, material: Material, lift: float, prefix: String) -> void:
-	if prefix == "OSMLanduse" or prefix == "OSMWetland":
+	if prefix in ["OSMLanduse", "OSMWetland", "OSMPark"]:
 		_collect_park_tree_transforms(parent, feature)
 	var geometry: Dictionary = feature.get("geometry", {})
 	for polygon in _extract_polygons(geometry):
@@ -1744,6 +1748,10 @@ func _build_amenity_feature(parent: Node3D, feature: Dictionary) -> int:
 	if _is_hidden_restricted_map_feature(tags):
 		return 0
 	if str(geometry.get("type", "")) != "Point":
+		var geometry_type := str(geometry.get("type", ""))
+		var leisure_kind := str(tags.get("leisure", "")).to_lower()
+		if geometry_type in ["Polygon", "MultiPolygon"] and leisure_kind in ["park", "garden", "common", "recreation_ground"]:
+			return _build_regional_poi_feature(parent, feature)
 		if str(tags.get("aeroway", "")).to_lower() != "":
 			return _build_regional_poi_feature(parent, feature)
 		return 0
