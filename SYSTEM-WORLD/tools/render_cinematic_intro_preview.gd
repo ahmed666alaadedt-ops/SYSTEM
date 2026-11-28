@@ -1,6 +1,8 @@
 extends SceneTree
 
 const FPS := 24
+const WORLD_MANAGER_SCRIPT = preload("res://scripts/world_manager.gd")
+const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 const TOTAL_SEGMENTS := [
 	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
 	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"babylonian","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
@@ -12,21 +14,16 @@ const TOTAL_SEGMENTS := [
 	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":4.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
 ]
 
-const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
-
-var _main: Node3D
+var _stage_root: Node3D
 var _world_manager: Node
 var _camera: Camera3D
-var _rival: Node3D
+var _player_actor: Node3D
+var _rival_actor: Node3D
 var _overlay: CanvasLayer
 var _background: ColorRect
 var _title: Label
 var _caption: Label
 var _logo: Label
-var _frame_top: ColorRect
-var _frame_bottom: ColorRect
-var _player: CharacterBody3D
-var _player_model: Node3D
 var _frame_index := 0
 var _output_dir := ""
 
@@ -37,50 +34,46 @@ func _render() -> void:
 	print("SYSTEM INTRO RENDER: boot")
 	root.size = Vector2i(1280, 720)
 	Engine.max_fps = FPS
-	Engine.time_scale = 1.0
 	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
 	if _output_dir.is_empty():
 		_output_dir = OS.get_user_data_dir().path_join("system_intro_preview_frames")
 	DirAccess.make_dir_recursive_absolute(_output_dir)
 
-	var packed := load("res://MainScene.tscn") as PackedScene
-	if packed == null:
-		_fail("MainScene.tscn could not be loaded.")
-		return
-	_main = packed.instantiate() as Node3D
-	if _main == null:
-		_fail("MainScene did not instantiate as Node3D.")
-		return
-	root.add_child(_main)
-	for frame in range(8):
+	_stage_root = Node3D.new()
+	_stage_root.name = "SYSTEMCinematicPreviewStage"
+	root.add_child(_stage_root)
+
+	_build_environment()
+	_world_manager = WORLD_MANAGER_SCRIPT.new()
+	_world_manager.name = "WorldManager"
+	_stage_root.add_child(_world_manager)
+	for frame in range(12):
 		await process_frame
-	print("SYSTEM INTRO RENDER: main scene ready")
+	print("SYSTEM INTRO RENDER: canonical WorldManager ready")
 
-	# The rendered trailer is independent from the interactive opening/menu.
-	var old_opening := _main.get_node_or_null("SYSTEMOpeningExperience")
-	if old_opening != null:
-		old_opening.queue_free()
-	var hud := _main.get_node_or_null("SYSTEMWorldNavigationHUD")
-	if hud != null:
-		hud.hide()
+	_player_actor = CHARACTER_MODEL_SCRIPT.new() as Node3D
+	_player_actor.name = "SYSTEMIntroPlayerSharedGLB"
+	_stage_root.add_child(_player_actor)
+	_player_actor.call("configure", {
+		"name":"SYSTEMIntroPlayer",
+		"gender":"male",
+		"age":25,
+		"age_group":"adult",
+		"body_type":"athletic",
+		"height_type":"average",
+		"skin_tone":"olive",
+		"hair_style":"short",
+		"hair_color":"black",
+		"eye_color":"brown",
+		"job":"hunter",
+		"world_id":"modern",
+		"is_player_character":true
+	}, 0)
 
-	_world_manager = _main.get("world_manager") as Node
-	_player = _main.get("player") as CharacterBody3D
-	if _world_manager == null or _player == null:
-		_fail("The live WorldManager or player actor is unavailable.")
-		return
-
-	_camera = Camera3D.new()
-	_camera.name = "SYSTEMIntroRenderCamera"
-	_camera.fov = 42.0
-	_camera.near = 0.05
-	_camera.far = 900.0
-	_main.add_child(_camera)
-	_camera.current = true
-
-	_rival = CHARACTER_MODEL_SCRIPT.new() as Node3D
-	_rival.name = "SYSTEMIntroRivalSharedGLB"
-	_rival.call("configure", {
+	_rival_actor = CHARACTER_MODEL_SCRIPT.new() as Node3D
+	_rival_actor.name = "SYSTEMIntroRivalSharedGLB"
+	_stage_root.add_child(_rival_actor)
+	_rival_actor.call("configure", {
 		"name":"SYSTEMIntroRival",
 		"gender":"female",
 		"age":26,
@@ -96,8 +89,16 @@ func _render() -> void:
 		"is_player_character":true
 	}, 2)
 
+	_camera = Camera3D.new()
+	_camera.name = "SYSTEMIntroRenderCamera"
+	_camera.fov = 42.0
+	_camera.near = 0.05
+	_camera.far = 900.0
+	_stage_root.add_child(_camera)
+	_camera.current = true
+
 	_build_overlay()
-	print("SYSTEM INTRO RENDER: shared player and rival GLBs prepared")
+	print("SYSTEM INTRO RENDER: shared male/female GLB actors ready")
 	await _render_logo("XSX", "A NEW WORLD AWAKENS", 3.0)
 
 	for segment in TOTAL_SEGMENTS:
@@ -110,11 +111,38 @@ func _render() -> void:
 	print("SYSTEM CINEMATIC PREVIEW RENDER PASS: ", _frame_index, " frames saved to ", _output_dir)
 	quit(0)
 
+func _build_environment() -> void:
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.018, 0.022, 0.035)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.56, 0.62, 0.78)
+	environment.ambient_light_energy = 0.78
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_environment.environment = environment
+	_stage_root.add_child(world_environment)
+
+	var key_light := DirectionalLight3D.new()
+	key_light.name = "CinematicKeyLight"
+	key_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	key_light.light_color = Color(1.0, 0.84, 0.68)
+	key_light.light_energy = 1.55
+	key_light.shadow_enabled = true
+	_stage_root.add_child(key_light)
+
+	var rim_light := DirectionalLight3D.new()
+	rim_light.name = "CinematicCoolRim"
+	rim_light.rotation_degrees = Vector3(-18.0, 148.0, 0.0)
+	rim_light.light_color = Color(0.32, 0.56, 1.0)
+	rim_light.light_energy = 0.72
+	_stage_root.add_child(rim_light)
+
 func _build_overlay() -> void:
 	_overlay = CanvasLayer.new()
 	_overlay.name = "SYSTEMIntroRenderOverlay"
 	_overlay.layer = 120
-	_main.add_child(_overlay)
+	_stage_root.add_child(_overlay)
 
 	var root_control := Control.new()
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -158,20 +186,20 @@ func _build_overlay() -> void:
 	_logo.add_theme_constant_override("shadow_offset_y", 7)
 	root_control.add_child(_logo)
 
-	_frame_top = ColorRect.new()
-	_frame_top.color = Color(0.006, 0.006, 0.009, 0.98)
-	_frame_top.anchor_right = 1.0
-	_frame_top.offset_bottom = 54
-	_frame_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_control.add_child(_frame_top)
+	var frame_top := ColorRect.new()
+	frame_top.color = Color(0.006, 0.006, 0.009, 0.98)
+	frame_top.anchor_right = 1.0
+	frame_top.offset_bottom = 54
+	frame_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(frame_top)
 
-	_frame_bottom = ColorRect.new()
-	_frame_bottom.color = Color(0.006, 0.006, 0.009, 0.98)
-	_frame_bottom.anchor_top = 1.0
-	_frame_bottom.anchor_right = 1.0
-	_frame_bottom.offset_top = -54
-	_frame_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_control.add_child(_frame_bottom)
+	var frame_bottom := ColorRect.new()
+	frame_bottom.color = Color(0.006, 0.006, 0.009, 0.98)
+	frame_bottom.anchor_top = 1.0
+	frame_bottom.anchor_right = 1.0
+	frame_bottom.offset_top = -54
+	frame_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(frame_bottom)
 
 func _render_logo(text_value: String, caption_value: String, duration: float) -> void:
 	_background.color = Color(0.008, 0.007, 0.012, 1.0)
@@ -193,39 +221,36 @@ func _prepare_segment(segment: Dictionary) -> void:
 	_world_manager.call("switch_world", world_id)
 	for frame in range(18):
 		await process_frame
-	_player = _main.get("player") as CharacterBody3D
-	_player_model = _main.get("player_mesh") as Node3D
 	var active_root := _world_manager.call("get_active_world") as Node3D
 	if active_root == null:
 		_fail("A world root was not initialized for " + str(segment.id))
 		return
-	if _rival.get_parent() != active_root:
-		if _rival.get_parent() != null:
-			_rival.reparent(active_root, false)
-		else:
-			active_root.add_child(_rival)
+	if _player_actor.get_parent() != active_root:
+		_player_actor.reparent(active_root, false)
+	if _rival_actor.get_parent() != active_root:
+		_rival_actor.reparent(active_root, false)
+
 	var is_fight := bool(segment.fight)
 	var target: Vector3 = segment.target
 	var camera_position: Vector3 = segment.camera
 	if is_fight:
-		var fight_z := -45.0 if world_id == 2 else (-45.0 if world_id == 3 else 0.0)
-		_player.position = Vector3(-1.28, 0.0, fight_z)
-		_rival.position = Vector3(1.28, 0.0, fight_z)
-		_player.rotation.y = -PI * 0.5
-		_rival.rotation.y = PI * 0.5
-		_rival.visible = true
-		if is_instance_valid(_player_model):
-			_player_model.call("set_outfit", str(segment.outfit), 0)
-			_player_model.call("set_activity", "attack")
-		_rival.call("set_outfit", str(segment.outfit), 2)
-		_rival.call("set_activity", "defend")
+		var fight_z := -45.0 if world_id == 2 else 0.0
+		_player_actor.position = Vector3(-1.28, 0.0, fight_z)
+		_rival_actor.position = Vector3(1.28, 0.0, fight_z)
+		_player_actor.rotation.y = -PI * 0.5
+		_rival_actor.rotation.y = PI * 0.5
+		_rival_actor.visible = true
+		_player_actor.call("set_outfit", str(segment.outfit), 0)
+		_player_actor.call("set_activity", "attack")
+		_rival_actor.call("set_outfit", str(segment.outfit), 2)
+		_rival_actor.call("set_activity", "defend")
 	else:
-		_player.position = Vector3(0.0, 0.0, -45.0 if world_id == 3 else 0.0)
-		_player.rotation.y = 0.0
-		_rival.visible = false
-		if is_instance_valid(_player_model):
-			_player_model.call("set_outfit", str(segment.outfit), 0)
-			_player_model.call("set_activity", "walk")
+		_player_actor.position = Vector3(0.0, 0.0, -45.0 if world_id == 3 else 0.0)
+		_player_actor.rotation.y = 0.0
+		_player_actor.call("set_outfit", str(segment.outfit), 0)
+		_player_actor.call("set_activity", "walk")
+		_rival_actor.visible = false
+
 	_camera.global_position = camera_position
 	_camera.look_at(target, Vector3.UP)
 	_camera.current = true
@@ -246,12 +271,11 @@ func _render_segment(segment: Dictionary) -> void:
 		_camera.global_position = camera_origin + Vector3(drift, sin(t * PI * 2.0) * 0.08, 0.0)
 		_camera.look_at(target_origin + Vector3(0.0, 0.0, sin(t * PI) * 0.35), Vector3.UP)
 		if bool(segment.fight):
-			_player.position.x = -1.28 + sin(t * TAU) * 0.18
-			_rival.position.x = 1.28 - sin(t * TAU) * 0.18
+			_player_actor.position.x = -1.28 + sin(t * TAU) * 0.18
+			_rival_actor.position.x = 1.28 - sin(t * TAU) * 0.18
 			if frame == total / 2:
-				if is_instance_valid(_player_model):
-					_player_model.call("set_activity", "defend")
-				_rival.call("set_activity", "attack")
+				_player_actor.call("set_activity", "defend")
+				_rival_actor.call("set_activity", "attack")
 		await _capture_frame()
 
 func _capture_frame() -> void:
