@@ -55,6 +55,9 @@ var _ambient_tween: Tween
 var _world_motif: Label
 var _world_outfit_id := "modern"
 var _world_backdrop_layers: Dictionary = {}
+var _ambient_motes: Array[ColorRect] = []
+var _ambient_mote_speeds: Array[float] = []
+var _ambient_mote_phases: Array[float] = []
 
 func _ready() -> void:
 	layer = 100
@@ -88,6 +91,24 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_element_visual):
 		_element_visual.rotation += delta * 0.42
 		_element_visual.scale = Vector2.ONE * (1.0 + sin(_elapsed * 2.2) * 0.07)
+	for i in _ambient_motes.size():
+		var mote := _ambient_motes[i]
+		if not is_instance_valid(mote):
+			continue
+		mote.position.y -= _ambient_mote_speeds[i] * delta
+		mote.position.x += sin(_elapsed * 0.55 + _ambient_mote_phases[i]) * 5.0 * delta
+		mote.modulate.a = 0.22 + (sin(_elapsed * 1.7 + _ambient_mote_phases[i]) + 1.0) * 0.22
+		if mote.position.y < -12.0:
+			mote.position.y = get_viewport().get_visible_rect().size.y + randf_range(8.0, 90.0)
+			mote.position.x = randf_range(0.0, get_viewport().get_visible_rect().size.x)
+	for world_key in _world_backdrop_layers:
+		var backdrop_layer: Node2D = _world_backdrop_layers[world_key]
+		if is_instance_valid(backdrop_layer) and backdrop_layer.visible:
+			backdrop_layer.position.x = sin(_elapsed * 0.16) * 7.0
+	if _menu_visible and _world_buttons.size() == WORLD_DATA.size():
+		for i in _world_buttons.size():
+			var pulse := 1.0 + sin(_elapsed * 1.8 + float(i) * 0.7) * 0.012
+			_world_buttons[i].scale = Vector2.ONE * pulse * (1.035 if i == _selected_world else 1.0)
 
 func _build_root() -> void:
 	_root = Control.new()
@@ -220,10 +241,9 @@ func _build_ambient_particles() -> void:
 		mote.color = Color(0.92,0.57,0.27,randf_range(0.12,0.55))
 		mote.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_particle_layer.add_child(mote)
-		var tw := create_tween().set_loops()
-		tw.tween_property(mote,"position:y",mote.position.y-randf_range(45,150),randf_range(3.5,8.0))
-		tw.tween_property(mote,"modulate:a",0.08,1.4)
-		tw.tween_property(mote,"modulate:a",1.0,1.4)
+		_ambient_motes.append(mote)
+		_ambient_mote_speeds.append(randf_range(12.0,34.0))
+		_ambient_mote_phases.append(randf_range(0.0,TAU))
 
 func _build_intro_combat_art() -> void:
 	var center := get_viewport().get_visible_rect().size * 0.5
