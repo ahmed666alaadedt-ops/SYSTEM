@@ -13,7 +13,7 @@ func _run_miyar_acceptance() -> void:
 
 	# Allow world managers and the Baghdad tower operations manager to initialize.
 	for _frame in range(18):
-		await process_frame
+		await get_tree().process_frame
 
 	var miyar := main_scene.find_child("MiyarGuildLeader", true, false) as Node3D
 	if miyar == null:
@@ -49,7 +49,7 @@ func _run_miyar_acceptance() -> void:
 		return
 
 	main_scene.call("_on_interaction_performed", miyar, "")
-	await process_frame
+	await get_tree().process_frame
 	var guide_panel: Variant = guide_ui.get("guide_panel")
 	if not guide_panel is Control or not (guide_panel as Control).visible:
 		_fail("Interacting with Mayar did not open the existing guide panel.")
