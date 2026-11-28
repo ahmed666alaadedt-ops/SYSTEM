@@ -612,8 +612,9 @@ func _run_validation() -> void:
 		regional_urban._build_amenity_feature(point_root, point_feature)
 		var expected_node_prefix := "OSMMosque" if point_case.presentation_type == "mosque" else "OSMMonastery"
 		var point_landmarks := point_root.find_children(expected_node_prefix + "_*", "Node3D", true, false)
-		if point_landmarks.size() != 1 or str(point_landmarks[0].get_meta("landmark_type", "")) != str(point_case.presentation_type) or str(point_landmarks[0].get_meta("system_display_name", "")) != str(point_case.tags["name:ar"]):
-			_fail("Baghdad worship point did not receive its expected player-facing landmark and Arabic source name: " + str(point_case))
+		var expected_point_display := "جامع أو مسجد" if point_case.presentation_type == "mosque" else str(point_case.tags["name:ar"])
+		if point_landmarks.size() != 1 or str(point_landmarks[0].get_meta("landmark_type", "")) != str(point_case.presentation_type) or str(point_landmarks[0].get_meta("system_display_name", "")) != expected_point_display or str(point_landmarks[0].get_meta("system_source_name_ar", "")) != str(point_case.tags["name:ar"]):
+			_fail("Baghdad worship point did not receive its expected player-facing landmark while retaining its Arabic source name: " + str(point_case))
 			point_root.free()
 			return
 		if str(point_landmarks[0].get_meta("system_source_worship_classification", "")) != str(point_case.type):
