@@ -13,6 +13,7 @@ const WORLD_DATA := [
 	{"id":"greed_island","name":"جزيرة الطمع","subtitle":"جزيرة الاختبار والمغامرة","accent":Color(0.68,0.42,0.78),"base":Color(0.065,0.035,0.09)}
 ]
 const INTRO_BEATS := [
+	{"title":"XSX","caption":"A NEW WORLD AWAKENS","kind":"opening_logo","color":Color(0.82,0.66,0.38)},
 	{"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","kind":"nen","color":Color(0.75,0.38,0.92)},
 	{"title":"صراع الفولاذ","caption":"السيوف والرماح والأسلحة القتالية","kind":"weapons","color":Color(0.88,0.68,0.34)},
 	{"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","kind":"elements","color":Color(0.32,0.72,0.88)},
@@ -371,8 +372,19 @@ func _show_beat(index: int) -> void:
 		_show_logo()
 		return
 	var beat: Dictionary = INTRO_BEATS[index]
+	var beat_kind := str(beat.kind)
 	_title.text = str(beat.title)
 	_caption.text = str(beat.caption)
+	if beat_kind == "opening_logo":
+		_logo.text = "X  S  X"
+		_logo.show()
+		_logo.scale = Vector2(0.72,0.72)
+		_logo.modulate.a = 0.0
+		var opening_logo_tween := create_tween()
+		opening_logo_tween.tween_property(_logo,"modulate:a",1.0,0.85)
+		opening_logo_tween.parallel().tween_property(_logo,"scale",Vector2.ONE,1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		_logo.hide()
 	_glow.color = beat.color * Color(0.28,0.28,0.28,0.55)
 	_backdrop.color = Color(0.018,0.015,0.022).lerp(beat.color * 0.12,0.55)
 	_apply_beat_visual(str(beat.kind),beat.color)
@@ -391,11 +403,12 @@ func _show_beat(index: int) -> void:
 	tw.tween_callback(_show_beat.bind(index+1))
 
 func _apply_beat_visual(kind: String, accent: Color) -> void:
+	var combat_visible := kind in ["nen","weapons","elements","modern"]
 	for i in _fighters.size():
-		_fighters[i].visible = not kind.begins_with("world")
+		_fighters[i].visible = combat_visible
 	for i in _combat_lines.size():
 		_combat_lines[i].default_color = accent.lightened(0.12)
-		_combat_lines[i].visible = not kind.begins_with("world")
+		_combat_lines[i].visible = combat_visible
 	if is_instance_valid(_monster_visual):
 		_monster_visual.visible = kind == "elements" or kind == "modern"
 		_monster_visual.color = Color(0.035,0.025,0.035,0.94) if kind == "modern" else Color(0.12,0.045,0.16,0.94)
@@ -421,6 +434,8 @@ func _show_logo() -> void:
 	_combat_lines.map(func(l): l.hide())
 	_title.text = "كل العوالم تبدأ من هنا"
 	_caption.text = "SYSTEM WORLD"
+	_logo.text = "SYSTEM\nWORLD"
+	_logo.add_theme_font_size_override("font_size",58)
 	_logo.show()
 	_logo.scale = Vector2(0.35,0.35)
 	_logo.modulate.a = 0.0
