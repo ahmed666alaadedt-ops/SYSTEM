@@ -9,6 +9,12 @@ on:
     paths:
       - "SYSTEM-WORLD/**"
       - ".github/workflows/canonical-godot-validation.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/canonical-godot-validation.yml"
   workflow_dispatch:
 
 permissions:
