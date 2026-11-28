@@ -189,7 +189,14 @@ def main() -> None:
             ix1 = min(math.floor(max_fx / args.cell_size), max_x)
             iz1 = min(math.floor(max_fz / args.cell_size), max_z)
 
-            if layer in LINE_LAYERS or layer in AREA_LAYERS:
+            # Park/garden polygons are stored in the OSM amenities source file,
+            # but must be clipped into every intersecting metric cell just like landuse.
+            is_mapped_park_polygon = (
+                layer == "amenities"
+                and geometry.geom_type in ("Polygon", "MultiPolygon")
+                and tags.get("leisure", "").lower() in ("park", "garden", "common", "recreation_ground")
+            )
+            if layer in LINE_LAYERS or layer in AREA_LAYERS or is_mapped_park_polygon:
                 for ix in range(ix0, ix1 + 1):
                     for iz in range(iz0, iz1 + 1):
                         cell_bounds = box(
