@@ -18,6 +18,10 @@ var section_title: Label
 var rewards_list: VBoxContainer
 var guild_menu: Node
 var active_section := "welcome"
+var welcome_button: Button
+var exam_button: Button
+var rewards_button: Button
+var _section_buttons: Dictionary = {}
 
 func _ready() -> void:
     layer = 28
@@ -115,9 +119,9 @@ func _build_interface() -> void:
     tabs.add_theme_constant_override("v_separation", 6)
     layout.add_child(tabs)
 
-    _add_tab(tabs, "التعريف", "welcome")
-    _add_tab(tabs, "الاختبارات", "exam")
-    _add_tab(tabs, "المكافآت", "rewards")
+    welcome_button = _add_tab(tabs, "التعريف", "welcome")
+    exam_button = _add_tab(tabs, "الاختبارات", "exam")
+    rewards_button = _add_tab(tabs, "المكافآت", "rewards")
 
     section_title = Label.new()
     section_title.add_theme_font_size_override("font_size", 19)
@@ -154,13 +158,15 @@ func _build_interface() -> void:
 
     guide_panel.hide()
 
-func _add_tab(parent: GridContainer, title: String, section_id: String) -> void:
+func _add_tab(parent: GridContainer, title: String, section_id: String) -> Button:
     var button := Button.new()
     button.text = title
     button.custom_minimum_size = Vector2(88, 42)
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.pressed.connect(_show_section.bind(section_id))
     parent.add_child(button)
+    _section_buttons[section_id] = button
+    return button
 
 func toggle_panel() -> void:
     if not is_instance_valid(guide_panel):
@@ -179,6 +185,9 @@ func _show_section(section_id: String) -> void:
     active_section = section_id
     if not is_instance_valid(body_text) or not is_instance_valid(section_title):
         return
+    for key in _section_buttons:
+        var tab: Button = _section_buttons[key]
+        tab.button_pressed = key == section_id
     rewards_list.visible = section_id == "rewards"
     body_text.visible = section_id != "rewards"
     match section_id:
