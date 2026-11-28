@@ -1,0 +1,493 @@
+extends CanvasLayer
+class_name SYSTEMOpeningExperience
+
+## A real-time, animated opening sequence and cinematic world-selection front end.
+## It is intentionally an overlay: existing world systems and scenes remain intact.
+
+const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
+
+const WORLD_DATA := [
+	{"id":"modern","name":"العالم الحديث","subtitle":"مدن نابضة وصراعات معاصرة","accent":Color(0.78,0.48,0.24),"base":Color(0.055,0.045,0.04)},
+	{"id":"historical","name":"العالم التاريخي","subtitle":"حضارات وأسرار من الماضي","accent":Color(0.82,0.67,0.38),"base":Color(0.09,0.055,0.035)},
+	{"id":"fantasy","name":"العالم الخيالي","subtitle":"سحر وعناصر ووحوش أسطورية","accent":Color(0.46,0.72,0.48),"base":Color(0.025,0.075,0.055)},
+	{"id":"greed_island","name":"جزيرة الطمع","subtitle":"جزيرة الاختبار والمغامرة","accent":Color(0.68,0.42,0.78),"base":Color(0.065,0.035,0.09)}
+]
+const INTRO_BEATS := [
+	{"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","kind":"nen","color":Color(0.75,0.38,0.92)},
+	{"title":"صراع الفولاذ","caption":"السيوف والرماح والأسلحة القتالية","kind":"weapons","color":Color(0.88,0.68,0.34)},
+	{"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","kind":"elements","color":Color(0.32,0.72,0.88)},
+	{"title":"الحرب الحديثة","caption":"أسلحة نارية ومواجهات تكتيكية","kind":"modern","color":Color(0.78,0.34,0.28)},
+	{"title":"ما وراء البوابات","caption":"أربعة عوالم… وأسرار لا تنتهي","kind":"worlds","color":Color(0.82,0.68,0.4)}
+]
+
+var _root: Control
+var _backdrop: ColorRect
+var _glow: ColorRect
+var _title: Label
+var _caption: Label
+var _logo: Label
+var _skip_button: Button
+var _menu: Control
+var _world_buttons: Array[Button] = []
+var _selected_world := 0
+var _intro_running := false
+var _intro_finished := false
+var _menu_visible := false
+var _beat_index := 0
+var _elapsed := 0.0
+var _miyar_viewport: SubViewport
+var _miyar_model: Node3D
+var _miyar_dialogue: Label
+var _miyar_name: Label
+var _character_choice := "miyar"
+var _particle_layer: Control
+var _fighters: Array[Polygon2D] = []
+var _combat_lines: Array[Line2D] = []
+var _world_preview: Label
+var _ambient_tween: Tween
+
+func _ready() -> void:
+	layer = 100
+	_build_root()
+	_build_ambient_particles()
+	_build_intro_combat_art()
+	_start_intro()
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if is_instance_valid(_miyar_model) and _menu_visible:
+		_miyar_model.rotation.y = sin(_elapsed * 0.55) * 0.13
+		_miyar_model.position.y = 0.04 + sin(_elapsed * 1.25) * 0.045
+	for i in _fighters.size():
+		var fighter := _fighters[i]
+		if is_instance_valid(fighter):
+			fighter.position.x = sin(_elapsed * (1.15 + i * 0.17) + i) * 34.0
+			fighter.position.y = cos(_elapsed * 1.4 + i) * 11.0
+	for i in _combat_lines.size():
+		var trail := _combat_lines[i]
+		if is_instance_valid(trail):
+			trail.rotation = sin(_elapsed * 0.8 + i) * 0.14
+
+func _build_root() -> void:
+	_root = Control.new()
+	_root.name = "SYSTEMCinematicOpening"
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root)
+
+	_backdrop = ColorRect.new()
+	_backdrop.name = "MysteryBackdrop"
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = Color(0.018,0.016,0.021,1)
+	_root.add_child(_backdrop)
+
+	_glow = ColorRect.new()
+	_glow.name = "WorldAtmosphere"
+	_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.color = Color(0.18,0.08,0.035,0.15)
+	_root.add_child(_glow)
+
+	_particle_layer = Control.new()
+	_particle_layer.name = "FloatingEmbersAndStars"
+	_particle_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_particle_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_particle_layer)
+
+	_title = Label.new()
+	_title.name = "CinematicTitle"
+	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_title.position = Vector2(-500,92)
+	_title.size = Vector2(1000,78)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size",42)
+	_title.add_theme_color_override("font_color",Color(0.94,0.82,0.61))
+	_title.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
+	_title.add_theme_constant_override("shadow_offset_x",2)
+	_title.add_theme_constant_override("shadow_offset_y",3)
+	_root.add_child(_title)
+
+	_caption = Label.new()
+	_caption.name = "CinematicCaption"
+	_caption.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_caption.position = Vector2(-500,166)
+	_caption.size = Vector2(1000,54)
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.add_theme_font_size_override("font_size",23)
+	_caption.add_theme_color_override("font_color",Color(0.82,0.78,0.71))
+	_root.add_child(_caption)
+
+	_logo = Label.new()
+	_logo.name = "XSXEmblem"
+	_logo.text = "X  S  X"
+	_logo.set_anchors_preset(Control.PRESET_CENTER)
+	_logo.position = Vector2(-260,-100)
+	_logo.size = Vector2(520,170)
+	_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_logo.add_theme_font_size_override("font_size",86)
+	_logo.add_theme_color_override("font_color",Color(0.88,0.68,0.34))
+	_logo.add_theme_color_override("font_shadow_color",Color(0.7,0.16,0.08,0.8))
+	_logo.add_theme_constant_override("shadow_offset_x",0)
+	_logo.add_theme_constant_override("shadow_offset_y",5)
+	_logo.hide()
+	_root.add_child(_logo)
+
+	_skip_button = _make_button("تخطي المقدمة",Vector2(30,26),Vector2(180,48))
+	_skip_button.pressed.connect(_finish_intro)
+
+func _build_ambient_particles() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	for i in 72:
+		var mote := ColorRect.new()
+		mote.name = "Ember_%02d" % i
+		var s := randf_range(2.0,5.0)
+		mote.size = Vector2(s,s)
+		mote.position = Vector2(randf_range(0,viewport_size.x),randf_range(0,viewport_size.y))
+		mote.color = Color(0.92,0.57,0.27,randf_range(0.12,0.55))
+		mote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_particle_layer.add_child(mote)
+		var tw := create_tween().set_loops()
+		tw.tween_property(mote,"position:y",mote.position.y-randf_range(45,150),randf_range(3.5,8.0))
+		tw.tween_property(mote,"modulate:a",0.08,1.4)
+		tw.tween_property(mote,"modulate:a",1.0,1.4)
+
+func _build_intro_combat_art() -> void:
+	var center := get_viewport().get_visible_rect().size * 0.5
+	for i in 2:
+		var fighter := Polygon2D.new()
+		fighter.name = "FighterSilhouette_%d" % i
+		var flip := -1.0 if i == 0 else 1.0
+		fighter.polygon = PackedVector2Array([
+			Vector2(-32*flip,-100),Vector2(25*flip,-92),Vector2(42*flip,-35),
+			Vector2(24*flip,4),Vector2(50*flip,80),Vector2(8*flip,92),
+			Vector2(-18*flip,28),Vector2(-48*flip,86),Vector2(-76*flip,72),
+			Vector2(-43*flip,-4),Vector2(-54*flip,-56)
+		])
+		fighter.color = Color(0.035,0.028,0.03,0.92) if i == 0 else Color(0.075,0.045,0.035,0.92)
+		fighter.position = center + Vector2(-150 if i == 0 else 150,65)
+		fighter.scale = Vector2(1.25,1.25)
+		_root.add_child(fighter)
+		_fighters.append(fighter)
+	for i in 3:
+		var line := Line2D.new()
+		line.width = 5.0 - i
+		line.default_color = [Color(0.8,0.38,0.92,0.7),Color(0.9,0.62,0.28,0.75),Color(0.35,0.68,0.9,0.65)][i]
+		line.points = PackedVector2Array([center+Vector2(-260+i*18,-15+i*22),center+Vector2(-80+i*10,20-i*12),center+Vector2(0,-55+i*24),center+Vector2(120-i*8,5+i*15),center+Vector2(260-i*16,-20+i*18)])
+		line.z_index = 4
+		_root.add_child(line)
+		_combat_lines.append(line)
+
+func _start_intro() -> void:
+	_intro_running = true
+	_menu_visible = false
+	_menu.hide() if is_instance_valid(_menu) else null
+	_skip_button.show()
+	_show_beat(0)
+
+func _show_beat(index: int) -> void:
+	if not _intro_running:
+		return
+	_beat_index = index
+	if index >= INTRO_BEATS.size():
+		_show_logo()
+		return
+	var beat: Dictionary = INTRO_BEATS[index]
+	_title.text = str(beat.title)
+	_caption.text = str(beat.caption)
+	_glow.color = beat.color * Color(0.28,0.28,0.28,0.55)
+	_backdrop.color = Color(0.018,0.015,0.022).lerp(beat.color * 0.12,0.55)
+	_apply_beat_visual(str(beat.kind),beat.color)
+	var tw := create_tween()
+	_title.modulate.a = 0.0
+	_caption.modulate.a = 0.0
+	tw.tween_property(_title,"modulate:a",1.0,0.65)
+	tw.parallel().tween_property(_caption,"modulate:a",1.0,0.8)
+	tw.tween_interval(3.1)
+	tw.tween_property(_title,"modulate:a",0.0,0.35)
+	tw.parallel().tween_property(_caption,"modulate:a",0.0,0.35)
+	tw.tween_callback(_show_beat.bind(index+1))
+
+func _apply_beat_visual(kind: String, accent: Color) -> void:
+	for i in _fighters.size():
+		_fighters[i].visible = kind != "worlds"
+	for i in _combat_lines.size():
+		_combat_lines[i].default_color = accent.lightened(0.12)
+		_combat_lines[i].visible = kind != "worlds"
+	if kind == "nen":
+		_caption.text += "  ✦ هالة النين تتصاعد"
+	elif kind == "weapons":
+		_caption.text += "  ⚔"
+	elif kind == "elements":
+		_caption.text += "  ✧"
+	elif kind == "modern":
+		_caption.text += "  ▰"
+	else:
+		_caption.text = "الحديث • التاريخي • الخيالي • جزيرة الطمع"
+
+func _show_logo() -> void:
+	_fighters.map(func(f): f.hide())
+	_combat_lines.map(func(l): l.hide())
+	_title.text = "كل العوالم تبدأ من هنا"
+	_caption.text = "SYSTEM WORLD"
+	_logo.show()
+	_logo.scale = Vector2(0.35,0.35)
+	_logo.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_logo,"modulate:a",1.0,1.0)
+	tw.parallel().tween_property(_logo,"scale",Vector2.ONE,1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.0)
+	tw.tween_callback(_finish_intro)
+
+func _finish_intro() -> void:
+	if _intro_finished:
+		return
+	_intro_finished = true
+	_intro_running = false
+	_skip_button.hide()
+	_logo.hide()
+	_title.hide()
+	_caption.hide()
+	_fighters.map(func(f): f.hide())
+	_combat_lines.map(func(l): l.hide())
+	_build_main_menu()
+	_menu.show()
+	_menu_visible = true
+	_update_world_theme(_selected_world)
+
+func _build_main_menu() -> void:
+	if is_instance_valid(_menu):
+		return
+	_menu = Control.new()
+	_menu.name = "CinematicMainMenu"
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.hide()
+	_root.add_child(_menu)
+
+	var header := Label.new()
+	header.text = "SYSTEM  WORLD"
+	header.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	header.position = Vector2(-350,26)
+	header.size = Vector2(700,58)
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_theme_font_size_override("font_size",34)
+	header.add_theme_color_override("font_color",Color(0.9,0.76,0.52))
+	_menu.add_child(header)
+
+	var hint := Label.new()
+	hint.text = "اختر بوابتك… ودع المغامرة تكشف أسرارها"
+	hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hint.position = Vector2(-420,84)
+	hint.size = Vector2(840,42)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size",19)
+	hint.add_theme_color_override("font_color",Color(0.8,0.76,0.68))
+	_menu.add_child(hint)
+
+	_build_miyar_center()
+
+	var world_row := HBoxContainer.new()
+	world_row.name = "FourWorldSelection"
+	world_row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	world_row.position = Vector2(-570,-150)
+	world_row.size = Vector2(1140,112)
+	world_row.add_theme_constant_override("separation",14)
+	_menu.add_child(world_row)
+
+	for i in WORLD_DATA.size():
+		var data: Dictionary = WORLD_DATA[i]
+		var button := Button.new()
+		button.name = "World_" + str(data.id)
+		button.text = str(data.name) + "\n" + str(data.subtitle)
+		button.custom_minimum_size = Vector2(270,100)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size",18)
+		button.add_theme_color_override("font_color",Color(0.94,0.88,0.76))
+		button.add_theme_color_override("font_hover_color",data.accent.lightened(0.3))
+		button.add_theme_stylebox_override("normal",_panel_style(data.accent,0.72))
+		button.add_theme_stylebox_override("hover",_panel_style(data.accent,0.92))
+		button.add_theme_stylebox_override("pressed",_panel_style(data.accent,1.0))
+		button.pressed.connect(_on_world_selected.bind(i))
+		world_row.add_child(button)
+		_world_buttons.append(button)
+
+	var start_button := _make_button("ابدأ المغامرة",Vector2(-135,-68),Vector2(270,58))
+	start_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	start_button.add_theme_font_size_override("font_size",23)
+	start_button.pressed.connect(_enter_selected_world)
+	_menu.add_child(start_button)
+
+	var character_row := HBoxContainer.new()
+	character_row.name = "GuideSelection"
+	character_row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	character_row.position = Vector2(-310,26)
+	character_row.size = Vector2(280,48)
+	_menu.add_child(character_row)
+	var miyar_button := Button.new()
+	miyar_button.text = "ميار"
+	miyar_button.custom_minimum_size = Vector2(125,46)
+	miyar_button.pressed.connect(_select_guide.bind("miyar"))
+	character_row.add_child(miyar_button)
+	var adam_button := Button.new()
+	adam_button.text = "آدم"
+	adam_button.custom_minimum_size = Vector2(125,46)
+	adam_button.pressed.connect(_select_guide.bind("adam"))
+	character_row.add_child(adam_button)
+
+	_world_preview = Label.new()
+	_world_preview.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_world_preview.position = Vector2(32,-42)
+	_world_preview.size = Vector2(330,100)
+	_world_preview.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_world_preview.add_theme_font_size_override("font_size",22)
+	_world_preview.add_theme_color_override("font_color",Color(0.9,0.8,0.64))
+	_menu.add_child(_world_preview)
+
+func _build_miyar_center() -> void:
+	var frame := PanelContainer.new()
+	frame.name = "MiyarCinematicPresence"
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.position = Vector2(-150,-260)
+	frame.size = Vector2(300,430)
+	frame.add_theme_stylebox_override("panel",_panel_style(Color(0.78,0.56,0.28),0.34))
+	_menu.add_child(frame)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",4)
+	frame.add_child(column)
+
+	_miyar_viewport = SubViewport.new()
+	_miyar_viewport.name = "Miyar3DViewport"
+	_miyar_viewport.size = Vector2i(420,500)
+	_miyar_viewport.transparent_bg = true
+	_miyar_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	column.add_child(_miyar_viewport)
+
+	var world := World3D.new()
+	_miyar_viewport.world_3d = world
+	var camera := Camera3D.new()
+	camera.position = Vector3(0,1.45,3.2)
+	camera.look_at(Vector3(0,1.0,0),Vector3.UP)
+	_miyar_viewport.add_child(camera)
+	camera.current = true
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-25,-25,0)
+	key_light.light_energy = 1.4
+	_miyar_viewport.add_child(key_light)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-1.4,1.8,1.1)
+	fill.light_color = Color(0.8,0.48,0.24)
+	fill.light_energy = 1.2
+	_miyar_viewport.add_child(fill)
+	_miyar_model = CHARACTER_MODEL_SCRIPT.new()
+	_miyar_model.name = "MiyarGuideCharacter"
+	_miyar_viewport.add_child(_miyar_model)
+	_miyar_model.call("configure",{
+		"name":"ميار","gender":"female","age":27,"age_group":"adult",
+		"body_type":"average","height_type":"average","skin_tone":"olive",
+		"hair_style":"long","hair_color":"black","eye_color":"brown",
+		"face_shape":"soft","job":"civilian","is_player_character":false
+	},2)
+	_miyar_model.call("set_activity","idle")
+
+	_miyar_name = Label.new()
+	_miyar_name.text = "ميار — دليلتك بين العوالم"
+	_miyar_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_miyar_name.add_theme_font_size_override("font_size",18)
+	_miyar_name.add_theme_color_override("font_color",Color(0.92,0.78,0.56))
+	column.add_child(_miyar_name)
+	_miyar_dialogue = Label.new()
+	_miyar_dialogue.text = "أهلاً بك… أي عالم تود أن تكتشف أولاً؟"
+	_miyar_dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_miyar_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_miyar_dialogue.custom_minimum_size.y = 54
+	_miyar_dialogue.add_theme_font_size_override("font_size",16)
+	_miyar_dialogue.add_theme_color_override("font_color",Color(0.9,0.86,0.78))
+	column.add_child(_miyar_dialogue)
+
+func _select_guide(guide: String) -> void:
+	_character_choice = guide
+	if guide == "adam":
+		_miyar_name.text = "آدم — دليل التحديات"
+		_miyar_dialogue.text = "مرحباً. سأرشدك إلى التحديات والمهام وأسرار العوالم."
+		if is_instance_valid(_miyar_model):
+			_miyar_model.queue_free()
+		_miyar_model = CHARACTER_MODEL_SCRIPT.new()
+		_miyar_model.name = "AdamGuideCharacter"
+		_miyar_viewport.add_child(_miyar_model)
+		_miyar_model.call("configure",{"name":"آدم","gender":"male","age":30,"age_group":"adult","body_type":"athletic","height_type":"average","skin_tone":"olive","hair_style":"short","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},1)
+	else:
+		_miyar_name.text = "ميار — دليلتك بين العوالم"
+		_miyar_dialogue.text = "أهلاً بك… أي عالم تود أن تكتشف أولاً؟"
+		if is_instance_valid(_miyar_model):
+			_miyar_model.queue_free()
+		_miyar_model = CHARACTER_MODEL_SCRIPT.new()
+		_miyar_model.name = "MiyarGuideCharacter"
+		_miyar_viewport.add_child(_miyar_model)
+		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":27,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
+	_miyar_model.call("set_activity","idle")
+
+func _on_world_selected(index: int) -> void:
+	_selected_world = clampi(index,0,WORLD_DATA.size()-1)
+	_update_world_theme(_selected_world)
+	for i in _world_buttons.size():
+		_world_buttons[i].scale = Vector2.ONE * (1.04 if i == _selected_world else 1.0)
+	var data: Dictionary = WORLD_DATA[_selected_world]
+	_world_preview.text = str(data.name) + "\n" + str(data.subtitle) + "\n\n" + "البوابة المختارة"
+	if _character_choice == "miyar":
+		_miyar_dialogue.text = "أرى أن بوابة " + str(data.name) + " تناديك… هل أنت مستعد؟"
+	else:
+		_miyar_dialogue.text = "تم تحديد " + str(data.name) + ". استعد للمهمة."
+
+func _update_world_theme(index: int) -> void:
+	var data: Dictionary = WORLD_DATA[clampi(index,0,WORLD_DATA.size()-1)]
+	var tw := create_tween()
+	tw.tween_property(_backdrop,"color",data.base,0.65)
+	tw.parallel().tween_property(_glow,"color",Color(data.accent.r,data.accent.g,data.accent.b,0.19),0.65)
+	for child in _particle_layer.get_children():
+		if child is ColorRect:
+			child.color = data.accent.lightened(0.1)
+	if is_instance_valid(_menu):
+		for i in _world_buttons.size():
+			var accent: Color = WORLD_DATA[i].accent
+			_world_buttons[i].add_theme_stylebox_override("normal",_panel_style(accent,0.9 if i == index else 0.48))
+
+func _enter_selected_world() -> void:
+	var data: Dictionary = WORLD_DATA[_selected_world]
+	var world_id := str(data.id)
+	var bridge := get_node_or_null("/root/SYSTEMAndroidBridge")
+	if bridge != null and bridge.has_method("request_world_entry"):
+		bridge.call("request_world_entry",world_id)
+	# For the in-game native Godot launch, notify the owning MainScene as well.
+	var main := get_parent()
+	if main != null and main.has_method("enter_world_from_opening"):
+		main.call("enter_world_from_opening",world_id)
+	visible = false
+	queue_free()
+
+func _make_button(text_value: String, pos: Vector2, button_size: Vector2) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.position = pos
+	button.size = button_size
+	button.add_theme_font_size_override("font_size",18)
+	button.add_theme_color_override("font_color",Color(0.94,0.86,0.72))
+	button.add_theme_stylebox_override("normal",_panel_style(Color(0.76,0.55,0.29),0.82))
+	button.add_theme_stylebox_override("hover",_panel_style(Color(0.95,0.7,0.35),1.0))
+	return button
+
+func _panel_style(accent: Color, alpha: float) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025,0.022,0.025,0.88)
+	style.border_color = Color(accent.r,accent.g,accent.b,clampf(alpha,0.0,1.0))
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	style.shadow_color = Color(accent.r,accent.g,accent.b,0.18)
+	style.shadow_size = 10
+	return style
