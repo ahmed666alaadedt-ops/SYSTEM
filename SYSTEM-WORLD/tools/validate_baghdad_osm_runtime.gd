@@ -872,6 +872,12 @@ func _run_validation() -> void:
 	if qa_destination_board == null or not qa_destination_board.text.contains("Paris QA") or air_transport.request_route_selection("qa_player", "qa_baghdad").is_empty():
 		_fail("City destination board or route-selection interface did not expose the registered destination.")
 		return
+	var qa_departure_board := qa_airport.get_node_or_null("DepartureBoardLabel") as Label3D
+	var qa_arrival_board := qa_airport.get_node_or_null("ArrivalBoardLabel") as Label3D
+	var qa_departure_unix := air_transport.get_next_departure_unix("qa_baghdad__qa_paris__aircraft", 3601)
+	if qa_departure_board == null or not qa_departure_board.text.contains("Paris QA") or qa_arrival_board == null or not qa_arrival_board.text.contains("Paris QA") or qa_departure_unix != 5400 or not bool(qa_departure_board.get_meta("system_schedule_preview_only", false)) or not bool(qa_arrival_board.get_meta("system_schedule_preview_only", false)):
+		_fail("Airport departure/arrival boards did not publish the deterministic next scheduled service preview.")
+		return
 	var qa_airship_route: Dictionary = air_transport.routes.get("qa_baghdad__qa_paris__fictional_airship", {})
 	if int(qa_airship_route.get("capacity", 0)) != 60 or str(qa_airship_route.get("transport_type", "")) != "fictional_airship":
 		_fail("Inter-city passenger airship route did not retain its 60-seat service type.")
