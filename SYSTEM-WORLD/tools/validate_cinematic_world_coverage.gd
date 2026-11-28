@@ -68,7 +68,7 @@ func _run_validation() -> void:
 			return
 		world_mesh_counts[WORLD_NAMES[world_id]] = meshes.size()
 
-		if world_id == 3 and bool(expected_node.call("is_combat_allowed")):
+		if world_id == 3 and bool(world_manager.call("is_combat_allowed")):
 			_fail("Greed Island cinematic preview unexpectedly enabled combat.")
 			return
 
