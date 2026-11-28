@@ -30,6 +30,8 @@ var sidewalk_material: StandardMaterial3D
 var streetlight_metal_material: StandardMaterial3D
 var streetlight_glow_material: StandardMaterial3D
 var road_sign_material: StandardMaterial3D
+var park_tree_trunk_material: StandardMaterial3D
+var park_tree_canopy_material: StandardMaterial3D
 var bridge_material: StandardMaterial3D
 var water_material: StandardMaterial3D
 var land_material: StandardMaterial3D
@@ -156,6 +158,13 @@ func _create_materials() -> void:
 	road_sign_material.albedo_color = Color(0.94, 0.94, 0.88)
 	road_sign_material.roughness = 0.72
 	road_sign_material.vertex_color_use_as_albedo = true
+
+	park_tree_trunk_material = StandardMaterial3D.new()
+	park_tree_trunk_material.albedo_color = Color(0.24, 0.14, 0.075)
+	park_tree_trunk_material.roughness = 0.96
+	park_tree_canopy_material = StandardMaterial3D.new()
+	park_tree_canopy_material.albedo_color = Color(0.12, 0.34, 0.16)
+	park_tree_canopy_material.roughness = 0.92
 
 	bridge_material = StandardMaterial3D.new()
 	bridge_material.albedo_color = Color(0.34, 0.35, 0.36)
@@ -290,6 +299,7 @@ func _load_cell(cell: Vector2i) -> void:
 		_build_area_feature(cell_root, feature, water_material, 0.08, "OSMNaturalWater")
 	for feature in layers.get("wetlands", []):
 		_build_area_feature(cell_root, feature, land_material, 0.12, "OSMWetland")
+	_flush_park_vegetation_multimeshes(cell_root)
 	var amenity_count := 0
 	for feature in layers.get("amenities", []):
 		if overview_mode:
@@ -1543,6 +1553,8 @@ func _build_line_feature(parent: Node3D, feature: Dictionary, width: float, mate
 
 
 func _build_area_feature(parent: Node3D, feature: Dictionary, material: Material, lift: float, prefix: String) -> void:
+	if prefix == "OSMLanduse" or prefix == "OSMWetland":
+		_collect_park_tree_transforms(parent, feature)
 	var geometry: Dictionary = feature.get("geometry", {})
 	for polygon in _extract_polygons(geometry):
 		if polygon.size() < 4:
@@ -2617,3 +2629,131 @@ func get_streaming_status() -> Dictionary:
 		"real_scale_baghdad_pack": true,
 		"canonical_origin_frame_valid": true
 	}
+
+
+func _collect_park_tree_transforms(parent: Node3D, feature: Dictionary) -> void:
+	var tags: Dictionary = feature.get("tags", {})
+	var landuse := str(tags.get("landuse", "")).to_lower()
+	var leisure := str(tags.get("leisure", "")).to_lower()
+	var natural := str(tags.get("natural", "")).to_lower()
+	var landcover := str(tags.get("landcover", "")).to_lower()
+	var eligible := (
+		leisure in ["park", "garden", "common", "recreation_ground"] or
+		landuse in ["grass", "meadow", "forest", "orchard", "recreation_ground", "village_green"] or
+		natural in ["wood", "scrub"] or
+		landcover in ["trees", "grass"]
+	)
+	if not eligible or _is_hidden_restricted_map_feature(tags):
+		return
+	var feature_id := str(feature.get("id", "unknown"))
+	var transforms: Array = parent.get_meta("system_park_tree_transforms", [])
+	var max_cell_trees := 1400
+	if transforms.size() >= max_cell_trees:
+		return
+	var spacing := 10.0
+	if overview_mode:
+		spacing = 22.0
+	elif landuse in ["forest", "orchard"] or natural == "wood":
+		spacing = 12.0
+	elif landuse in ["grass", "meadow"] or landcover == "grass":
+		spacing = 18.0
+	var per_feature_limit := 180 if not overview_mode else 72
+	for polygon in _extract_polygons(feature.get("geometry", {})):
+		if polygon.size() < 4 or transforms.size() >= max_cell_trees:
+			continue
+		var ring := PackedVector2Array()
+		for coordinate in polygon:
+			if coordinate is Array and coordinate.size() >= 2:
+				ring.append(Vector2(float(coordinate[0]), float(coordinate[1])))
+		if ring.size() > 2 and ring[0].is_equal_approx(ring[ring.size() - 1]):
+			ring.remove_at(ring.size() - 1)
+		if ring.size() < 3 or Geometry2D.triangulate_polygon(ring).is_empty():
+			continue
+		var min_x := INF
+		var max_x := -INF
+		var min_y := INF
+		var max_y := -INF
+		for point in ring:
+			min_x = minf(min_x, point.x)
+			max_x = maxf(max_x, point.x)
+			min_y = minf(min_y, point.y)
+			max_y = maxf(max_y, point.y)
+		var local_count := 0
+		var row := 0
+		var z := min_y + spacing * 0.5
+		while z < max_y - spacing * 0.25 and local_count < per_feature_limit and transforms.size() < max_cell_trees:
+			var x := min_x + spacing * 0.5 + (spacing * 0.5 if row % 2 == 1 else 0.0)
+			while x < max_x - spacing * 0.25 and local_count < per_feature_limit and transforms.size() < max_cell_trees:
+				var point := Vector2(x, z)
+				if Geometry2D.is_point_in_polygon(point, ring):
+					var terrain_y := _terrain_height(point)
+					var scale_factor := 0.82 + float((row + local_count) % 5) * 0.09
+					transforms.append({
+						"position": Vector3(point.x, terrain_y, point.y),
+						"scale": scale_factor,
+						"source_feature_id": feature_id,
+						"source_tags": {
+							"landuse": landuse,
+							"leisure": leisure,
+							"natural": natural,
+							"landcover": landcover
+						}
+					})
+					local_count += 1
+				x += spacing
+			z += spacing * 0.86
+			row += 1
+		parent.set_meta("system_park_tree_feature_%s_count" % feature_id, local_count)
+	parent.set_meta("system_park_tree_transforms", transforms)
+
+
+func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
+	var records: Array = parent.get_meta("system_park_tree_transforms", [])
+	if records.is_empty():
+		parent.set_meta("system_park_tree_instance_count", 0)
+		return
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.13
+	trunk_mesh.bottom_radius = 0.22
+	trunk_mesh.height = 1.8
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.05
+	canopy_mesh.height = 2.35
+	var trunks := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = trunk_mesh
+	trunks.instance_count = records.size()
+	var canopies := MultiMesh.new()
+	canopies.transform_format = MultiMesh.TRANSFORM_3D
+	canopies.mesh = canopy_mesh
+	canopies.instance_count = records.size()
+	canopies.use_colors = true
+	for index in range(records.size()):
+		var record: Dictionary = records[index]
+		var position: Vector3 = record.get("position", Vector3.ZERO)
+		var scale_factor := float(record.get("scale", 1.0))
+		var trunk_basis := Basis().scaled(Vector3(scale_factor, scale_factor, scale_factor))
+		var canopy_basis := Basis().scaled(Vector3(scale_factor * 1.15, scale_factor, scale_factor * 1.15))
+		trunks.set_instance_transform(index, Transform3D(trunk_basis, position + Vector3(0.0, 0.9 * scale_factor, 0.0)))
+		canopies.set_instance_transform(index, Transform3D(canopy_basis, position + Vector3(0.0, 2.25 * scale_factor, 0.0)))
+		var green_shift := float(index % 5) * 0.035
+		canopies.set_instance_color(index, Color(0.12 + green_shift, 0.32 + green_shift, 0.15 + green_shift))
+	var trunk_node := MultiMeshInstance3D.new()
+	trunk_node.name = "BaghdadCellParkTreeTrunks"
+	trunk_node.multimesh = trunks
+	trunk_node.material_override = park_tree_trunk_material
+	trunk_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var canopy_node := MultiMeshInstance3D.new()
+	canopy_node.name = "BaghdadCellParkTreeCanopies"
+	canopy_node.multimesh = canopies
+	canopy_node.material_override = park_tree_canopy_material
+	canopy_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(trunk_node)
+	parent.add_child(canopy_node)
+	for node in [trunk_node, canopy_node]:
+		node.set_meta("system_vegetation_source", "OSM mapped leisure/landuse/natural/landcover polygon")
+		node.set_meta("system_vegetation_layout", "deterministic staggered grid sampled inside source polygon")
+		node.set_meta("system_tree_count", records.size())
+		node.set_meta("system_tree_draw_calls_per_cell", 2)
+	parent.set_meta("system_park_tree_instance_count", records.size())
+	parent.set_meta("system_park_tree_transforms", [])
