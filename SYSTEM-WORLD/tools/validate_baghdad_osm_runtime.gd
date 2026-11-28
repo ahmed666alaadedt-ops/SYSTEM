@@ -888,6 +888,11 @@ func _run_validation() -> void:
 		qa_player.queue_free()
 		return
 	qa_player.global_position = Vector3.ZERO
+	# The airship loop is anchored to the canonical Baghdad airport ID; provide
+	# that explicit synthetic terminal in this isolated runtime fixture.
+	if not air_transport.register_city_airport("baghdad", "Baghdad QA", Vector3.ZERO, "synthetic_test"):
+		_fail("Synthetic Baghdad airship origin terminal could not be registered.")
+		return
 	var airship_over_capacity := air_transport.create_ticket("qa_player", "baghdad_airship_loop", 61)
 	var airship_full_ticket: Dictionary = air_transport.create_ticket("qa_player", "baghdad_airship_loop", 60)
 	if not airship_over_capacity.is_empty() or airship_full_ticket.is_empty() or int(airship_full_ticket.get("passenger_count", 0)) != 60:
