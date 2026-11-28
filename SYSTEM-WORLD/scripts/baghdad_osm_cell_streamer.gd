@@ -311,7 +311,9 @@ func _load_cell(cell: Vector2i) -> void:
 				continue
 			amenity_count += _build_regional_poi_feature(cell_root, feature)
 		else:
-			amenity_count += _build_amenity_feature(cell_root, feature)
+			amenity_count += _build_amenity_feature(cell_root, feature, road_features)
+	_flush_traffic_signal_multimeshes(cell_root)
+	_flush_crosswalk_multimesh(cell_root)
 	_flush_park_vegetation_multimeshes(cell_root)
 	var entrance_count := 0
 	if not overview_mode:
@@ -1742,7 +1744,7 @@ func _find_entrance_building_association(point: Vector2, building_features: Arra
 	return {"status": "unmatched", "building_id": best_id, "distance_m": best_distance}
 
 
-func _build_amenity_feature(parent: Node3D, feature: Dictionary) -> int:
+func _build_amenity_feature(parent: Node3D, feature: Dictionary, road_features: Array = []) -> int:
 	var geometry: Dictionary = feature.get("geometry", {})
 	var tags: Dictionary = feature.get("tags", {})
 	if _is_hidden_restricted_map_feature(tags):
@@ -1756,6 +1758,11 @@ func _build_amenity_feature(parent: Node3D, feature: Dictionary) -> int:
 			return _build_regional_poi_feature(parent, feature)
 		return 0
 	var coordinates: Array = geometry.get("coordinates", [])
+	var highway_kind := str(tags.get("highway", "")).to_lower()
+	if highway_kind == "traffic_signals":
+		return _collect_traffic_signal(parent, feature, coordinates, road_features)
+	if highway_kind == "crossing":
+		return _collect_crosswalk(parent, feature, coordinates, road_features)
 	var worship_type := _game_worship_presentation_type(tags)
 	if worship_type == "mosque":
 		_build_mosque_landmark(parent, feature, coordinates)
@@ -2765,3 +2772,184 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 		node.set_meta("system_tree_draw_calls_per_cell", 2)
 	parent.set_meta("system_park_tree_instance_count", records.size())
 	parent.set_meta("system_park_tree_transforms", [])
+
+
+func _nearest_osm_road(point: Vector2, road_features: Array) -> Dictionary:
+	var best_distance := INF
+	var best_direction := Vector2.ZERO
+	var best_width := 5.0
+	var best_id := ""
+	for road_feature in road_features:
+		var tags: Dictionary = road_feature.get("tags", {})
+		if str(tags.get("highway", "")).is_empty():
+			continue
+		for line in _extract_lines(road_feature.get("geometry", {})):
+			for segment_index in range(line.size() - 1):
+				var start: Vector2 = line[segment_index]
+				var finish: Vector2 = line[segment_index + 1]
+				var candidate := _closest_point_on_segment(point, start, finish)
+				var distance := candidate.distance_to(point)
+				if distance < best_distance:
+					var direction := finish - start
+					if direction.length_squared() < 0.001:
+						continue
+					best_distance = distance
+					best_direction = direction.normalized()
+					best_width = _road_width(tags)
+					best_id = str(road_feature.get("id", ""))
+	if best_distance > 18.0 or best_direction.length_squared() < 0.001:
+		return {}
+	return {"distance_m": best_distance, "direction": best_direction, "road_width_m": best_width, "road_feature_id": best_id}
+
+
+func _collect_traffic_signal(parent: Node3D, feature: Dictionary, coordinates: Array, road_features: Array) -> int:
+	if coordinates.size() < 2:
+		return 0
+	var point := Vector2(float(coordinates[0]), float(coordinates[1]))
+	var road := _nearest_osm_road(point, road_features)
+	if road.is_empty():
+		return 0
+	var records: Array = parent.get_meta("system_traffic_signal_records", [])
+	if records.size() >= 24:
+		return 0
+	var direction: Vector2 = road.get("direction", Vector2.RIGHT)
+	var side := Vector2(-direction.y, direction.x)
+	var width := float(road.get("road_width_m", 5.0))
+	var signal_point := point + side * (width * 0.5 + 0.65)
+	var feature_id := str(feature.get("id", "unknown"))
+	records.append({
+		"position": Vector3(signal_point.x, _terrain_height(signal_point), signal_point.y),
+		"direction": direction,
+		"feature_id": feature_id,
+		"road_feature_id": str(road.get("road_feature_id", "")),
+		"source": "OSM highway=traffic_signals node"
+	})
+	parent.set_meta("system_traffic_signal_records", records)
+	return 1
+
+
+func _flush_traffic_signal_multimeshes(parent: Node3D) -> void:
+	var records: Array = parent.get_meta("system_traffic_signal_records", [])
+	if records.is_empty():
+		parent.set_meta("system_traffic_signal_count", 0)
+		return
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.075
+	pole_mesh.bottom_radius = 0.11
+	pole_mesh.height = 4.2
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.34, 1.05, 0.28)
+	var lens_mesh := SphereMesh.new()
+	lens_mesh.radius = 0.105
+	lens_mesh.height = 0.105
+	var poles := MultiMesh.new()
+	poles.transform_format = MultiMesh.TRANSFORM_3D
+	poles.mesh = pole_mesh
+	poles.instance_count = records.size()
+	var heads := MultiMesh.new()
+	heads.transform_format = MultiMesh.TRANSFORM_3D
+	heads.mesh = head_mesh
+	heads.instance_count = records.size()
+	var lenses := MultiMesh.new()
+	lenses.transform_format = MultiMesh.TRANSFORM_3D
+	lenses.use_colors = true
+	lenses.mesh = lens_mesh
+	lenses.instance_count = records.size() * 3
+	for index in range(records.size()):
+		var record: Dictionary = records[index]
+		var position: Vector3 = record.get("position", Vector3.ZERO)
+		var direction: Vector2 = record.get("direction", Vector2.RIGHT)
+		var yaw := atan2(direction.x, direction.y)
+		var basis := Basis(Vector3.UP, yaw)
+		poles.set_instance_transform(index, Transform3D(Basis.IDENTITY, position + Vector3(0.0, 2.1, 0.0)))
+		heads.set_instance_transform(index, Transform3D(basis, position + Vector3(0.0, 3.72, 0.0)))
+		for lens_index in range(3):
+			var lens_position := position + Vector3(0.0, 4.05 - float(lens_index) * 0.31, 0.0) + Vector3(direction.x * 0.20, 0.0, direction.y * 0.20)
+			lenses.set_instance_transform(index * 3 + lens_index, Transform3D(Basis.IDENTITY, lens_position))
+			var lens_color := Color(0.92, 0.12, 0.10) if lens_index == 0 else (Color(0.96, 0.63, 0.10) if lens_index == 1 else Color(0.12, 0.78, 0.28))
+			lenses.set_instance_color(index * 3 + lens_index, lens_color)
+	var pole_node := MultiMeshInstance3D.new()
+	pole_node.name = "BaghdadCellTrafficSignalPoles"
+	pole_node.multimesh = poles
+	pole_node.material_override = streetlight_metal_material
+	pole_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var head_node := MultiMeshInstance3D.new()
+	head_node.name = "BaghdadCellTrafficSignalHeads"
+	head_node.multimesh = heads
+	head_node.material_override = streetlight_metal_material
+	head_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lens_node := MultiMeshInstance3D.new()
+	lens_node.name = "BaghdadCellTrafficSignalLenses"
+	lens_node.multimesh = lenses
+	lens_node.material_override = streetlight_glow_material
+	lens_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(pole_node)
+	parent.add_child(head_node)
+	parent.add_child(lens_node)
+	for node in [pole_node, head_node, lens_node]:
+		node.set_meta("system_road_detail_type", "osm_mapped_traffic_signal")
+		node.set_meta("system_traffic_signal_source_count", records.size())
+		node.set_meta("system_traffic_signal_draw_calls_per_cell", 3)
+		node.set_meta("system_traffic_signal_source_ids", records.map(func(record: Dictionary) -> String: return str(record.get("feature_id", ""))))
+	parent.set_meta("system_traffic_signal_count", records.size())
+	parent.set_meta("system_traffic_signal_records", [])
+
+
+func _collect_crosswalk(parent: Node3D, feature: Dictionary, coordinates: Array, road_features: Array) -> int:
+	if coordinates.size() < 2:
+		return 0
+	var point := Vector2(float(coordinates[0]), float(coordinates[1]))
+	var road := _nearest_osm_road(point, road_features)
+	if road.is_empty():
+		return 0
+	var transforms: Array = parent.get_meta("system_crosswalk_transforms", [])
+	var source_ids: Array = parent.get_meta("system_crosswalk_source_ids", [])
+	if transforms.size() >= 120:
+		return 0
+	var direction: Vector2 = road.get("direction", Vector2.RIGHT)
+	var width := clampf(float(road.get("road_width_m", 5.0)), 3.0, 18.0)
+	var stripe_count := clampi(int(floor(width / 0.85)), 4, 14)
+	var tangent := Vector3(direction.x, 0.0, direction.y)
+	var across := Vector3(-direction.y, 0.0, direction.x)
+	var stripe_basis := Basis(tangent, Vector3.UP, across).scaled(Vector3(2.6, 1.0, 0.34))
+	var feature_id := str(feature.get("id", "unknown"))
+	for stripe_index in range(stripe_count):
+		if transforms.size() >= 120:
+			break
+		var offset := (float(stripe_index) - float(stripe_count - 1) * 0.5) * 0.72
+		var stripe_position := point + Vector2(-direction.y, direction.x) * offset
+		var world_position := Vector3(stripe_position.x, _terrain_height(stripe_position) + 0.055, stripe_position.y)
+		transforms.append(Transform3D(stripe_basis, world_position))
+		source_ids.append(feature_id)
+	parent.set_meta("system_crosswalk_transforms", transforms)
+	parent.set_meta("system_crosswalk_source_ids", source_ids)
+	return 1
+
+
+func _flush_crosswalk_multimesh(parent: Node3D) -> void:
+	var transforms: Array = parent.get_meta("system_crosswalk_transforms", [])
+	var source_ids: Array = parent.get_meta("system_crosswalk_source_ids", [])
+	if transforms.is_empty() or transforms.size() != source_ids.size():
+		parent.set_meta("system_crosswalk_count", 0)
+		return
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+	var stripes := MultiMeshInstance3D.new()
+	stripes.name = "BaghdadCellPedestrianCrosswalkStripes"
+	stripes.multimesh = multimesh
+	stripes.material_override = road_marking_material
+	stripes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stripes.set_meta("system_road_detail_type", "osm_mapped_pedestrian_crossing")
+	stripes.set_meta("system_crosswalk_stripe_count", transforms.size())
+	stripes.set_meta("system_crosswalk_source_ids", source_ids)
+	stripes.set_meta("system_crosswalk_draw_calls_per_cell", 1)
+	parent.add_child(stripes)
+	parent.set_meta("system_crosswalk_count", source_ids.size())
+	parent.set_meta("system_crosswalk_transforms", [])
+	parent.set_meta("system_crosswalk_source_ids", [])
