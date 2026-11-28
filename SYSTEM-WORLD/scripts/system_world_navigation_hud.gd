@@ -26,14 +26,21 @@ func _build_navigation() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
+	var scroll := ScrollContainer.new()
+	scroll.name = "WorldNavigationScroll"
+	scroll.anchor_left = 0.01
+	scroll.anchor_right = 0.99
+	scroll.offset_top = 8.0
+	scroll.offset_bottom = 62.0
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+
 	var bar := HBoxContainer.new()
 	bar.name = "WorldNavigationBar"
-	bar.anchor_left = 0.01
-	bar.anchor_right = 0.99
-	bar.offset_top = 8.0
-	bar.offset_bottom = 58.0
-	bar.add_theme_constant_override("separation", 3)
-	root.add_child(bar)
+	bar.add_theme_constant_override("separation", 6)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(bar)
 
 	_add_button(bar, "map", "الخريطة")
 	_add_button(bar, "inventory", "الحقيبة")
@@ -53,10 +60,10 @@ func _add_button(parent: HBoxContainer, key: String, caption: String) -> void:
 	var button := Button.new()
 	button.name = "Navigation_" + key
 	button.text = caption
-	button.custom_minimum_size = Vector2(64.0, 46.0)
+	button.custom_minimum_size = Vector2(104.0, 48.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_stretch_ratio = 1.0
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", 13)
 	button.pressed.connect(_on_navigation_pressed.bind(key))
 	parent.add_child(button)
 	_buttons[key] = button
