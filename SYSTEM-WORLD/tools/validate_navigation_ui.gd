@@ -51,6 +51,25 @@ func _run_validation() -> void:
 		if world_menu.find_child("World_" + world_id, true, false) == null:
 			_fail("Missing post-intro world button: " + world_id)
 			return
+	if not bool(opening.get("_guide_tour_active")):
+		_fail("Miyar's automatic four-world guide tour did not start.")
+		return
+	var explanations: Array = opening.get("WORLD_EXPLANATIONS")
+	if explanations.size() != 4:
+		_fail("Miyar must have a distinct explanation for each of the four worlds.")
+		return
+	for world_index in range(4):
+		opening.call("_on_world_selected",world_index)
+		if str(opening.get("_miyar_dialogue").text) != str(explanations[world_index]):
+			_fail("Miyar's explanation is missing or mismatched for world index " + str(world_index))
+			return
+		if int(opening.get("_selected_world")) != world_index:
+			_fail("World guide selection did not advance to world index " + str(world_index))
+			return
+		await process_frame
+	if opening.get("_miyar_frame") == null or not is_instance_valid(opening.get("_miyar_frame")):
+		_fail("Miyar's guide panel is missing; she cannot move beside the world cards.")
+		return
 
 	var hud := main.get_node_or_null("SYSTEMWorldNavigationHUD")
 	if hud == null:
