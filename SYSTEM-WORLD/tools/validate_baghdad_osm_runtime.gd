@@ -894,6 +894,9 @@ func _run_validation() -> void:
 		_fail("Baghdad airship passenger capacity of 60 was not enforced.")
 		return
 	var qa_route_id := "qa_baghdad__qa_paris__aircraft"
+	if not air_transport.create_ticket("qa_missing_player", qa_route_id, 1).is_empty():
+		_fail("Air ticket creation bypassed physical presence when the player body was missing.")
+		return
 	if not air_transport.get_available_routes("qa_baghdad").any(func(route): return str(route.route_id) == qa_route_id):
 		_fail("City-to-city passenger route was not exposed as an available route.")
 		return
