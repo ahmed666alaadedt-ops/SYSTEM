@@ -44,7 +44,7 @@ func _build_navigation() -> void:
 
 	_add_button(bar, "map", "الخريطة")
 	_add_button(bar, "inventory", "الحقيبة")
-	_add_button(bar, "missions", "المهام")
+	_add_button(bar, "missions", "مهام نقابة الصيادين")
 	_add_button(bar, "shop", "المتجر")
 	_add_button(bar, "profile", "حسابي")
 	_add_button(bar, "worlds", "العوالم")
@@ -60,7 +60,7 @@ func _add_button(parent: HBoxContainer, key: String, caption: String) -> void:
 	var button := Button.new()
 	button.name = "Navigation_" + key
 	button.text = caption
-	button.custom_minimum_size = Vector2(104.0, 48.0)
+	button.custom_minimum_size = Vector2(132.0 if key == "missions" else 104.0, 48.0)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_stretch_ratio = 1.0
 	button.add_theme_font_size_override("font_size", 13)
