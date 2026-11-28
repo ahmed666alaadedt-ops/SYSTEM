@@ -41,6 +41,8 @@ var _beat_index := 0
 var _elapsed := 0.0
 var _miyar_viewport: SubViewport
 var _miyar_model: Node3D
+var _miyar_camera: Camera3D
+var _miyar_key_light: DirectionalLight3D
 var _miyar_dialogue: Label
 var _miyar_name: Label
 var _character_choice := "miyar"
@@ -69,9 +71,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if is_instance_valid(_miyar_model) and _menu_visible:
+ 	if is_instance_valid(_miyar_model) and _menu_visible:
 		_miyar_model.rotation.y = sin(_elapsed * 0.55) * 0.13
 		_miyar_model.position.y = 0.04 + sin(_elapsed * 1.25) * 0.045
+		if is_instance_valid(_miyar_camera):
+			_miyar_camera.position.x = sin(_elapsed * 0.28) * 0.16
+			_miyar_camera.position.z = 3.2 + cos(_elapsed * 0.22) * 0.06
+			_miyar_camera.look_at(Vector3(0,1.0,0),Vector3.UP)
+		if is_instance_valid(_miyar_key_light):
+			_miyar_key_light.light_energy = 1.25 + (sin(_elapsed * 0.9) + 1.0) * 0.12
 		if fposmod(_elapsed,4.0) < 0.08 and _miyar_model.has_method("set_facial_expression"):
 			_miyar_model.call("set_facial_expression","happy")
 	for i in _fighters.size():
@@ -517,15 +525,15 @@ func _build_miyar_center() -> void:
 
 	var world := World3D.new()
 	_miyar_viewport.world_3d = world
-	var camera := Camera3D.new()
-	camera.position = Vector3(0,1.45,3.2)
-	camera.look_at(Vector3(0,1.0,0),Vector3.UP)
-	_miyar_viewport.add_child(camera)
-	camera.current = true
-	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-25,-25,0)
-	key_light.light_energy = 1.4
-	_miyar_viewport.add_child(key_light)
+	_miyar_camera = Camera3D.new()
+	_miyar_camera.position = Vector3(0,1.45,3.2)
+	_miyar_camera.look_at(Vector3(0,1.0,0),Vector3.UP)
+	_miyar_viewport.add_child(_miyar_camera)
+	_miyar_camera.current = true
+	_miyar_key_light = DirectionalLight3D.new()
+	_miyar_key_light.rotation_degrees = Vector3(-25,-25,0)
+	_miyar_key_light.light_energy = 1.4
+	_miyar_viewport.add_child(_miyar_key_light)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-1.4,1.8,1.1)
 	fill.light_color = Color(0.8,0.48,0.24)
@@ -578,6 +586,11 @@ func _select_guide(guide: String) -> void:
 		_miyar_viewport.add_child(_miyar_model)
 		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":27,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
 	_miyar_model.call("set_activity","idle")
+	if is_instance_valid(_miyar_camera):
+		_miyar_camera.position = Vector3(0,1.45,3.2)
+		_miyar_camera.look_at(Vector3(0,1.0,0),Vector3.UP)
+	if is_instance_valid(_miyar_key_light):
+		_miyar_key_light.light_energy = 1.4
 	if _miyar_model.has_method("set_facial_expression"):
 		_miyar_model.call("set_facial_expression","happy")
 	_miyar_model.scale = Vector3.ONE * 0.92
