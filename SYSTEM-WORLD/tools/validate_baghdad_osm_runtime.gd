@@ -905,9 +905,15 @@ func _run_validation() -> void:
 	if qa_ticket_id.is_empty() or str(qa_ticket.get("status", "")) != "pending_payment" or air_transport.board_ticket(qa_ticket_id, "qa_player"):
 		_fail("Passenger ticket did not enforce payment before boarding.")
 		return
-	if not air_transport.confirm_ticket_payment(qa_ticket_id, "synthetic-payment-receipt"):
-		_fail("Passenger payment confirmation failed.")
+	if air_transport.confirm_ticket_payment(qa_ticket_id, "synthetic-payment-receipt"):
+		_fail("Passenger ticket accepted an unverified client-supplied payment receipt.")
 		return
+	# QA-only simulation of a ticket state already settled by a trusted server.
+	# Production code cannot perform this mutation from the client-facing API.
+	var qa_settled_ticket: Dictionary = air_transport.tickets[qa_ticket_id]
+	qa_settled_ticket["status"] = "paid"
+	qa_settled_ticket["payment_reference"] = "trusted-server-qa-settlement"
+	air_transport.tickets[qa_ticket_id] = qa_settled_ticket
 	qa_player.global_position = Vector3(12000.0, 0.0, 0.0)
 	if air_transport.board_ticket(qa_ticket_id, "qa_player"):
 		_fail("Passenger was allowed to board after leaving the origin airport.")
