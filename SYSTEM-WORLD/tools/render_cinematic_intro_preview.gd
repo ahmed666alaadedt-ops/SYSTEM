@@ -32,7 +32,8 @@ func _initialize() -> void:
 
 func _render() -> void:
 	print("SYSTEM INTRO RENDER: boot — 26 second live-world preview")
-	root.size = Vector2i(1280, 720)
+	root.size = Vector2i(960, 540)
+	print("SYSTEM INTRO RENDER: source 960x540, delivery 1280x720")
 	Engine.max_fps = FPS
 	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
 	if _output_dir.is_empty():
