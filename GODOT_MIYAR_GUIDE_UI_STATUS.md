@@ -51,3 +51,12 @@
 - `SYSTEM-WORLD/tests/MiyarGuildLeaderAcceptance.tscn` يشغّل الاختبار كمشهد مشروع عادي مع تحميل Autoloads.
 - `.github/workflows/system-miyar-runtime-validation.yml` يشغل الاختبار على Godot 4.3 عند تحديث فرع PR #53.
 - النتيجة المصححة: `PASS` على GitHub Actions run `46186038363`، job `141106030370`. تحقق السجل من spawn داخل الردهة، والهوية ومجموعة التفاعل، ووجود منطقة التصادم، وفتح لوحة الدليل عبر callback التفاعل. ظهرت رسائل تحذير mesh null عند إغلاق dummy renderer فقط بعد سطر PASS؛ لم تمنع نجاح job.
+
+
+## نتائج البناء النهائية — 2026-11-28
+- اختبار ميار المخصص: PASS — run [46186038363](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46186038363).
+- Godot canonical runtime (استيراد، جميع اختبارات التحقق، وتشغيل MainScene headless): PASS — run [46186038393](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46186038393).
+- تصدير ورفع APK الخاص بـ SYSTEM WORLD: PASS — run [46186038358](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46186038358)، artifact `SYSTEM-WORLD-canonical-android-debug-apk`، الحجم 36,296,893 بايت.
+- بناء ورفع Android App Shell: PASS — run [46186038357](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46186038357)، artifact `SYSTEM-native-android-debug-apk`، الحجم 138,615,632 بايت.
+- ملفات APK هي artifacts من GitHub Actions وليست اختبار تشغيل فعلي على جهاز Android.
+- فحص Godot Project الإضافي منفصل عن canonical runtime، وكان pending عند آخر مراجعة؛ لا نخلط نتيجته مع الفحوص الناجحة أعلاه.
