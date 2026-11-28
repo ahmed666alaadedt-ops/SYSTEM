@@ -126,8 +126,9 @@ func _build_interface() -> void:
 
     body_text = RichTextLabel.new()
     body_text.bbcode_enabled = true
-    body_text.fit_content = true
-    body_text.scroll_active = false
+    body_text.fit_content = false
+    body_text.scroll_active = true
+    body_text.custom_minimum_size = Vector2(0, 180)
     body_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
     body_text.add_theme_color_override("default_color", Color(0.92, 0.94, 0.97, 1.0))
     body_text.add_theme_font_size_override("normal_font_size", 16)
