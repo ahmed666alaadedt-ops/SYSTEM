@@ -18,6 +18,7 @@ func _ready() -> void:
 	toggle_button.position = Vector2(24.0, 24.0)
 	toggle_button.size = Vector2(112.0, 48.0)
 	toggle_button.pressed.connect(_toggle_panel)
+	toggle_button.hide()
 	add_child(toggle_button)
 
 	panel = PanelContainer.new()
