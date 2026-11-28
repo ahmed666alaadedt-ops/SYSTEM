@@ -737,8 +737,8 @@ func _run_validation() -> void:
 		_fail("Sensitive synthetic building was not retained as a neutral urban shell.")
 		neutral_site_root.free()
 		return
-	var neutral_site_mesh := neutral_site_root.get_node_or_null("OSMOverviewBuilding_synthetic_sensitive_site_qa") as MeshInstance3D
-	if neutral_site_mesh == null or str(neutral_site_mesh.get_meta("system_display_name", "")) != "مبنى معماري" or neutral_site_mesh.has_meta("system_facility_type") or neutral_site_mesh.has_meta("system_osm_type"):
+	var neutral_site_meshes := neutral_site_root.find_children("OSMOverviewNeutralBuilding_*", "MeshInstance3D", true, false)
+	if neutral_site_meshes.size() != 1 or str(neutral_site_meshes[0].get_meta("system_display_name", "")) != "مبنى معماري" or neutral_site_meshes[0].has_meta("system_facility_type") or neutral_site_meshes[0].has_meta("system_osm_type"):
 		_fail("Sensitive synthetic building leaked its source function/name into player-facing overview metadata.")
 		neutral_site_root.free()
 		return
