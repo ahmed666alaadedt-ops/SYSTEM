@@ -1,0 +1,39 @@
+name: Validate Miyar Guild Leader Runtime
+
+on:
+  push:
+    branches:
+      - feature/godot-miyar-hunter-guild-ui-20261128
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/system-miyar-runtime-validation.yml"
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/system-miyar-runtime-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  miyar-runtime-acceptance:
+    name: Godot 4.3 Miyar spawn and interaction acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout SYSTEM
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3 stable
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import and parse canonical Godot project
+        run: godot --headless --editor --path SYSTEM-WORLD --import --quit
+
+      - name: Verify Miyar lobby spawn, identity and interaction UI
+        run: godot --headless --path SYSTEM-WORLD --script res://tests/test_miyar_guild_leader.gd
