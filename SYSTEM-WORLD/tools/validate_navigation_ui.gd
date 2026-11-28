@@ -20,8 +20,7 @@ func _run_validation() -> void:
 	if opening == null or not bool(opening.get("_intro_running")):
 		_fail("The opening cinematic did not start.")
 		return
-	var intro_beats: Array = opening.get("INTRO_BEATS")
-	if intro_beats.is_empty() or str(intro_beats[0].get("kind")) != "opening_logo":
+	if str(opening.get("_title").text) != "XSX" or not bool(opening.get("_logo").visible):
 		_fail("The opening cinematic must begin with the XSX logo.")
 		return
 	if int(opening.get("_beat_index")) != 0:
