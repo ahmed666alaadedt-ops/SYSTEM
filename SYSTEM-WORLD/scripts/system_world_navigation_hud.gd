@@ -9,6 +9,9 @@ var _map_content: VBoxContainer
 var _map_status: Label
 var _settings_panel: PanelContainer
 var _settings_status: Label
+var _master_volume_slider: HSlider
+var _master_volume_label: Label
+var _master_bus_index := -1
 
 func _ready() -> void:
 	layer = 30
@@ -123,6 +126,27 @@ func _build_settings_panel() -> void:
 	camera_button.pressed.connect(_toggle_camera_view)
 	column.add_child(camera_button)
 
+	_master_bus_index = AudioServer.get_bus_index("Master")
+	_master_volume_label = Label.new()
+	_master_volume_label.name = "MasterVolumeLabel"
+	_master_volume_label.text = "مستوى الصوت"
+	column.add_child(_master_volume_label)
+	_master_volume_slider = HSlider.new()
+	_master_volume_slider.name = "MasterVolumeSlider"
+	_master_volume_slider.min_value = 0.0
+	_master_volume_slider.max_value = 100.0
+	_master_volume_slider.step = 1.0
+	_master_volume_slider.custom_minimum_size.y = 32.0
+	_master_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _master_bus_index >= 0:
+		_master_volume_slider.value = AudioServer.get_bus_volume_linear(_master_bus_index) * 100.0
+		_master_volume_slider.value_changed.connect(_on_master_volume_changed)
+	else:
+		_master_volume_slider.editable = false
+		_master_volume_label.text = "التحكم بالصوت غير متاح"
+	column.add_child(_master_volume_slider)
+	_update_master_volume_label()
+
 	_settings_status = Label.new()
 	_settings_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_settings_status)
@@ -225,6 +249,19 @@ func _toggle_camera_view() -> void:
 	main.set("first_person", not bool(main.get("first_person")))
 	main.call("update_camera_mode")
 	_refresh_settings_status()
+
+func _on_master_volume_changed(value: float) -> void:
+	if _master_bus_index < 0:
+		return
+	AudioServer.set_bus_volume_linear(_master_bus_index, clampf(value / 100.0, 0.0, 1.0))
+	_update_master_volume_label()
+
+
+func _update_master_volume_label() -> void:
+	if _master_volume_label == null or _master_volume_slider == null:
+		return
+	_master_volume_label.text = "مستوى الصوت: %d%%" % int(round(_master_volume_slider.value))
+
 
 func _refresh_settings_status() -> void:
 	if _settings_status == null:
