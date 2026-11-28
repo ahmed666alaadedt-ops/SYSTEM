@@ -1,3 +1,11 @@
+## Baghdad airport live departure and arrival board preview — 28 November 2026
+
+- [x] Added deterministic 30-minute departure slots for mapped city-to-city aircraft and fictional airship route records.
+- [x] Airport departure boards now list the next scheduled city services with local clock display; arrival boards list inbound services with duration-adjusted estimated arrival times.
+- [x] Boards refresh every 30 seconds and explicitly carry preview-only metadata; this is a timetable visualization, not an enabled ticket-sale/payment or guaranteed live flight-dispatch system.
+- [x] Extended the Baghdad OSM runtime regression to check destination, departure and arrival board content plus deterministic next-departure calculation.
+- [ ] Exact-head Godot runtime regression and canonical Android export are pending; visual/device review, live operations feed and server-authoritative ticket settlement remain open.
+
 ## Baghdad road-control and pedestrian safety detail — 28 November 2026
 
 - [x] Extended the pinned OSM amenities extraction to include explicit `highway=traffic_signals` and `highway=crossing` nodes; source tags are retained through the existing cell-pack builder.
