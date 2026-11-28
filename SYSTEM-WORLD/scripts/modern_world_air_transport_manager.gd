@@ -145,10 +145,13 @@ func create_ticket(player_id: String, route_id: String, passenger_count: int = 1
 	var origin_city_id := str(route.get("origin_city_id", ""))
 	var origin_airport: Dictionary = city_airports.get(origin_city_id, {})
 	var player := _find_system_player(player_id)
-	if player != null and not origin_airport.is_empty():
-		var origin_position: Vector3 = origin_airport.get("position", Vector3.ZERO)
-		if player.global_position.distance_to(origin_position) > 350.0:
-			return {}
+	# Ticket creation is a physical in-world action. Missing player or origin
+	# terminal data must fail closed; never treat an absent player as nearby.
+	if player == null or origin_airport.is_empty():
+		return {}
+	var origin_position: Vector3 = origin_airport.get("position", Vector3.ZERO)
+	if player.global_position.distance_to(origin_position) > 350.0:
+		return {}
 	var occupied := int(route_ticket_counts.get(route_id, 0))
 	if occupied + passenger_count > int(route.capacity):
 		return {}
@@ -187,10 +190,12 @@ func board_ticket(ticket_id: String, player_id: String) -> bool:
 	var origin_city_id := str(route.get("origin_city_id", ""))
 	var origin_airport: Dictionary = city_airports.get(origin_city_id, {})
 	var player := _find_system_player(player_id)
-	if player != null and not origin_airport.is_empty():
-		var origin_position: Vector3 = origin_airport.get("position", Vector3.ZERO)
-		if player.global_position.distance_to(origin_position) > 350.0:
-			return false
+	# Boarding also requires a live player body and a known origin terminal.
+	if player == null or origin_airport.is_empty():
+		return false
+	var origin_position: Vector3 = origin_airport.get("position", Vector3.ZERO)
+	if player.global_position.distance_to(origin_position) > 350.0:
+		return false
 	ticket.status = "in_transit"
 	ticket.departure_unix = int(Time.get_unix_time_from_system())
 	ticket.arrival_unix = int(ticket.departure_unix) + int(route.get("duration_minutes", 5)) * 60
