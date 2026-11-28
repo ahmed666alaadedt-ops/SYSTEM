@@ -71,7 +71,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
- 	if is_instance_valid(_miyar_model) and _menu_visible:
+	if is_instance_valid(_miyar_model) and _menu_visible:
 		_miyar_model.rotation.y = sin(_elapsed * 0.55) * 0.13
 		_miyar_model.position.y = 0.04 + sin(_elapsed * 1.25) * 0.045
 		if is_instance_valid(_miyar_camera):
