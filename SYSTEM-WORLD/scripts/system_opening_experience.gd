@@ -54,10 +54,12 @@ var _world_preview: Label
 var _ambient_tween: Tween
 var _world_motif: Label
 var _world_outfit_id := "modern"
+var _world_backdrop_layers: Dictionary = {}
 
 func _ready() -> void:
 	layer = 100
 	_build_root()
+	_build_world_backdrops()
 	_build_ambient_particles()
 	_build_intro_combat_art()
 	_start_intro()
@@ -168,6 +170,43 @@ func _build_root() -> void:
 
 	_skip_button = _make_button("تخطي المقدمة",Vector2(30,26),Vector2(180,48))
 	_skip_button.pressed.connect(_finish_intro)
+
+func _build_world_backdrops() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var center := size * 0.5
+	var layer_specs := {
+		"modern": [
+			{"points":[Vector2(0,size.y),Vector2(0,size.y*0.62),Vector2(size.x*0.08,size.y*0.62),Vector2(size.x*0.08,size.y*0.38),Vector2(size.x*0.16,size.y*0.38),Vector2(size.x*0.16,size.y*0.58),Vector2(size.x*0.25,size.y*0.58),Vector2(size.x*0.25,size.y*0.28),Vector2(size.x*0.34,size.y*0.28),Vector2(size.x*0.34,size.y*0.56),Vector2(size.x*0.44,size.y*0.56),Vector2(size.x*0.44,size.y*0.42),Vector2(size.x*0.55,size.y*0.42),Vector2(size.x*0.55,size.y*0.6),Vector2(size.x*0.68,size.y*0.6),Vector2(size.x*0.68,size.y*0.32),Vector2(size.x*0.78,size.y*0.32),Vector2(size.x*0.78,size.y*0.57),Vector2(size.x*0.9,size.y*0.57),Vector2(size.x*0.9,size.y*0.45),Vector2(size.x,size.y*0.45),Vector2(size.x,size.y)],"color":Color(0.12,0.13,0.16,0.82)},
+		],
+		"historical": [
+			{"points":[center+Vector2(-420,220),center+Vector2(-420,20),center+Vector2(-330,-35),center+Vector2(-240,20),center+Vector2(-240,220)],"color":Color(0.38,0.22,0.12,0.72)},
+			{"points":[center+Vector2(-150,220),center+Vector2(-150,-10),center+Vector2(-95,-75),center+Vector2(-40,-10),center+Vector2(-40,220)],"color":Color(0.46,0.29,0.16,0.75)},
+			{"points":[center+Vector2(90,220),center+Vector2(90,-10),center+Vector2(145,-75),center+Vector2(200,-10),center+Vector2(200,220)],"color":Color(0.46,0.29,0.16,0.75)},
+		],
+		"fantasy": [
+			{"points":[center+Vector2(-500,230),center+Vector2(-420,-100),center+Vector2(-350,230)],"color":Color(0.12,0.2,0.16,0.8)},
+			{"points":[center+Vector2(-260,230),center+Vector2(-190,-220),center+Vector2(-120,230)],"color":Color(0.16,0.24,0.18,0.86)},
+			{"points":[center+Vector2(80,230),center+Vector2(155,-260),center+Vector2(230,230)],"color":Color(0.16,0.24,0.18,0.86)},
+			{"points":[center+Vector2(300,230),center+Vector2(385,-120),center+Vector2(470,230)],"color":Color(0.12,0.2,0.16,0.8)}
+		],
+		"greed_island": [
+			{"points":[Vector2(0,size.y),Vector2(0,size.y*0.72),Vector2(size.x*0.18,size.y*0.62),Vector2(size.x*0.32,size.y*0.72),Vector2(size.x*0.48,size.y*0.58),Vector2(size.x*0.65,size.y*0.7),Vector2(size.x*0.82,size.y*0.6),Vector2(size.x,size.y*0.7),Vector2(size.x,size.y)],"color":Color(0.08,0.22,0.2,0.82)},
+			{"points":[center+Vector2(-480,220),center+Vector2(-420,-40),center+Vector2(-360,220)],"color":Color(0.16,0.28,0.17,0.82)},
+			{"points":[center+Vector2(330,220),center+Vector2(390,-35),center+Vector2(450,220)],"color":Color(0.16,0.28,0.17,0.82)}
+		]
+	}
+	for world_id in layer_specs:
+		var group := Node2D.new()
+		group.name = "Backdrop_" + str(world_id)
+		group.z_index = -2
+		group.hide()
+		for spec in layer_specs[world_id]:
+			var shape := Polygon2D.new()
+			shape.polygon = PackedVector2Array(spec.points)
+			shape.color = spec.color
+			group.add_child(shape)
+		_root.add_child(group)
+		_world_backdrop_layers[world_id] = group
 
 func _build_ambient_particles() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -552,6 +591,8 @@ func _update_world_theme(index: int) -> void:
 	var data: Dictionary = WORLD_DATA[clampi(index,0,WORLD_DATA.size()-1)]
 	var motifs := {"modern":"◈","historical":"❖","fantasy":"✧","greed_island":"✦"}
 	_world_motif.text = str(motifs.get(str(data.id),"◈"))
+	for world_key in _world_backdrop_layers:
+		_world_backdrop_layers[world_key].visible = str(world_key) == str(data.id)
 	_world_motif.add_theme_color_override("font_color",Color(data.accent.r,data.accent.g,data.accent.b,0.11))
 	var tw := create_tween()
 	tw.tween_property(_backdrop,"color",data.base,0.65)
