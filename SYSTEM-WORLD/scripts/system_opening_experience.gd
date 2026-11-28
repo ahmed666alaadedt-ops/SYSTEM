@@ -578,6 +578,11 @@ func _select_guide(guide: String) -> void:
 		_miyar_viewport.add_child(_miyar_model)
 		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":27,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
 	_miyar_model.call("set_activity","idle")
+	if _miyar_model.has_method("set_facial_expression"):
+		_miyar_model.call("set_facial_expression","happy")
+	_miyar_model.scale = Vector3.ONE * 0.92
+	var entrance_tween := create_tween()
+	entrance_tween.tween_property(_miyar_model,"scale",Vector3.ONE,0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_apply_guide_world_outfit()
 
 func _on_world_selected(index: int) -> void:
@@ -592,6 +597,14 @@ func _on_world_selected(index: int) -> void:
 		_miyar_dialogue.text = "أرى أن بوابة " + str(data.name) + " تناديك… هل أنت مستعد؟"
 	else:
 		_miyar_dialogue.text = "تم تحديد " + str(data.name) + ". استعد للمهمة."
+	_miyar_dialogue.modulate.a = 0.0
+	var dialogue_tween := create_tween()
+	dialogue_tween.tween_property(_miyar_dialogue,"modulate:a",1.0,0.38)
+	if is_instance_valid(_miyar_model) and _miyar_model.has_method("set_facial_expression"):
+		_miyar_model.call("set_facial_expression","talking")
+		var face_tween := create_tween()
+		face_tween.tween_interval(1.0)
+		face_tween.tween_callback(_miyar_model.call.bind("set_facial_expression","happy"))
 
 func _apply_guide_world_outfit() -> void:
 	if _character_choice != "miyar" or not is_instance_valid(_miyar_model):
