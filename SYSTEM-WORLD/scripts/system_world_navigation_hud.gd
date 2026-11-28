@@ -235,6 +235,38 @@ func _refresh_settings_status() -> void:
 	var first_person := bool(main.get("first_person"))
 	_settings_status.text = "المنظور الحالي: " + ("الشخص الأول" if first_person else "الشخص الثالث")
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	var main := get_parent()
+	if main == null or not _has_open_panels(main):
+		return
+	_close_open_panels(main)
+	get_viewport().set_input_as_handled()
+
+
+func _has_open_panels(main: Node) -> bool:
+	if _map_panel.visible or _settings_panel.visible:
+		return true
+	var panel_properties := {
+		"SYSTEMInventoryPanel": ["panel"],
+		"HunterGuildMenu": ["guild_panel"],
+		"AccountMenu": ["account_panel"],
+		"WorldPortalMenu": ["portal_panel"],
+		"BaghdadTowerOperationsManager": ["panel"]
+	}
+	for node_name in panel_properties:
+		var node := main.get_node_or_null(node_name)
+		if node == null:
+			continue
+		for property_name in panel_properties[node_name]:
+			if _has_property(node, property_name):
+				var panel: Variant = node.get(property_name)
+				if panel is Control and panel.visible:
+					return true
+	return false
+
+
 func _close_open_panels(main: Node) -> void:
 	_map_panel.hide()
 	_settings_panel.hide()
