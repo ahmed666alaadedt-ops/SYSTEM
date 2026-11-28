@@ -1,3 +1,12 @@
+## Baghdad road-control and pedestrian safety detail — 28 November 2026
+
+- [x] Extended the pinned OSM amenities extraction to include explicit `highway=traffic_signals` and `highway=crossing` nodes; source tags are retained through the existing cell-pack builder.
+- [x] Added close-range traffic-signal poles, housings and red/amber/green lenses positioned from the mapped node and nearest OSM road direction.
+- [x] Added pedestrian zebra-crossing stripes oriented to the nearest mapped road; both systems reject points without a nearby road rather than inventing placements.
+- [x] Aggregated traffic signals and crosswalk stripes into cell-level MultiMeshes with strict per-cell caps and source OSM IDs.
+- [x] Extended the Baghdad road-detail runtime regression to check signal provenance, crossing stripe count, MultiMesh resources and source-bound placement.
+- [ ] Exact-head source-pack rebuild, Godot validation, canonical APK export and Android visual/driveability review remain required. Static signal lenses are visual road furniture, not a live traffic-signal controller or verified signal timing.
+
 ## Baghdad OSM park vegetation pass — 28 November 2026
 
 - [x] Added deterministic tree placement sampled only inside mapped OSM green-space polygons: leisure parks/gardens/commons/recreation grounds, grass/meadow/forest/orchard/village-green landuse, natural wood/scrub and tree/grass landcover.
