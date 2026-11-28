@@ -44,6 +44,7 @@ func _build_navigation() -> void:
 	_add_button(bar, "settings", "الإعدادات")
 	_add_button(bar, "global_chat", "الدردشة العالمية")
 	_add_button(bar, "clan_chat", "دردشة الفريق")
+	_add_button(bar, "clans", "الكلانات")
 	_add_button(bar, "friends", "الأصدقاء")
 	_add_button(bar, "character", "تعديل الشخصية")
 	_add_button(bar, "close", "إغلاق")
@@ -245,6 +246,8 @@ func _on_navigation_pressed(key: String) -> void:
 				clan.call("open_clan_chat")
 			else:
 				_show_feedback("دردشة الفريق غير متاحة حالياً.")
+		"clans":
+			_toggle_manager_panel(main, "ClanManager", "_toggle_panel", "واجهة الكلانات غير متاحة حالياً.")
 		"character":
 			_toggle_manager_panel(main, "SYSTEMPlayerCharacterCreator", "_toggle_panel", "تعديل الشخصية غير متاح حالياً.")
 		"close":
