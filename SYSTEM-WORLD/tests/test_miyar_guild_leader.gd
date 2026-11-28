@@ -1,15 +1,15 @@
-extends SceneTree
+extends Node
 
 const MAIN_SCENE := preload("res://MainScene.tscn")
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run_miyar_acceptance")
 
 
 func _run_miyar_acceptance() -> void:
 	var main_scene := MAIN_SCENE.instantiate()
-	root.add_child(main_scene)
+	get_tree().root.add_child(main_scene)
 
 	# Allow world managers and the Baghdad tower operations manager to initialize.
 	for _frame in range(18):
@@ -60,9 +60,9 @@ func _run_miyar_acceptance() -> void:
 		return
 
 	print("SYSTEM MIYAR ACCEPTANCE: PASS — lobby spawn, identity, interaction collider and guide UI callback verified.")
-	quit(0)
+	get_tree().quit(0)
 
 
 func _fail(reason: String) -> void:
 	push_error("SYSTEM MIYAR ACCEPTANCE: FAIL — " + reason)
-	quit(1)
+	get_tree().quit(1)
