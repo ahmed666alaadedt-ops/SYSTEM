@@ -2215,3 +2215,6 @@ Feature HEAD at audit update: `f2522b6a3cf603e3aa13ee1bd17ee0ee9e7fba99`.
 - [x] Boarding now applies the same fail-closed rule and requires a live player body plus a known origin terminal before checking the 350 m boarding radius.
 - [x] Baghdad OSM runtime QA now asserts that a ticket cannot be created for a missing player body.
 - [ ] Exact-head Godot validation must pass before this change is marked tested. Server-authoritative wallet settlement, live transaction/replay/race/refund tests and physical Android visual/performance checks remain outstanding.
+
+- [x] Corrected the isolated airship QA fixture to register its canonical synthetic `baghdad` origin terminal explicitly, so the new fail-closed terminal-presence rule is tested without weakening production checks.
+- [ ] Rerun exact-head Godot and canonical Android validation after the fixture correction; the preceding canonical runtime run failed at the airship-capacity fixture because that fixture omitted its origin airport, not because the production guard accepted a forged payment.
