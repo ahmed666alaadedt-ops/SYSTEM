@@ -1,0 +1,163 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run_validation")
+
+func _run_validation() -> void:
+	var packed_scene := load("res://MainScene.tscn") as PackedScene
+	if packed_scene == null:
+		_fail("MainScene.tscn could not be loaded.")
+		return
+	var main := packed_scene.instantiate() as Node3D
+	if main == null:
+		_fail("MainScene.tscn did not instantiate as Node3D.")
+		return
+	root.add_child(main)
+	for frame_index in range(18):
+		await process_frame
+
+	var hud := main.get_node_or_null("SYSTEMWorldNavigationHUD")
+	if hud == null:
+		_fail("The navigation HUD is not attached to the live main scene.")
+		return
+	var navigation_root := hud.get_node_or_null("WorldNavigationRoot/WorldNavigationBar")
+	if navigation_root == null:
+		_fail("The navigation bar was not built.")
+		return
+
+	for key in ["map", "inventory", "missions", "shop", "profile", "worlds", "settings", "close"]:
+		if navigation_root.get_node_or_null("Navigation_" + key) == null:
+			_fail("Missing navigation button: " + key)
+			return
+
+	_press(hud, "map")
+	if not bool(hud.get("_map_panel").visible):
+		_fail("Map button did not open the map panel.")
+		return
+	_press(hud, "map")
+	if bool(hud.get("_map_panel").visible):
+		_fail("Map button did not close the map panel.")
+		return
+
+	_press(hud, "inventory")
+	var inventory := main.get_node_or_null("SYSTEMInventoryPanel")
+	if inventory == null or not bool(inventory.get("panel").visible):
+		_fail("Inventory button did not open the inventory panel.")
+		return
+	_press(hud, "inventory")
+	if bool(inventory.get("panel").visible):
+		_fail("Inventory button did not close the inventory panel.")
+		return
+
+	_press(hud, "missions")
+	var guild := main.get_node_or_null("HunterGuildMenu")
+	if guild == null or not bool(guild.get("guild_panel").visible):
+		_fail("Missions button did not open the Hunter Guild panel.")
+		return
+
+	_press(hud, "profile")
+	var account := main.get_node_or_null("AccountMenu")
+	if account == null or not bool(account.get("account_panel").visible):
+		_fail("Profile button did not open the account panel.")
+		return
+
+	_press(hud, "worlds")
+	var portals := main.get_node_or_null("WorldPortalMenu")
+	if portals == null or portals.get("portal_panel") == null or not bool(portals.get("portal_panel").visible):
+		_fail("Worlds button did not open the world-gate information panel.")
+		return
+	if not portals.has_method("refresh_status"):
+		_fail("Worlds panel does not expose live Star Gate status refresh.")
+		return
+	portals.call("refresh_status")
+	var gate_status := portals.get("portal_panel").find_child("GateStatus", true, false) as Label
+	if gate_status == null or not gate_status.text.contains("مركز البوابات في بغداد"):
+		_fail("Worlds panel does not explain the Baghdad-only Star Gate hub.")
+		return
+	if not gate_status.text.contains("بوابة جزيرة الطمع"):
+		_fail("Worlds panel does not show the seasonal Greed Island gate status.")
+		return
+
+	_press(hud, "settings")
+	var settings_panel := hud.get("_settings_panel") as Control
+	if settings_panel == null or not settings_panel.visible:
+		_fail("Settings button did not open the settings panel.")
+		return
+	var camera_button := settings_panel.find_child("ToggleCameraView", true, false) as Button
+	if camera_button == null:
+		_fail("Camera view setting button is missing.")
+		return
+	var old_camera_mode := bool(main.get("first_person"))
+	camera_button.emit_signal("pressed")
+	if bool(main.get("first_person")) == old_camera_mode:
+		_fail("Camera view setting did not change the camera mode.")
+		return
+	camera_button.emit_signal("pressed")
+
+	var volume_slider := settings_panel.find_child("MasterVolumeSlider", true, false) as HSlider
+	var master_bus := AudioServer.get_bus_index("Master")
+	if volume_slider == null or master_bus < 0:
+		_fail("Master volume slider or Master audio bus is missing.")
+		return
+	var original_volume := AudioServer.get_bus_volume_linear(master_bus)
+	volume_slider.value = 35.0
+	if not is_equal_approx(AudioServer.get_bus_volume_linear(master_bus), 0.35):
+		_fail("Master volume slider did not update the actual audio bus.")
+		return
+	volume_slider.value = original_volume * 100.0
+
+	_press(hud, "shop")
+	var towers := main.get_node_or_null("BaghdadTowerOperationsManager")
+	if towers == null or not towers.has_method("open_tower"):
+		_fail("Shopping tower manager is unavailable.")
+		return
+	var tower_panel := towers.get("panel") as Control
+	if tower_panel == null or not tower_panel.visible:
+		_fail("Shop button did not open the Shopping Tower operations panel.")
+		return
+
+	_press(hud, "close")
+	if bool(hud.get("_map_panel").visible) or bool(hud.get("_settings_panel").visible):
+		_fail("Close button did not close HUD-owned panels.")
+		return
+	for node_name in ["SYSTEMInventoryPanel", "HunterGuildMenu", "AccountMenu", "WorldPortalMenu", "BaghdadTowerOperationsManager"]:
+		var node := main.get_node_or_null(node_name)
+		if node == null:
+			continue
+		for property_name in ["panel", "guild_panel", "account_panel", "portal_panel"]:
+			if _has_property(node, property_name):
+				var panel := node.get(property_name) as Control
+				if panel != null and panel.visible:
+					_fail("Close button left a panel open: " + node_name + "." + property_name)
+					return
+
+	_press(hud, "map")
+	if not bool(hud.get("_map_panel").visible):
+		_fail("Map panel did not reopen before Android back-key validation.")
+		return
+	var back_event := InputEventAction.new()
+	back_event.action = "ui_cancel"
+	back_event.pressed = true
+	hud.call("_unhandled_input", back_event)
+	if bool(hud.get("_map_panel").visible):
+		_fail("Android back/ui_cancel did not dismiss the open map panel.")
+		return
+
+	print("SYSTEM NAVIGATION QA PASS: all eight navigation buttons are present; map, inventory, missions, shop, profile, worlds and settings open their intended interfaces; camera setting changes mode; close and Android back dismiss open panels.")
+	quit(0)
+
+func _press(hud: Node, key: String) -> void:
+	var buttons: Dictionary = hud.get("_buttons")
+	var button := buttons.get(key) as Button
+	if button != null:
+		button.emit_signal("pressed")
+
+func _has_property(target: Object, property_name: String) -> bool:
+	for property_info in target.get_property_list():
+		if str(property_info.get("name", "")) == property_name:
+			return true
+	return false
+
+func _fail(message: String) -> void:
+	push_error("SYSTEM NAVIGATION QA FAIL: " + message)
+	quit(1)

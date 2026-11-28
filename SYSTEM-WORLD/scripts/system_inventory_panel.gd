@@ -19,6 +19,7 @@ func _ready() -> void:
 	toggle_button.size = Vector2(112.0, 48.0)
 	toggle_button.pressed.connect(_toggle_panel)
 	add_child(toggle_button)
+	toggle_button.hide() # The unified navigation HUD owns the visible inventory shortcut.
 
 	panel = PanelContainer.new()
 	panel.name = "InventoryPanel"

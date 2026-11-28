@@ -292,6 +292,26 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                             Text("العودة إلى العوالم")
                                         }
 
+                                        Button(
+                                            onClick = {
+                                                val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+                                                    context,
+                                                    SystemGodotActivity::class.java,
+                                                    SystemGodotRuntimeContract.WorldRequest(
+                                                        worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                                                        accountUid = userId
+                                                    )
+                                                )
+                                                context.startActivity(
+                                                    worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text("دخول بغداد ثلاثي الأبعاد", fontWeight = FontWeight.Bold)
+                                        }
+
                                         SystemWorldScreen(
                                             progress = worldProgress,
                                             onProgressChange = {

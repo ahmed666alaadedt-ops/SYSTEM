@@ -65,6 +65,7 @@ func _build_interface() -> void:
 	open_button.custom_minimum_size = Vector2(220, 55)
 	root.add_child(open_button)
 	open_button.pressed.connect(_toggle_panel)
+	open_button.hide() # The unified navigation HUD owns the visible profile shortcut.
 
 	account_panel = PanelContainer.new()
 	account_panel.position = Vector2(15, 365)
