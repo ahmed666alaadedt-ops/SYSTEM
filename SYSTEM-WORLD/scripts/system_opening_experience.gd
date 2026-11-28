@@ -61,6 +61,13 @@ var _character_choice := "miyar"
 var _particle_layer: Control
 var _fighters: Array[Polygon2D] = []
 var _combat_lines: Array[Line2D] = []
+var _cinematic_viewport_container: SubViewportContainer
+var _cinematic_viewport: SubViewport
+var _cinematic_stage: Node3D
+var _cinematic_camera: Camera3D
+var _cinematic_key_light: DirectionalLight3D
+var _cinematic_fill_light: OmniLight3D
+var _cinematic_fighters: Array[Node3D] = []
 var _monster_visual: Polygon2D
 var _weapon_visual: Line2D
 var _element_visual: Polygon2D
@@ -102,6 +109,19 @@ func _process(delta: float) -> void:
 		if is_instance_valid(fighter):
 			fighter.position.x = sin(_elapsed * (1.15 + i * 0.17) + i) * 34.0
 			fighter.position.y = cos(_elapsed * 1.4 + i) * 11.0
+	if is_instance_valid(_cinematic_viewport_container) and _cinematic_viewport_container.visible:
+		if is_instance_valid(_cinematic_camera):
+			_cinematic_camera.position.x = sin(_elapsed * 0.24) * 0.22
+			_cinematic_camera.position.y = 1.72 + sin(_elapsed * 0.38) * 0.07
+			_cinematic_camera.position.z = 6.2 + cos(_elapsed * 0.21) * 0.16
+			_cinematic_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+		for fighter_index in _cinematic_fighters.size():
+			var cinematic_fighter := _cinematic_fighters[fighter_index]
+			if is_instance_valid(cinematic_fighter):
+				var side := -1.0 if fighter_index == 0 else 1.0
+				cinematic_fighter.position.x = side * 1.22 + sin(_elapsed * 1.15 + fighter_index) * 0.12
+				cinematic_fighter.position.y = absf(sin(_elapsed * 2.1 + fighter_index)) * 0.035
+				cinematic_fighter.rotation.y = (-PI * 0.5 if fighter_index == 0 else PI * 0.5) + sin(_elapsed * 0.7 + fighter_index) * 0.08
 	for i in _combat_lines.size():
 		var trail := _combat_lines[i]
 		if is_instance_valid(trail):
@@ -309,65 +329,137 @@ func _build_ambient_particles() -> void:
 		_ambient_mote_phases.append(randf_range(0.0,TAU))
 
 func _build_intro_combat_art() -> void:
-	var center := get_viewport().get_visible_rect().size * 0.5
-	for i in 2:
-		var fighter := Polygon2D.new()
-		fighter.name = "FighterSilhouette_%d" % i
-		var flip := -1.0 if i == 0 else 1.0
-		fighter.polygon = PackedVector2Array([
-			Vector2(-32*flip,-100),Vector2(25*flip,-92),Vector2(42*flip,-35),
-			Vector2(24*flip,4),Vector2(50*flip,80),Vector2(8*flip,92),
-			Vector2(-18*flip,28),Vector2(-48*flip,86),Vector2(-76*flip,72),
-			Vector2(-43*flip,-4),Vector2(-54*flip,-56)
-		])
-		fighter.color = Color(0.035,0.028,0.03,0.92) if i == 0 else Color(0.075,0.045,0.035,0.92)
-		fighter.position = center + Vector2(-150 if i == 0 else 150,65)
-		fighter.scale = Vector2(1.25,1.25)
-		_root.add_child(fighter)
-		_fighters.append(fighter)
-	for i in 3:
-		var line := Line2D.new()
-		line.width = 5.0 - i
-		line.default_color = [Color(0.8,0.38,0.92,0.7),Color(0.9,0.62,0.28,0.75),Color(0.35,0.68,0.9,0.65)][i]
-		line.points = PackedVector2Array([center+Vector2(-260+i*18,-15+i*22),center+Vector2(-80+i*10,20-i*12),center+Vector2(0,-55+i*24),center+Vector2(120-i*8,5+i*15),center+Vector2(260-i*16,-20+i*18)])
-		line.z_index = 4
-		_root.add_child(line)
-		_combat_lines.append(line)
+	# Render the intro combat with the same rigged humanoid GLB source assets
+	# used by the playable world. Miyar is intentionally not instantiated here.
+	_cinematic_viewport_container = SubViewportContainer.new()
+	_cinematic_viewport_container.name = "CinematicCombat3DViewport"
+	_cinematic_viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cinematic_viewport_container.stretch = true
+	_cinematic_viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinematic_viewport_container.z_index = 2
+	_root.add_child(_cinematic_viewport_container)
+	_root.move_child(_cinematic_viewport_container, 2)
 
-	_monster_visual = Polygon2D.new()
-	_monster_visual.name = "AncientMonsterSilhouette"
-	_monster_visual.polygon = PackedVector2Array([
-		Vector2(-125,-30),Vector2(-100,-105),Vector2(-45,-82),Vector2(-10,-145),
-		Vector2(18,-88),Vector2(72,-110),Vector2(116,-38),Vector2(88,4),
-		Vector2(105,102),Vector2(42,74),Vector2(0,132),Vector2(-44,72),
-		Vector2(-112,100),Vector2(-92,12)
-	])
-	_monster_visual.color = Color(0.035,0.025,0.035,0.94)
-	_monster_visual.position = center + Vector2(0,48)
-	_monster_visual.scale = Vector2(1.2,1.2)
-	_monster_visual.hide()
-	_root.add_child(_monster_visual)
+	_cinematic_viewport = SubViewport.new()
+	_cinematic_viewport.name = "CinematicCombat3D"
+	_cinematic_viewport.size = Vector2i(960, 540)
+	_cinematic_viewport.own_world_3d = true
+	_cinematic_viewport.transparent_bg = false
+	_cinematic_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_cinematic_viewport_container.add_child(_cinematic_viewport)
 
-	_weapon_visual = Line2D.new()
-	_weapon_visual.name = "WeaponSlash"
-	_weapon_visual.width = 12.0
-	_weapon_visual.default_color = Color(0.95,0.78,0.48,0.95)
-	_weapon_visual.points = PackedVector2Array([center+Vector2(-190,100),center+Vector2(-55,-65),center+Vector2(90,-145),center+Vector2(205,-190)])
-	_weapon_visual.hide()
-	_root.add_child(_weapon_visual)
+	_cinematic_stage = Node3D.new()
+	_cinematic_stage.name = "SharedGameplayCharacterStage"
+	_cinematic_viewport.add_child(_cinematic_stage)
 
-	_element_visual = Polygon2D.new()
-	_element_visual.name = "ElementalCore"
-	var orb_points := PackedVector2Array()
-	for point_index in 32:
-		var angle := TAU * float(point_index) / 32.0
-		var radius := 82.0 if point_index % 2 == 0 else 68.0
-		orb_points.append(Vector2(cos(angle),sin(angle))*radius)
-	_element_visual.polygon = orb_points
-	_element_visual.color = Color(0.28,0.68,0.95,0.72)
-	_element_visual.position = center
-	_element_visual.hide()
-	_root.add_child(_element_visual)
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.012, 0.016, 0.028)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.42, 0.48, 0.62)
+	environment.ambient_light_energy = 0.72
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_environment.environment = environment
+	_cinematic_stage.add_child(world_environment)
+
+	var floor := MeshInstance3D.new()
+	floor.name = "CinematicCombatFloor"
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(18.0, 12.0)
+	floor.mesh = floor_mesh
+	var floor_material := StandardMaterial3D.new()
+	floor_material.albedo_color = Color(0.025, 0.032, 0.052)
+	floor_material.roughness = 0.42
+	floor_material.metallic = 0.28
+	floor.material_override = floor_material
+	floor.position.y = -0.035
+	_cinematic_stage.add_child(floor)
+
+	var rear_platform := MeshInstance3D.new()
+	rear_platform.name = "CinematicStageRiser"
+	var riser_mesh := CylinderMesh.new()
+	riser_mesh.top_radius = 3.8
+	riser_mesh.bottom_radius = 4.2
+	riser_mesh.height = 0.18
+	rear_platform.mesh = riser_mesh
+	var riser_material := StandardMaterial3D.new()
+	riser_material.albedo_color = Color(0.055, 0.065, 0.09)
+	riser_material.metallic = 0.58
+	riser_material.roughness = 0.32
+	rear_platform.material_override = riser_material
+	rear_platform.position = Vector3(0.0, -0.13, 0.0)
+	_cinematic_stage.add_child(rear_platform)
+
+	_cinematic_camera = Camera3D.new()
+	_cinematic_camera.name = "CinematicCombatCamera"
+	_cinematic_camera.position = Vector3(0.0, 1.72, 6.2)
+	_cinematic_camera.fov = 37.0
+	_cinematic_camera.current = true
+	_cinematic_stage.add_child(_cinematic_camera)
+	_cinematic_camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+
+	_cinematic_key_light = DirectionalLight3D.new()
+	_cinematic_key_light.name = "CinematicKeyLight"
+	_cinematic_key_light.rotation_degrees = Vector3(-34.0, -28.0, 0.0)
+	_cinematic_key_light.light_color = Color(1.0, 0.82, 0.62)
+	_cinematic_key_light.light_energy = 1.65
+	_cinematic_key_light.shadow_enabled = true
+	_cinematic_stage.add_child(_cinematic_key_light)
+
+	_cinematic_fill_light = OmniLight3D.new()
+	_cinematic_fill_light.name = "CinematicRimLight"
+	_cinematic_fill_light.position = Vector3(2.4, 2.4, -2.2)
+	_cinematic_fill_light.light_color = Color(0.28, 0.62, 1.0)
+	_cinematic_fill_light.light_energy = 1.35
+	_cinematic_fill_light.omni_range = 8.0
+	_cinematic_stage.add_child(_cinematic_fill_light)
+
+	var fighter_profiles := [
+		{
+			"name": "XSXIntroHunterA",
+			"gender": "male",
+			"age": 28,
+			"age_group": "adult",
+			"body_type": "athletic",
+			"height_type": "tall",
+			"skin_tone": "olive",
+			"hair_style": "short",
+			"hair_color": "black",
+			"eye_color": "brown",
+			"job": "hunter",
+			"world_id": "modern",
+			"is_player_character": true
+		},
+		{
+			"name": "XSXIntroHunterB",
+			"gender": "female",
+			"age": 26,
+			"age_group": "adult",
+			"body_type": "athletic",
+			"height_type": "average",
+			"skin_tone": "warm",
+			"hair_style": "long",
+			"hair_color": "black",
+			"eye_color": "brown",
+			"job": "hunter",
+			"world_id": "modern",
+			"is_player_character": true
+		}
+	]
+
+	for fighter_index in fighter_profiles.size():
+		var fighter := CHARACTER_MODEL_SCRIPT.new() as Node3D
+		fighter.name = "CinematicGameplayFighter_%d" % fighter_index
+		_cinematic_stage.add_child(fighter)
+		fighter.position = Vector3(-1.22 if fighter_index == 0 else 1.22, 0.0, 0.0)
+		fighter.rotation.y = -PI * 0.5 if fighter_index == 0 else PI * 0.5
+		fighter.scale = Vector3.ONE * 0.94
+		fighter.call("configure", fighter_profiles[fighter_index], fighter_index)
+		fighter.call("set_activity", "run")
+		_cinematic_fighters.append(fighter)
+
+	_cinematic_viewport_container.hide()
 
 func _start_intro() -> void:
 	_intro_running = true
@@ -424,6 +516,29 @@ func _show_beat(index: int) -> void:
 
 func _apply_beat_visual(kind: String, accent: Color) -> void:
 	var combat_visible := kind in ["nen","weapons","elements","modern"]
+	if is_instance_valid(_cinematic_viewport_container):
+		_cinematic_viewport_container.visible = combat_visible
+	if combat_visible:
+		var outfit_id := "modern" if kind == "modern" else ("historical" if kind == "weapons" else "mythic")
+		for fighter_index in _cinematic_fighters.size():
+			var fighter := _cinematic_fighters[fighter_index]
+			if not is_instance_valid(fighter):
+				continue
+			if fighter.has_method("set_outfit"):
+				fighter.call("set_outfit", outfit_id, fighter_index)
+			var requested_activity := "attack" if fighter_index == 0 else "defend"
+			if kind == "nen" or kind == "elements":
+				requested_activity = "run" if fighter_index == 0 else "jump"
+			elif kind == "modern":
+				requested_activity = "attack" if fighter_index == 0 else "evade"
+			if fighter.has_method("set_activity"):
+				fighter.call("set_activity", requested_activity)
+			if fighter.has_method("set_facial_expression"):
+				fighter.call("set_facial_expression", "determined" if fighter_index == 0 else "angry")
+		if is_instance_valid(_cinematic_key_light):
+			_cinematic_key_light.light_color = accent.lightened(0.18)
+		if is_instance_valid(_cinematic_fill_light):
+			_cinematic_fill_light.light_color = accent.darkened(0.08)
 	for i in _fighters.size():
 		_fighters[i].visible = combat_visible
 	for i in _combat_lines.size():
@@ -450,6 +565,8 @@ func _apply_beat_visual(kind: String, accent: Color) -> void:
 		_caption.text = "الحديث • التاريخي • الخيالي • جزيرة الطمع"
 
 func _show_logo() -> void:
+	if is_instance_valid(_cinematic_viewport_container):
+		_cinematic_viewport_container.hide()
 	_fighters.map(func(f): f.hide())
 	_combat_lines.map(func(l): l.hide())
 	_title.text = "كل العوالم تبدأ من هنا"
@@ -471,6 +588,8 @@ func _finish_intro() -> void:
 	_intro_finished = true
 	_intro_running = false
 	_skip_button.hide()
+	if is_instance_valid(_cinematic_viewport_container):
+		_cinematic_viewport_container.hide()
 	_logo.hide()
 	_title.hide()
 	if is_instance_valid(_letterbox_top):
