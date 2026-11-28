@@ -169,17 +169,12 @@ func create_ticket(player_id: String, route_id: String, passenger_count: int = 1
 	return ticket.duplicate(true)
 
 
-func confirm_ticket_payment(ticket_id: String, payment_reference: String) -> bool:
-	if not tickets.has(ticket_id) or payment_reference.strip_edges().is_empty():
-		return false
-	var ticket: Dictionary = tickets[ticket_id]
-	if str(ticket.status) != "pending_payment":
-		return false
-	ticket.status = "paid"
-	ticket.payment_reference = payment_reference
-	tickets[ticket_id] = ticket
-	ticket_status_changed.emit(ticket.duplicate(true))
-	return true
+func confirm_ticket_payment(_ticket_id: String, _payment_reference: String) -> bool:
+	# Fail closed: a non-empty client-supplied receipt string is not proof of
+	# payment. This local manager must never promote a ticket to "paid".
+	# Re-enable only through a server-authoritative SYSTEM wallet/escrow adapter
+	# that verifies the transaction outside this client-side scene.
+	return false
 
 
 func board_ticket(ticket_id: String, player_id: String) -> bool:
