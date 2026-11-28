@@ -505,14 +505,21 @@ func _run_validation() -> void:
 			synthetic_root.free()
 			return
 		var synthetic_kind := str(synthetic_meshes[0].get_meta("baghdad_building_type", ""))
+		var source_worship_kind := str(synthetic_meshes[0].get_meta("system_source_worship_classification", ""))
 		if synthetic_tags.has("building") and str(synthetic_tags.building) in ["shrine", "monastery"]:
-			if synthetic_kind != str(synthetic_tags.building):
-				_fail("Shrine/monastery footprint lost its mapped architectural class: " + str(synthetic_tags))
+			var expected_game_kind := "mosque" if str(synthetic_tags.building) == "shrine" else str(synthetic_tags.building)
+			if synthetic_kind != expected_game_kind or source_worship_kind != str(synthetic_tags.building):
+				_fail("Worship footprint did not preserve source class while applying the approved game presentation: " + str(synthetic_tags))
 				synthetic_root.free()
 				return
-			var detail_name := "OSMWorshipDetail_%s_runtime_worship_%d" % [synthetic_kind, synthetic_index]
-			if synthetic_root.get_node_or_null(detail_name) == null:
-				_fail("Shrine/monastery polygon did not receive its distinct architectural detail node: " + detail_name)
+			var detail_name := "OSMWorshipDetail_%s_runtime_worship_%d" % [expected_game_kind, synthetic_index]
+			var detail_root := synthetic_root.get_node_or_null(detail_name)
+			if detail_root == null:
+				_fail("Worship polygon did not receive its expected game-facing architectural detail node: " + detail_name)
+				synthetic_root.free()
+				return
+			if expected_game_kind == "mosque" and (detail_root.get_node_or_null("RoofDome") == null or detail_root.get_node_or_null("Minaret_00") == null):
+				_fail("Former shrine footprint did not receive mosque dome/minaret architecture.")
 				synthetic_root.free()
 				return
 		synthetic_root.free()
@@ -523,7 +530,7 @@ func _run_validation() -> void:
 	for core_case in [
 		{"type": "mosque", "name": "جامع اختبار خلية بغداد", "tags": {"building": "mosque", "name:ar": "جامع اختبار خلية بغداد"}, "required_details": ["RoofDome", "Minaret_00"]},
 		{"type": "church", "name": "كنيسة اختبار خلية بغداد", "tags": {"building": "church", "religion": "christian", "name:ar": "كنيسة اختبار خلية بغداد"}, "required_details": ["ChurchBellTower", "ChurchCross", "ChurchCrossArm"]},
-		{"type": "shrine", "name": "مزار خلية بغداد", "tags": {"building": "shrine", "name:ar": "مزار خلية بغداد"}, "required_details": ["ShrineDome"]},
+		{"type": "shrine", "presentation_type": "mosque", "name": "مزار خلية بغداد", "tags": {"building": "shrine", "name:ar": "مزار خلية بغداد"}, "required_details": ["RoofDome", "Minaret_00"]},
 		{"type": "monastery", "name": "دير خلية بغداد", "tags": {"building": "monastery", "name:ar": "دير خلية بغداد"}, "required_details": ["MonasteryCloister_0"]}
 	]:
 		var core_root := Node3D.new()
@@ -536,13 +543,14 @@ func _run_validation() -> void:
 		var core_built := regional_urban._build_building_feature(core_root, core_feature, [])
 		var core_meshes := core_root.find_children("OSMBuilding_*", "MeshInstance3D", true, false)
 		var core_bodies := core_root.find_children("OSMBuildingCollision_*", "StaticBody3D", true, false)
-		var core_details := core_root.find_children("OSMWorshipDetail_%s_*" % str(core_case.type), "Node3D", true, false)
+		var core_presentation_type := str(core_case.get("presentation_type", core_case.type))
+		var core_details := core_root.find_children("OSMWorshipDetail_%s_*" % core_presentation_type, "Node3D", true, false)
 		if core_built != 1 or core_meshes.size() != 1 or core_bodies.size() != 1 or core_details.size() != 1:
 			_fail("Detailed Baghdad 200 m worship footprint/collision/detail build failed: " + str(core_case))
 			core_root.free()
 			return
-		if str(core_bodies[0].get_meta("system_source_name_ar", "")) != str(core_case.name) or str(core_bodies[0].get_meta("system_worship_classification", "")) != str(core_case.type):
-			_fail("Detailed Baghdad 200 m worship collision lost Arabic source name or worship classification: " + str(core_case))
+		if str(core_bodies[0].get_meta("system_source_name_ar", "")) != str(core_case.name) or str(core_bodies[0].get_meta("system_worship_classification", "")) != core_presentation_type or str(core_bodies[0].get_meta("system_source_worship_classification", "")) != str(core_case.type):
+			_fail("Detailed Baghdad 200 m worship collision lost Arabic source name or source/game presentation classifications: " + str(core_case))
 			core_root.free()
 			return
 		for required_detail in core_case.required_details:
@@ -551,7 +559,7 @@ func _run_validation() -> void:
 				core_root.free()
 				return
 		core_root.free()
-	print("Baghdad detailed 200 m worship QA passed: mosque, church, shrine and monastery polygons retain collision, distinct roof features and Arabic source metadata.")
+	print("Baghdad detailed 200 m worship QA passed: former shrine footprints use mosque presentation while source tags remain preserved; churches and monasteries retain their own forms.")
 	# Conflicting religion/building tags must remain neutral in the detailed
 	# 200 m amenity layer instead of receiving a false mosque/church silhouette.
 	var conflict_root := Node3D.new()
@@ -588,10 +596,11 @@ func _run_validation() -> void:
 		return
 	named_church_root.free()
 	print("Baghdad worship point QA passed: contradictory tags stay neutral and Arabic church names are retained.")
-	# Shrine and monastery point features retain their mapped class and Arabic names.
+	# Former shrine point features must be presented as mosque landmarks while
+	# preserving their raw OSM classification; monasteries retain their own form.
 	for point_case in [
-		{"type": "shrine", "tags": {"building": "shrine", "name:ar": "مزار نقطي اختباري"}},
-		{"type": "monastery", "tags": {"amenity": "monastery", "name:ar": "دير نقطي اختباري"}}
+		{"type": "shrine", "presentation_type": "mosque", "tags": {"building": "shrine", "name:ar": "مزار نقطي اختباري"}},
+		{"type": "monastery", "presentation_type": "monastery", "tags": {"amenity": "monastery", "name:ar": "دير نقطي اختباري"}}
 	]:
 		var point_root := Node3D.new()
 		var point_feature := {
@@ -601,13 +610,18 @@ func _run_validation() -> void:
 			"tags": point_case.tags
 		}
 		regional_urban._build_amenity_feature(point_root, point_feature)
-		var point_landmarks := point_root.find_children("OSM%s_*" % ("Shrine" if point_case.type == "shrine" else "Monastery"), "Node3D", true, false)
-		if point_landmarks.size() != 1 or str(point_landmarks[0].get_meta("landmark_type", "")) != str(point_case.type) or str(point_landmarks[0].get_meta("system_display_name", "")) != str(point_case.tags["name:ar"]):
-			_fail("Baghdad shrine/monastery point did not preserve its distinct landmark type and Arabic name: " + str(point_case))
+		var expected_node_prefix := "OSMMosque" if point_case.presentation_type == "mosque" else "OSMMonastery"
+		var point_landmarks := point_root.find_children(expected_node_prefix + "_*", "Node3D", true, false)
+		if point_landmarks.size() != 1 or str(point_landmarks[0].get_meta("landmark_type", "")) != str(point_case.presentation_type) or str(point_landmarks[0].get_meta("system_display_name", "")) != str(point_case.tags["name:ar"]):
+			_fail("Baghdad worship point did not receive its expected player-facing landmark and Arabic source name: " + str(point_case))
+			point_root.free()
+			return
+		if str(point_landmarks[0].get_meta("system_source_worship_classification", "")) != str(point_case.type):
+			_fail("Baghdad worship point lost its original OSM source classification: " + str(point_case))
 			point_root.free()
 			return
 		point_root.free()
-	print("Baghdad shrine and monastery point QA passed: distinct neutral landmark forms and Arabic OSM names retained.")
+	print("Baghdad worship point QA passed: former shrine points render as mosque landmarks; source classes and Arabic names remain preserved.")
 	# Verify the expanded OSM amenity source categories render as typed POIs.
 	var poi_cases := [
 		{"tags": {"shop": "supermarket"}, "expected": "shop"},
