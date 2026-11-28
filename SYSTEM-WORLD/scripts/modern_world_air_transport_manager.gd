@@ -251,7 +251,9 @@ func _refresh_terminal_route_boards() -> void:
 		var destinations: Array[String] = []
 		var departures: Array[String] = []
 		var arrivals: Array[String] = []
-		for route in get_available_routes(str(city_id)):
+		for route in routes.values():
+			if not bool(route.get("enabled", false)):
+				continue
 			var destination_id := str(route.get("destination_city_id", ""))
 			var origin_id := str(route.get("origin_city_id", ""))
 			var transport_type := str(route.get("transport_type", ""))
