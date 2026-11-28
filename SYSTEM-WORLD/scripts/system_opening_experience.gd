@@ -43,6 +43,9 @@ var _character_choice := "miyar"
 var _particle_layer: Control
 var _fighters: Array[Polygon2D] = []
 var _combat_lines: Array[Line2D] = []
+var _monster_visual: Polygon2D
+var _weapon_visual: Line2D
+var _element_visual: Polygon2D
 var _world_preview: Label
 var _ambient_tween: Tween
 
@@ -180,6 +183,41 @@ func _build_intro_combat_art() -> void:
 		_root.add_child(line)
 		_combat_lines.append(line)
 
+	_monster_visual = Polygon2D.new()
+	_monster_visual.name = "AncientMonsterSilhouette"
+	_monster_visual.polygon = PackedVector2Array([
+		Vector2(-125,-30),Vector2(-100,-105),Vector2(-45,-82),Vector2(-10,-145),
+		Vector2(18,-88),Vector2(72,-110),Vector2(116,-38),Vector2(88,4),
+		Vector2(105,102),Vector2(42,74),Vector2(0,132),Vector2(-44,72),
+		Vector2(-112,100),Vector2(-92,12)
+	])
+	_monster_visual.color = Color(0.035,0.025,0.035,0.94)
+	_monster_visual.position = center + Vector2(0,48)
+	_monster_visual.scale = Vector2(1.2,1.2)
+	_monster_visual.hide()
+	_root.add_child(_monster_visual)
+
+	_weapon_visual = Line2D.new()
+	_weapon_visual.name = "WeaponSlash"
+	_weapon_visual.width = 12.0
+	_weapon_visual.default_color = Color(0.95,0.78,0.48,0.95)
+	_weapon_visual.points = PackedVector2Array([center+Vector2(-190,100),center+Vector2(-55,-65),center+Vector2(90,-145),center+Vector2(205,-190)])
+	_weapon_visual.hide()
+	_root.add_child(_weapon_visual)
+
+	_element_visual = Polygon2D.new()
+	_element_visual.name = "ElementalCore"
+	var orb_points := PackedVector2Array()
+	for point_index in 32:
+		var angle := TAU * float(point_index) / 32.0
+		var radius := 82.0 if point_index % 2 == 0 else 68.0
+		orb_points.append(Vector2(cos(angle),sin(angle))*radius)
+	_element_visual.polygon = orb_points
+	_element_visual.color = Color(0.28,0.68,0.95,0.72)
+	_element_visual.position = center
+	_element_visual.hide()
+	_root.add_child(_element_visual)
+
 func _start_intro() -> void:
 	_intro_running = true
 	_menu_visible = false
@@ -217,6 +255,15 @@ func _apply_beat_visual(kind: String, accent: Color) -> void:
 	for i in _combat_lines.size():
 		_combat_lines[i].default_color = accent.lightened(0.12)
 		_combat_lines[i].visible = kind != "worlds"
+	if is_instance_valid(_monster_visual):
+		_monster_visual.visible = kind == "elements" or kind == "modern"
+		_monster_visual.color = Color(0.035,0.025,0.035,0.94) if kind == "modern" else Color(0.12,0.045,0.16,0.94)
+	if is_instance_valid(_weapon_visual):
+		_weapon_visual.visible = kind == "weapons" or kind == "modern"
+		_weapon_visual.default_color = accent.lightened(0.18)
+	if is_instance_valid(_element_visual):
+		_element_visual.visible = kind == "nen" or kind == "elements"
+		_element_visual.color = accent
 	if kind == "nen":
 		_caption.text += "  ✦ هالة النين تتصاعد"
 	elif kind == "weapons":
@@ -359,12 +406,17 @@ func _build_miyar_center() -> void:
 	column.add_theme_constant_override("separation",4)
 	frame.add_child(column)
 
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.name = "Miyar3DViewportContainer"
+	viewport_container.custom_minimum_size = Vector2(280,290)
+	viewport_container.stretch = true
+	column.add_child(viewport_container)
 	_miyar_viewport = SubViewport.new()
 	_miyar_viewport.name = "Miyar3DViewport"
 	_miyar_viewport.size = Vector2i(420,500)
 	_miyar_viewport.transparent_bg = true
 	_miyar_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	column.add_child(_miyar_viewport)
+	viewport_container.add_child(_miyar_viewport)
 
 	var world := World3D.new()
 	_miyar_viewport.world_3d = world
