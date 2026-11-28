@@ -1,7 +1,7 @@
 extends SceneTree
 
 const FPS := 24
-const WORLD_MANAGER_SCRIPT = preload("res://scripts/world_manager.gd")
+const WORLD_MANAGER_SCRIPT = preload("res://tools/cinematic_preview_world_manager.gd")
 const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 const TOTAL_SEGMENTS := [
 	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
