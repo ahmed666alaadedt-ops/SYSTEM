@@ -32,6 +32,30 @@ func _run_validation() -> void:
 	if opening.find_child("MiyarGuideCharacter", true, false) != null or opening.find_child("Miyar3DViewport", true, false) != null:
 		_fail("Miyar assets are present inside the intro scene.")
 		return
+	var cinematic_fighters: Array = opening.get("_cinematic_fighters")
+	if cinematic_fighters.size() != 2:
+		_fail("The intro combat must instantiate two rigged 3D gameplay fighters.")
+		return
+	for fighter in cinematic_fighters:
+		if fighter == null or not is_instance_valid(fighter) or not fighter.has_method("get_character_status"):
+			_fail("A cinematic fighter is missing its shared gameplay character model.")
+			return
+		var fighter_status: Dictionary = fighter.call("get_character_status")
+		if str(fighter_status.get("model_source", "")) != "glb":
+			_fail("The cinematic fighter did not load the shared rigged GLB source asset.")
+			return
+		if not bool(fighter.get("is_player_character")):
+			_fail("Cinematic combat actors must use the player-capable combat animation permission.")
+			return
+	var combat_viewport := opening.get("_cinematic_viewport_container") as SubViewportContainer
+	if combat_viewport == null:
+		_fail("The real-time 3D cinematic combat viewport was not created.")
+		return
+	opening.call("_apply_beat_visual", "nen", Color(0.75, 0.38, 0.92))
+	await process_frame
+	if not combat_viewport.visible:
+		_fail("The 3D combat viewport did not activate for the Nen combat beat.")
+		return
 
 	# Simulate the end of the cinematic (also the destination of Skip).
 	opening.call("_finish_intro")
