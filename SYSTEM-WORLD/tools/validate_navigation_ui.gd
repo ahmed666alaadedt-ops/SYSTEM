@@ -94,6 +94,18 @@ func _run_validation() -> void:
 		return
 	camera_button.emit_signal("pressed")
 
+	var volume_slider := settings_panel.find_child("MasterVolumeSlider", true, false) as HSlider
+	var master_bus := AudioServer.get_bus_index("Master")
+	if volume_slider == null or master_bus < 0:
+		_fail("Master volume slider or Master audio bus is missing.")
+		return
+	var original_volume := AudioServer.get_bus_volume_linear(master_bus)
+	volume_slider.value = 35.0
+	if not is_equal_approx(AudioServer.get_bus_volume_linear(master_bus), 0.35):
+		_fail("Master volume slider did not update the actual audio bus.")
+		return
+	volume_slider.value = original_volume * 100.0
+
 	_press(hud, "shop")
 	var towers := main.get_node_or_null("BaghdadTowerOperationsManager")
 	if towers == null or not towers.has_method("open_tower"):
