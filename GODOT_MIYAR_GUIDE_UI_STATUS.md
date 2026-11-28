@@ -50,4 +50,4 @@
 - `SYSTEM-WORLD/tests/test_miyar_guild_leader.gd` يتحقق من spawn داخل `PublicLobby_Blockout`، والهوية، ومجموعة التفاعل، و`Area3D/CollisionShape3D`، وربط callback بفتح لوحة `MiyarGuideUI`.
 - `SYSTEM-WORLD/tests/MiyarGuildLeaderAcceptance.tscn` يشغّل الاختبار كمشهد مشروع عادي مع تحميل Autoloads.
 - `.github/workflows/system-miyar-runtime-validation.yml` يشغل الاختبار على Godot 4.3 عند تحديث فرع PR #53.
-- المحاولة الأولى: فشلت بسبب تشغيل الاختبار بـ`--script` من دون Autoloads؛ تم تعديل طريقة التشغيل، والنتيجة النهائية للمحاولة المصححة بانتظار GitHub Actions.
+- النتيجة المصححة: `PASS` على GitHub Actions run `46186038363`، job `141106030370`. تحقق السجل من spawn داخل الردهة، والهوية ومجموعة التفاعل، ووجود منطقة التصادم، وفتح لوحة الدليل عبر callback التفاعل. ظهرت رسائل تحذير mesh null عند إغلاق dummy renderer فقط بعد سطر PASS؛ لم تمنع نجاح job.
