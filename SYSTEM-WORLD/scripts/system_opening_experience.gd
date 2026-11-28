@@ -60,6 +60,9 @@ var _world_backdrop_layers: Dictionary = {}
 var _ambient_motes: Array[ColorRect] = []
 var _ambient_mote_speeds: Array[float] = []
 var _ambient_mote_phases: Array[float] = []
+var _letterbox_top: ColorRect
+var _letterbox_bottom: ColorRect
+var _cinematic_flash: ColorRect
 
 func _ready() -> void:
 	layer = 100
@@ -200,6 +203,34 @@ func _build_root() -> void:
 	_skip_button = _make_button("تخطي المقدمة",Vector2(30,26),Vector2(180,48))
 	_skip_button.pressed.connect(_finish_intro)
 
+	_cinematic_flash = ColorRect.new()
+	_cinematic_flash.name = "CinematicImpactFlash"
+	_cinematic_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cinematic_flash.color = Color.WHITE
+	_cinematic_flash.modulate.a = 0.0
+	_cinematic_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cinematic_flash.z_index = 40
+	_root.add_child(_cinematic_flash)
+
+	_letterbox_top = ColorRect.new()
+	_letterbox_top.name = "CinematicLetterboxTop"
+	_letterbox_top.color = Color(0.008,0.007,0.009,0.98)
+	_letterbox_top.anchor_right = 1.0
+	_letterbox_top.offset_bottom = 54.0
+	_letterbox_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letterbox_top.z_index = 50
+	_root.add_child(_letterbox_top)
+
+	_letterbox_bottom = ColorRect.new()
+	_letterbox_bottom.name = "CinematicLetterboxBottom"
+	_letterbox_bottom.color = Color(0.008,0.007,0.009,0.98)
+	_letterbox_bottom.anchor_top = 1.0
+	_letterbox_bottom.anchor_right = 1.0
+	_letterbox_bottom.offset_top = -54.0
+	_letterbox_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_letterbox_bottom.z_index = 50
+	_root.add_child(_letterbox_bottom)
+
 func _build_world_backdrops() -> void:
 	var size := get_viewport().get_visible_rect().size
 	var center := size * 0.5
@@ -320,6 +351,13 @@ func _start_intro() -> void:
 	if is_instance_valid(_menu):
 		_menu.hide()
 	_skip_button.show()
+	if is_instance_valid(_letterbox_top):
+		_letterbox_top.offset_bottom = 54.0
+		_letterbox_bottom.offset_top = -54.0
+		var bars_tween := create_tween()
+		bars_tween.tween_interval(0.45)
+		bars_tween.tween_property(_letterbox_top,"offset_bottom",62.0,0.35)
+		bars_tween.parallel().tween_property(_letterbox_bottom,"offset_top",-62.0,0.35)
 	_show_beat(0)
 
 func _show_beat(index: int) -> void:
@@ -335,6 +373,10 @@ func _show_beat(index: int) -> void:
 	_glow.color = beat.color * Color(0.28,0.28,0.28,0.55)
 	_backdrop.color = Color(0.018,0.015,0.022).lerp(beat.color * 0.12,0.55)
 	_apply_beat_visual(str(beat.kind),beat.color)
+	if is_instance_valid(_cinematic_flash):
+		_cinematic_flash.modulate.a = 0.16 if str(beat.kind) in ["weapons","elements","modern"] else 0.07
+		var flash_tween := create_tween()
+		flash_tween.tween_property(_cinematic_flash,"modulate:a",0.0,0.42)
 	var tw := create_tween()
 	_title.modulate.a = 0.0
 	_caption.modulate.a = 0.0
@@ -393,6 +435,10 @@ func _finish_intro() -> void:
 	_skip_button.hide()
 	_logo.hide()
 	_title.hide()
+	if is_instance_valid(_letterbox_top):
+		var release_tween := create_tween()
+		release_tween.tween_property(_letterbox_top,"offset_bottom",0.0,0.55)
+		release_tween.parallel().tween_property(_letterbox_bottom,"offset_top",0.0,0.55)
 	_caption.hide()
 	_fighters.map(func(f): f.hide())
 	_combat_lines.map(func(l): l.hide())
