@@ -2208,3 +2208,10 @@ Feature HEAD at audit update: `f2522b6a3cf603e3aa13ee1bd17ee0ee9e7fba99`.
 - Prototype-layout city coordinates are not real-world airport coordinates or verified public airport sites. OSM civil aeroway geometry remains source-driven and separate from authored gameplay terminals.
 - The airship is a fictional SYSTEM WORLD passenger service, not a real-world aviation claim.
 - Preserve the Draft PR and current branch workflow. Do not merge to main without explicit approval.
+
+
+## Air transport physical-presence fail-closed follow-up — 28 November 2026
+- [x] Ticket creation now rejects requests when the player body or origin terminal record is missing; absence is no longer treated as implicit proximity.
+- [x] Boarding now applies the same fail-closed rule and requires a live player body plus a known origin terminal before checking the 350 m boarding radius.
+- [x] Baghdad OSM runtime QA now asserts that a ticket cannot be created for a missing player body.
+- [ ] Exact-head Godot validation must pass before this change is marked tested. Server-authoritative wallet settlement, live transaction/replay/race/refund tests and physical Android visual/performance checks remain outstanding.
