@@ -63,10 +63,15 @@ func _run_validation() -> void:
 			return
 
 		var meshes := world_root.find_children("*", "MeshInstance3D", true, false)
-		if meshes.is_empty():
-			_fail("%s world has no original 3D mesh instances for cinematic coverage." % WORLD_NAMES[world_id])
+		var valid_mesh_count := 0
+		for mesh_node in meshes:
+			var mesh_instance := mesh_node as MeshInstance3D
+			if mesh_instance != null and mesh_instance.mesh != null:
+				valid_mesh_count += 1
+		if valid_mesh_count == 0:
+			_fail("%s world has no assigned 3D mesh resources for cinematic coverage." % WORLD_NAMES[world_id])
 			return
-		world_mesh_counts[WORLD_NAMES[world_id]] = meshes.size()
+		world_mesh_counts[WORLD_NAMES[world_id]] = valid_mesh_count
 
 		if world_id == 3 and bool(world_manager.call("is_combat_allowed")):
 			_fail("Greed Island cinematic preview unexpectedly enabled combat.")
