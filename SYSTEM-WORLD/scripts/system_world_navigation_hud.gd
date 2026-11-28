@@ -258,7 +258,7 @@ func _on_master_volume_changed(value: float) -> void:
 
 
 func _update_master_volume_label() -> void:
-	if _master_volume_label == null or _master_volume_slider == null:
+	if _master_bus_index < 0 or _master_volume_label == null or _master_volume_slider == null:
 		return
 	_master_volume_label.text = "مستوى الصوت: %d%%" % int(round(_master_volume_slider.value))
 
