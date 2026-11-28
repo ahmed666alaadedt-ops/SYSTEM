@@ -17,7 +17,11 @@ const INTRO_BEATS := [
 	{"title":"صراع الفولاذ","caption":"السيوف والرماح والأسلحة القتالية","kind":"weapons","color":Color(0.88,0.68,0.34)},
 	{"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","kind":"elements","color":Color(0.32,0.72,0.88)},
 	{"title":"الحرب الحديثة","caption":"أسلحة نارية ومواجهات تكتيكية","kind":"modern","color":Color(0.78,0.34,0.28)},
-	{"title":"ما وراء البوابات","caption":"أربعة عوالم… وأسرار لا تنتهي","kind":"worlds","color":Color(0.82,0.68,0.4)}
+	{"title":"ما وراء البوابات","caption":"أربعة عوالم… وأسرار لا تنتهي","kind":"worlds","color":Color(0.82,0.68,0.4)},
+	{"title":"العالم الحديث","caption":"مدينة معاصرة… حيث تبدأ الحكاية","kind":"world_modern","color":Color(0.78,0.48,0.24)},
+	{"title":"العالم التاريخي","caption":"حضارات عريقة وأسرار مطمورة","kind":"world_historical","color":Color(0.82,0.67,0.38)},
+	{"title":"العالم الخيالي","caption":"سحر وعناصر ووحوش من الأساطير","kind":"world_fantasy","color":Color(0.35,0.7,0.43)},
+	{"title":"جزيرة الطمع","caption":"جزيرة غامضة تختبر شجاعة الصياد","kind":"world_greed","color":Color(0.68,0.42,0.78)}
 ]
 
 var _root: Control
@@ -70,6 +74,14 @@ func _process(delta: float) -> void:
 		var trail := _combat_lines[i]
 		if is_instance_valid(trail):
 			trail.rotation = sin(_elapsed * 0.8 + i) * 0.14
+	if is_instance_valid(_monster_visual):
+		_monster_visual.scale = Vector2.ONE * (1.18 + sin(_elapsed * 1.7) * 0.035)
+		_monster_visual.rotation = sin(_elapsed * 0.65) * 0.045
+	if is_instance_valid(_weapon_visual):
+		_weapon_visual.modulate.a = 0.68 + absf(sin(_elapsed * 4.0)) * 0.32
+	if is_instance_valid(_element_visual):
+		_element_visual.rotation += delta * 0.42
+		_element_visual.scale = Vector2.ONE * (1.0 + sin(_elapsed * 2.2) * 0.07)
 
 func _build_root() -> void:
 	_root = Control.new()
@@ -251,10 +263,10 @@ func _show_beat(index: int) -> void:
 
 func _apply_beat_visual(kind: String, accent: Color) -> void:
 	for i in _fighters.size():
-		_fighters[i].visible = kind != "worlds"
+		_fighters[i].visible = not kind.begins_with("world")
 	for i in _combat_lines.size():
 		_combat_lines[i].default_color = accent.lightened(0.12)
-		_combat_lines[i].visible = kind != "worlds"
+		_combat_lines[i].visible = not kind.begins_with("world")
 	if is_instance_valid(_monster_visual):
 		_monster_visual.visible = kind == "elements" or kind == "modern"
 		_monster_visual.color = Color(0.035,0.025,0.035,0.94) if kind == "modern" else Color(0.12,0.045,0.16,0.94)
@@ -272,7 +284,7 @@ func _apply_beat_visual(kind: String, accent: Color) -> void:
 		_caption.text += "  ✧"
 	elif kind == "modern":
 		_caption.text += "  ▰"
-	else:
+	elif kind == "worlds":
 		_caption.text = "الحديث • التاريخي • الخيالي • جزيرة الطمع"
 
 func _show_logo() -> void:
