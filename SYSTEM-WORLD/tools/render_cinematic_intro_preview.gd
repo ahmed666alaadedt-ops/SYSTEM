@@ -4,14 +4,14 @@ const FPS := 24
 const WORLD_MANAGER_SCRIPT = preload("res://scripts/world_manager.gd")
 const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 const TOTAL_SEGMENTS := [
-	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"babylonian","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"modern_combat","world":2,"title":"الحرب الحديثة","caption":"معدات معاصرة ومواجهات تكتيكية","outfit":"modern","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"elements","world":0,"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","outfit":"mythic","fight":true,"seconds":2.5,"camera":Vector3(0.0, 3.2, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"world_modern","world":2,"title":"العالم الحديث","caption":"مدن معاصرة وشوارع نابضة وحياة لا تتوقف","outfit":"modern","fight":false,"seconds":4.0,"camera":Vector3(0.0, 34.0, 48.0),"target":Vector3(0.0, 9.0, -45.0)},
-	{"id":"world_historical","world":1,"title":"العالم التاريخي","caption":"بابل والحضارات القديمة ومعالمها العظيمة","outfit":"babylonian","fight":false,"seconds":4.0,"camera":Vector3(0.0, 40.0, 70.0),"target":Vector3(0.0, 8.0, 0.0)},
-	{"id":"world_fantasy","world":0,"title":"العالم الخيالي","caption":"جبال وقلاع وغابات وبلورات سحرية","outfit":"mythic","fight":false,"seconds":4.0,"camera":Vector3(0.0, 42.0, 72.0),"target":Vector3(0.0, 8.0, 0.0)},
-	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":4.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
+	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"babylonian","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"modern_combat","world":2,"title":"الحرب الحديثة","caption":"معدات معاصرة ومواجهات تكتيكية","outfit":"modern","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"elements","world":0,"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","outfit":"mythic","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.2, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"world_modern","world":2,"title":"العالم الحديث","caption":"مدن معاصرة وشوارع نابضة وحياة لا تتوقف","outfit":"modern","fight":false,"seconds":3.0,"camera":Vector3(0.0, 34.0, 48.0),"target":Vector3(0.0, 9.0, -45.0)},
+	{"id":"world_historical","world":1,"title":"العالم التاريخي","caption":"بابل والحضارات القديمة ومعالمها العظيمة","outfit":"babylonian","fight":false,"seconds":3.0,"camera":Vector3(0.0, 40.0, 70.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_fantasy","world":0,"title":"العالم الخيالي","caption":"جبال وقلاع وغابات وبلورات سحرية","outfit":"mythic","fight":false,"seconds":3.0,"camera":Vector3(0.0, 42.0, 72.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":3.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
 ]
 
 var _stage_root: Node3D
@@ -31,7 +31,7 @@ func _initialize() -> void:
 	call_deferred("_render")
 
 func _render() -> void:
-	print("SYSTEM INTRO RENDER: boot")
+	print("SYSTEM INTRO RENDER: boot — 26 second live-world preview")
 	root.size = Vector2i(1280, 720)
 	Engine.max_fps = FPS
 	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
