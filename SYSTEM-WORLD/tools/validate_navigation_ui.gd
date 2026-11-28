@@ -20,12 +20,12 @@ func _run_validation() -> void:
 	if hud == null:
 		_fail("The navigation HUD is not attached to the live main scene.")
 		return
-	var navigation_root := hud.get_node_or_null("WorldNavigationRoot/WorldNavigationBar")
+	var navigation_root := hud.get_node_or_null("WorldNavigationRoot/WorldNavigationScroll/WorldNavigationBar")
 	if navigation_root == null:
 		_fail("The navigation bar was not built.")
 		return
 
-	for key in ["map", "inventory", "missions", "shop", "profile", "worlds", "settings", "close"]:
+	for key in ["map", "inventory", "missions", "shop", "profile", "worlds", "settings", "global_chat", "clan_chat", "clans", "friends", "character", "close"]:
 		if navigation_root.get_node_or_null("Navigation_" + key) == null:
 			_fail("Missing navigation button: " + key)
 			return
@@ -116,11 +116,41 @@ func _run_validation() -> void:
 		_fail("Shop button did not open the Shopping Tower operations panel.")
 		return
 
+
+	_press(hud, "global_chat")
+	var social := main.get_node_or_null("SocialChat")
+	if social == null or social.get("social_panel") == null or not bool(social.get("social_panel").visible):
+		_fail("Global chat button did not open the social chat panel.")
+		return
+	if str(social.get("current_channel")) != "global":
+		_fail("Global chat button did not select the global channel.")
+		return
+
+	_press(hud, "friends")
+	if str(social.get("current_channel")) != "friends":
+		_fail("Friends button did not select the friends view.")
+		return
+
+	_press(hud, "clan_chat")
+	var clan := main.get_node_or_null("ClanManager")
+	if clan == null or clan.get("clan_chat_panel") == null or not bool(clan.get("clan_chat_panel").visible):
+		_fail("Clan chat button did not open the dedicated clan chat panel.")
+		return
+	_press(hud, "clans")
+	if clan.get("clan_panel") == null or not bool(clan.get("clan_panel").visible):
+		_fail("Clans button did not open clan management.")
+		return
+	_press(hud, "character")
+	var character_creator := main.get_node_or_null("SYSTEMPlayerCharacterCreator")
+	if character_creator == null:
+		_fail("Character editor manager was not created by the main scene.")
+		return
+	
 	_press(hud, "close")
 	if bool(hud.get("_map_panel").visible) or bool(hud.get("_settings_panel").visible):
 		_fail("Close button did not close HUD-owned panels.")
 		return
-	for node_name in ["SYSTEMInventoryPanel", "HunterGuildMenu", "AccountMenu", "WorldPortalMenu", "BaghdadTowerOperationsManager"]:
+	for node_name in ["SYSTEMInventoryPanel", "HunterGuildMenu", "AccountMenu", "WorldPortalMenu", "BaghdadTowerOperationsManager", "ClanManager", "SocialChat"]:
 		var node := main.get_node_or_null(node_name)
 		if node == null:
 			continue
@@ -143,7 +173,7 @@ func _run_validation() -> void:
 		_fail("Android back/ui_cancel did not dismiss the open map panel.")
 		return
 
-	print("SYSTEM NAVIGATION QA PASS: all eight navigation buttons are present; map, inventory, missions, shop, profile, worlds and settings open their intended interfaces; camera setting changes mode; close and Android back dismiss open panels.")
+	print("SYSTEM NAVIGATION QA PASS: all thirteen navigation buttons are present; map, inventory, missions, shop, profile, worlds and settings open their intended interfaces; camera setting changes mode; close and Android back dismiss open panels.")
 	quit(0)
 
 func _press(hud: Node, key: String) -> void:
