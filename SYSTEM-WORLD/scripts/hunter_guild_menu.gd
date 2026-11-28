@@ -56,6 +56,7 @@ func _build_interface() -> void:
 	open_button.add_theme_font_size_override("font_size", 19)
 	root_ui.add_child(open_button)
 	open_button.pressed.connect(_toggle_panel)
+	open_button.hide()
 
 	guild_panel = PanelContainer.new()
 	guild_panel.position = Vector2(20, 165)
