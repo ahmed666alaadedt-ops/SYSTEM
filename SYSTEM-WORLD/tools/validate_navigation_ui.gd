@@ -16,6 +16,43 @@ func _run_validation() -> void:
 	for frame_index in range(18):
 		await process_frame
 
+	var opening := main.get_node_or_null("SYSTEMOpeningExperience")
+	if opening == null or not bool(opening.get("_intro_running")):
+		_fail("The opening cinematic did not start.")
+		return
+	var intro_beats: Array = opening.get("INTRO_BEATS")
+	if intro_beats.is_empty() or str(intro_beats[0].get("kind")) != "opening_logo":
+		_fail("The opening cinematic must begin with the XSX logo.")
+		return
+	if int(opening.get("_beat_index")) != 0:
+		_fail("The opening did not remain on its opening-logo beat at startup.")
+		return
+	if opening.get("_miyar_viewport") != null or opening.get("_miyar_model") != null or opening.get("_menu") != null:
+		_fail("Miyar or the main menu was instantiated during the intro video.")
+		return
+	if opening.find_child("MiyarGuideCharacter", true, false) != null or opening.find_child("Miyar3DViewport", true, false) != null:
+		_fail("Miyar assets are present inside the intro scene.")
+		return
+
+	# Simulate the end of the cinematic (also the destination of Skip).
+	opening.call("_finish_intro")
+	await process_frame
+	await process_frame
+	if not bool(opening.get("_menu_visible")):
+		_fail("The main menu did not appear after the intro finished.")
+		return
+	if opening.get("_miyar_model") == null or not is_instance_valid(opening.get("_miyar_model")):
+		_fail("Miyar was not created after the intro ended.")
+		return
+	var world_menu := opening.get("_menu") as Control
+	if world_menu == null or not world_menu.visible:
+		_fail("The four-world menu is not visible after the intro.")
+		return
+	for world_id in ["modern", "historical", "fantasy", "greed_island"]:
+		if world_menu.find_child("World_" + world_id, true, false) == null:
+			_fail("Missing post-intro world button: " + world_id)
+			return
+
 	var hud := main.get_node_or_null("SYSTEMWorldNavigationHUD")
 	if hud == null:
 		_fail("The navigation HUD is not attached to the live main scene.")
