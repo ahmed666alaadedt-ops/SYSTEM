@@ -228,6 +228,7 @@ func _prepare_segment(segment: Dictionary) -> void:
 			_player_model.call("set_activity", "walk")
 	_camera.global_position = camera_position
 	_camera.look_at(target, Vector3.UP)
+	_camera.current = true
 	_background.modulate.a = 0.0
 	_logo.hide()
 	_title.text = str(segment.title)
