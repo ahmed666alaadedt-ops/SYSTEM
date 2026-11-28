@@ -116,6 +116,9 @@ func _process(delta: float) -> void:
 		var backdrop_layer: Node2D = _world_backdrop_layers[world_key]
 		if is_instance_valid(backdrop_layer) and backdrop_layer.visible:
 			backdrop_layer.position.x = sin(_elapsed * 0.16) * 7.0
+			backdrop_layer.position.y = cos(_elapsed * 0.13) * 3.5
+			var atmosphere_breath := 1.0 + sin(_elapsed * 0.24) * 0.008
+			backdrop_layer.scale = Vector2(atmosphere_breath,atmosphere_breath)
 	if _menu_visible and _world_buttons.size() == WORLD_DATA.size():
 		for i in _world_buttons.size():
 			var pulse := 1.0 + sin(_elapsed * 1.8 + float(i) * 0.7) * 0.012
@@ -648,6 +651,14 @@ func _on_world_selected(index: int) -> void:
 	_selected_world = clampi(index,0,WORLD_DATA.size()-1)
 	_update_world_theme(_selected_world)
 	_apply_guide_world_outfit()
+	var selected_data: Dictionary = WORLD_DATA[_selected_world]
+	if is_instance_valid(_miyar_key_light):
+		_miyar_key_light.light_color = selected_data.accent.lightened(0.16)
+		var light_tween := create_tween()
+		light_tween.tween_property(_miyar_key_light,"light_energy",1.65,0.42)
+	if is_instance_valid(_miyar_camera):
+		var camera_tween := create_tween()
+		camera_tween.tween_property(_miyar_camera,"position",Vector3(0.0,1.45,2.98),0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	for i in _world_buttons.size():
 		_world_buttons[i].scale = Vector2.ONE * (1.04 if i == _selected_world else 1.0)
 	var data: Dictionary = WORLD_DATA[_selected_world]
