@@ -102,6 +102,39 @@ func _run_miyar_acceptance() -> void:
 		_fail("Mayar happy facial expression did not drive the mouth blend shape.")
 		return
 
+	var adam_ui := main_scene.get_node_or_null("AdamPowerTowerUI")
+	if adam_ui == null or not adam_ui.has_method("close_guide"):
+		_fail("Adam's independent guide UI is missing.")
+		return
+	adam_ui.call("open_guide", "welcome")
+	if not bool(adam_ui.get("guide_panel").visible):
+		_fail("Adam's guide did not open before testing exclusive panel switching.")
+		return
+	guide_ui.call("open_guide", "exam")
+	if not (guide_panel as Control).visible or bool(adam_ui.get("guide_panel").visible):
+		_fail("Opening Mayar's guide did not close Adam's panel exclusively.")
+		return
+	if str(guide_ui.get("section_title").text) != "اختبار الصيادين" or not str(guide_ui.get("body_text").text).contains("رقم متسابق ثابت"):
+		_fail("Mayar's Hunter Exam section omitted the stable competitor serial guidance.")
+		return
+	guide_ui.call("open_guide", "rewards")
+	if not bool(guide_ui.get("rewards_list").visible) or bool(guide_ui.get("body_text").visible):
+		_fail("Mayar's rewards section did not switch to the existing guild mission list.")
+		return
+	var guild_button := guide_ui.find_child("*", true, false)
+	var guild_menu := main_scene.get_node_or_null("HunterGuildMenu")
+	if guild_menu == null or not guild_menu.has_method("get"):
+		_fail("Existing Hunter Guild menu is unavailable to Mayar's guide.")
+		return
+	var guild_panel: Variant = guild_menu.get("guild_panel")
+	if not guild_panel is Control:
+		_fail("Existing Hunter Guild panel is missing.")
+		return
+	guide_ui.call("_open_existing_guild_menu")
+	if bool((guide_panel as Control).visible) or not (guild_panel as Control).visible:
+		_fail("Mayar's guild button did not open the existing Hunter Guild panel.")
+		return
+
 	if miyar.get_parent() == main_scene.get("player"):
 		_fail("Mayar was incorrectly parented to the player.")
 		return
