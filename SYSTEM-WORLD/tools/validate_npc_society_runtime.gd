@@ -149,6 +149,17 @@ func _run_validation() -> void:
 	if not is_instance_valid(moving_actor):
 		_fail("Working-age civilian NPC route has no visible actor")
 		return
+	# Clear nearby actors only inside this isolated acceptance scene so the
+	# movement assertion measures the route follower rather than crowd blocking.
+	var crowd_index := 0
+	for other_id in population.get("pedestrians").keys():
+		if str(other_id) == moving_adult_id:
+			continue
+		var other_record: Dictionary = population.get("pedestrians").get(other_id, {})
+		var other_actor := other_record.get("actor") as Node3D
+		if is_instance_valid(other_actor):
+			other_actor.position = moving_actor.position + Vector3(500.0 + float(crowd_index) * 5.0, 0.0, 500.0)
+			crowd_index += 1
 	var start_position := moving_actor.position
 	population.call("_update_pedestrians", 0.25)
 	if moving_actor.position.distance_to(start_position) <= 0.001:
