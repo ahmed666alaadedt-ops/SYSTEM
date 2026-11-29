@@ -565,6 +565,10 @@ func set_facial_expression(expression: String) -> void:
 	var normalized := expression.to_lower()
 	if normalized not in ["blink", "رمش"]:
 		_current_expression = normalized
+	if is_instance_valid(fallback_model):
+		if fallback_model.has_method("set_facial_expression"):
+			fallback_model.call("set_facial_expression", normalized)
+		return
 	_apply_facial_pose(normalized)
 
 
@@ -663,6 +667,10 @@ func set_viseme(viseme_id: String, weight: float = 1.0) -> void:
 
 ## Apply several visemes at once for smooth audio-driven lip-sync blending.
 func set_viseme_weights(weights: Dictionary) -> void:
+	if is_instance_valid(fallback_model):
+		if fallback_model.has_method("set_viseme_weights"):
+			fallback_model.call("set_viseme_weights", weights)
+		return
 	var normalized_weights: Dictionary = {}
 	for shape_name in SPEECH_BLEND_SHAPES:
 		normalized_weights[shape_name] = 0.0
@@ -676,6 +684,10 @@ func set_viseme_weights(weights: Dictionary) -> void:
 
 
 func clear_visemes() -> void:
+	if is_instance_valid(fallback_model):
+		if fallback_model.has_method("clear_visemes"):
+			fallback_model.call("clear_visemes")
+		return
 	var weights: Dictionary = {}
 	for shape_name in SPEECH_BLEND_SHAPES:
 		weights[shape_name] = 0.0
@@ -723,6 +735,10 @@ func _apply_facial_pose(expression: String) -> void:
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
 func set_eye_direction(direction: Vector2) -> void:
+	if is_instance_valid(fallback_model):
+		if fallback_model.has_method("set_eye_direction"):
+			fallback_model.call("set_eye_direction", direction)
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
