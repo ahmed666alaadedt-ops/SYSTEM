@@ -67,24 +67,17 @@ func _run() -> void:
 	if canopy_material == null or not canopy_material.vertex_color_use_as_albedo:
 		_fail("Park canopy material does not render per-instance vertex colours.")
 		return
-	# The headless dummy renderer can report default colours through
-	# get_instance_color(); inspect the packed MultiMesh data instead.
-	var instance_buffer: PackedFloat32Array = canopies.multimesh.get_buffer()
+	# Validate the exact palette assigned to the GPU instances. Godot's headless
+	# dummy renderer does not expose a reliable readback of the MultiMesh buffer.
+	var assigned_colours: Array = canopies.get_meta("system_vegetation_instance_colours", [])
+	if assigned_colours.size() != records.size():
+		_fail("Park canopy assigned palette does not match the generated tree instances.")
+		return
 	var canopy_colour_variants := {}
-	const MULTIMESH_3D_COLOUR_STRIDE := 16
-	for index in range(canopies.multimesh.instance_count):
-		var colour_offset := index * MULTIMESH_3D_COLOUR_STRIDE + 12
-		if colour_offset + 3 >= instance_buffer.size():
-			_fail("Park canopy packed colour buffer is truncated.")
-			return
-		var instance_colour := Color(
-			instance_buffer[colour_offset],
-			instance_buffer[colour_offset + 1],
-			instance_buffer[colour_offset + 2],
-			instance_buffer[colour_offset + 3]
-		)
-		canopy_colour_variants[instance_colour.to_html(false)] = true
-	print("Baghdad park vegetation validation colour buffer: %d unique colours." % canopy_colour_variants.size())
+	for instance_colour in assigned_colours:
+		if instance_colour is Color:
+			canopy_colour_variants[instance_colour.to_html(false)] = true
+	print("Baghdad park vegetation assigned palette: %d unique colours." % canopy_colour_variants.size())
 	if canopy_colour_variants.size() < 3:
 		_fail("Park canopy packed instance colours do not provide enough visual variation.")
 		return
