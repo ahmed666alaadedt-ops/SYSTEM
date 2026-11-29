@@ -22,6 +22,7 @@ var hair_attachment: BoneAttachment3D
 var hair_nodes: Array[MeshInstance3D] = []
 var hair_material: StandardMaterial3D
 var hair_style := "short"
+var age_detail_mesh_count := 0
 var idle_blink_enabled := true
 var blink_timer := 3.8
 var blink_remaining := 0.0
@@ -95,6 +96,19 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	if is_instance_valid(mouth_mesh):
 		mouth_base_scale = mouth_mesh.scale
 	set_facial_expression("neutral")
+	if age_group in ["elder", "elderly", "senior", "مسن", "مسنة"]:
+		_apply_age_details()
+
+
+func _apply_age_details() -> void:
+	age_detail_mesh_count = 0
+	var wrinkle_material := _material(Color8(118, 88, 72))
+	for side in [-1.0, 1.0]:
+		_add_box("head", "ElderUnderEyeWrinkle", Vector3(side * 0.075, 0.035, -0.176), Vector3(0.045, 0.004, 0.006), wrinkle_material)
+		_add_box("head", "ElderSmileLine", Vector3(side * 0.105, -0.015, -0.16), Vector3(0.025, 0.004, 0.006), wrinkle_material)
+	_add_box("head", "ElderForeheadWrinkle", Vector3(0.0, 0.175, -0.15), Vector3(0.13, 0.004, 0.006), wrinkle_material)
+	age_detail_mesh_count = 5
+
 
 func set_hair_color(color_id: String) -> void:
 	_ensure_rig_initialized()
@@ -603,6 +617,7 @@ func get_skeleton_status() -> Dictionary:
 		"hair_style": hair_style,
 		"hair_mesh_count": hair_nodes.size(),
 		"outfit_mesh_count": outfit_meshes.size(),
+		"age_detail_mesh_count": age_detail_mesh_count,
 		"current_expression": current_expression,
 		"face_shape_scale": _find_mesh_by_name(self, "Face").scale if _find_mesh_by_name(self, "Face") != null else Vector3.ONE
 	}
