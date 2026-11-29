@@ -226,7 +226,8 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
         "face_shape": "soft",
         "job": "hunter_guild_leader",
         "world_id": "modern",
-        "is_player_character": false
+        "is_player_character": false,
+        "enable_idle_blink": true
     }, 4)
     miyar_preview_model.rotation.y = PI
     miyar_preview_model.scale = Vector3.ONE * 0.88
