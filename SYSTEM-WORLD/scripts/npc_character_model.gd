@@ -36,6 +36,8 @@ var _blink_remaining := 0.0
 var _current_expression := "neutral"
 var _speech_jaw_open := 0.0
 var _eye_direction := Vector2.ZERO
+var _eye_direction_target := Vector2.ZERO
+const EYE_GAZE_SMOOTHING := 11.0
 var _uses_jaw_speech_fallback := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
@@ -590,6 +592,12 @@ func set_facial_expression(expression: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(imported_model):
+		var gaze_weight := 1.0 - exp(-EYE_GAZE_SMOOTHING * maxf(delta, 0.0))
+		var next_gaze := _eye_direction.lerp(_eye_direction_target, gaze_weight)
+		if not next_gaze.is_equal_approx(_eye_direction):
+			_eye_direction = next_gaze
+			_apply_eye_direction_to_skeleton()
 	if not idle_blink_enabled or not is_visible_in_tree() or not is_instance_valid(imported_model):
 		return
 	if _blink_remaining > 0.0:
@@ -810,8 +818,7 @@ func set_eye_direction(direction: Vector2) -> void:
 		if fallback_model.has_method("set_eye_direction"):
 			fallback_model.call("set_eye_direction", direction)
 		return
-	_eye_direction = Vector2(clampf(direction.x, -1.0, 1.0), clampf(direction.y, -1.0, 1.0))
-	_apply_eye_direction_to_skeleton()
+	_eye_direction_target = Vector2(clampf(direction.x, -1.0, 1.0), clampf(direction.y, -1.0, 1.0))
 
 
 func _apply_eye_direction_to_skeleton() -> void:
