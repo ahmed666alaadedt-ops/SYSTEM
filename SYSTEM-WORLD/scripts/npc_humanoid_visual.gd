@@ -39,6 +39,8 @@ var speech_mouth_open := 0.0
 var eye_direction := Vector2.ZERO
 var eye_direction_target := Vector2.ZERO
 const EYE_GAZE_SMOOTHING := 11.0
+const HEAD_GAZE_FOLLOW := 0.045
+var head_look_rotation := Quaternion.IDENTITY
 
 func _ready() -> void:
 	_ensure_rig_initialized()
@@ -347,7 +349,7 @@ func _process(delta: float) -> void:
 	_set_bone_rotation("left_forearm", -0.08 if walking else 0.0)
 	_set_bone_rotation("right_forearm", -0.08 if walking else 0.0)
 	_set_bone_rotation("spine", sin(walk_time * 0.5) * 0.018)
-	_set_bone_rotation("head", sin(walk_time * 0.7) * 0.012)
+	_apply_head_gaze_pose(delta)
 	if defending:
 		_set_bone_rotation("left_upper_arm", -0.48)
 		_set_bone_rotation("right_upper_arm", -0.48)
@@ -446,6 +448,16 @@ func _apply_mouth_pose() -> void:
 
 func set_eye_direction(direction: Vector2) -> void:
 	eye_direction_target = Vector2(clampf(direction.x, -1.0, 1.0), clampf(direction.y, -1.0, 1.0))
+
+
+func _apply_head_gaze_pose(delta: float) -> void:
+	if not bone_ids.has("head"):
+		return
+	var idle_pitch := sin(walk_time * 0.7) * 0.012
+	var target_rotation := Quaternion(Vector3.UP, eye_direction.x * HEAD_GAZE_FOLLOW) * Quaternion(Vector3.RIGHT, idle_pitch - eye_direction.y * HEAD_GAZE_FOLLOW)
+	var blend := 1.0 - exp(-8.0 * maxf(delta, 0.0))
+	head_look_rotation = head_look_rotation.slerp(target_rotation, blend).normalized()
+	skeleton.set_bone_pose_rotation(int(bone_ids["head"]), head_look_rotation)
 
 
 func _apply_eye_direction_pose() -> void:
