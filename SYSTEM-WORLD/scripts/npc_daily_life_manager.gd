@@ -119,7 +119,7 @@ func _seed_baghdad_residents_if_needed() -> void:
 
 	# Reuse real married adult pairs as parents for the seeded children so
 	# the visible family routines and family-tree records are connected.
-	var family_parent_pairs: Array[Array] = []
+	var family_parent_pairs: Array = []
 	var current_adults: Array = society_manager.call("get_living_npcs", MODERN_WORLD_ID)
 	for adult in current_adults:
 		var adult_age := float(adult.get("age_years", 0.0))
