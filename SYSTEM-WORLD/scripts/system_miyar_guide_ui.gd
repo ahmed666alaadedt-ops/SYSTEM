@@ -188,10 +188,20 @@ func _apply_responsive_panel_layout(viewport_width: float = -1.0, viewport_heigh
         guide_panel.anchor_right = 0.98
         guide_panel.anchor_top = 0.04 if compact_height else 0.12
         guide_panel.anchor_bottom = 0.96 if compact_height else 0.90
-    body_text.custom_minimum_size.y = 72.0 if compact_height else 180.0
+    body_text.custom_minimum_size.y = 48.0 if compact_height else 180.0
+    var layout := guide_panel.get_child(0) as VBoxContainer
+    if layout != null:
+        layout.add_theme_constant_override("separation", 4 if compact_height else 10)
+    for tab_value in _section_buttons.values():
+        var tab := tab_value as Button
+        if is_instance_valid(tab):
+            tab.custom_minimum_size.y = 32.0 if compact_height else 42.0
+    var close_button := find_child("MiyarHeaderCloseButton", true, false) as Button
+    if close_button != null:
+        close_button.custom_minimum_size = Vector2(34.0, 34.0) if compact_height else Vector2(42.0, 42.0)
     var preview := find_child("Miyar3DPreview", true, false) as Control
     if preview != null:
-        preview.custom_minimum_size = Vector2(76.0, 82.0) if compact_height else Vector2(112.0, 138.0)
+        preview.custom_minimum_size = Vector2(72.0, 54.0) if compact_height else Vector2(112.0, 138.0)
     var panel_style := guide_panel.get_theme_stylebox("panel") as StyleBoxFlat
     if panel_style != null:
         var margin := 8.0 if compact_height else 18.0
