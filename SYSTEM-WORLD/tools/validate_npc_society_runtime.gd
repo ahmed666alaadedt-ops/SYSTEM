@@ -54,6 +54,10 @@ func _run_validation() -> void:
 	if pedestrians.size() < mini(18, residents.size()):
 		_fail("Visible civilian actors were not created; found " + str(pedestrians.size()))
 		return
+	var population_status: Dictionary = population.call("get_visible_population_status")
+	if int(population_status.get("visible_children", 0)) < 2 or int(population_status.get("visible_elders", 0)) < 2:
+		_fail("Visible NPC population is missing child or elderly demographic coverage")
+		return
 
 	var loaded_models := 0
 	var child_models := 0
@@ -165,6 +169,9 @@ func _run_validation() -> void:
 	if moving_actor.position.distance_to(start_position) <= 0.001:
 		_fail("Visible civilian NPC did not advance along its pedestrian route")
 		return
+	var updated_population_status: Dictionary = population.call("get_visible_population_status")
+	if int(updated_population_status.get("walking_civilians", 0)) < 1:
+		_fail("Visible NPC status did not report an active walking civilian")
 
 	var child_id := ""
 	for npc in residents:
