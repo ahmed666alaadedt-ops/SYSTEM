@@ -1,0 +1,100 @@
+extends Node
+
+const MAIN_SCENE := preload("res://MainScene.tscn")
+
+
+func _ready() -> void:
+	call_deferred("_run_adam_acceptance")
+
+
+func _run_adam_acceptance() -> void:
+	var main_scene := MAIN_SCENE.instantiate()
+	get_tree().root.add_child(main_scene)
+	for _frame in range(24):
+		await get_tree().process_frame
+
+	var adam_ui := main_scene.get_node_or_null("AdamPowerTowerUI")
+	if adam_ui == null:
+		_fail("Adam Power Tower guide UI is missing from MainScene.")
+		return
+	if not adam_ui.has_method("open_guide") or not adam_ui.has_method("close_guide"):
+		_fail("Adam guide open/close API is incomplete.")
+		return
+
+	var adam_button := adam_ui.find_child("AdamOpenButton", true, false) as Button
+	var adam_panel := adam_ui.get("guide_panel") as Control
+	if adam_button == null or adam_panel == null:
+		_fail("Adam open button or guide panel is missing.")
+		return
+
+	var preview := adam_ui.get("preview_model") as Node3D
+	if preview == null or not preview.has_method("get_character_status"):
+		_fail("Adam's live 3D character preview was not created.")
+		return
+	var character_status: Dictionary = preview.call("get_character_status")
+	if str(character_status.get("model_source", "")) != "glb":
+		_fail("Adam preview did not load the rigged male GLB model.")
+		return
+	if not str(character_status.get("model_path", "")).ends_with("SYSTEM_Humanoid_Male.glb"):
+		_fail("Adam preview did not use the male character asset.")
+		return
+	if int(character_status.get("skeleton_count", 0)) < 1:
+		_fail("Adam's GLB character has no skeleton.")
+		return
+	if not bool(character_status.get("facial_controls_complete", false)):
+		_fail("Adam's character is missing facial control bones.")
+		return
+
+	var tower_manager := main_scene.get_node_or_null("PowerTowerManager")
+	if tower_manager == null or not tower_manager.has_method("get_tower_status"):
+		_fail("Adam guide is not connected to the existing Power Tower manager.")
+		return
+
+	adam_ui.call("open_guide", "welcome")
+	await get_tree().process_frame
+	if not adam_panel.visible:
+		_fail("Adam welcome guide did not open.")
+		return
+	adam_ui.call("open_guide", "floors")
+	if str(adam_ui.get("section_title").text) != "رحلة البرج — 200 طابق":
+		_fail("Adam floor information section did not load.")
+		return
+	if not str(adam_ui.get("body_text").text).contains("1 ضد 1"):
+		_fail("Adam floor information omitted the official one-versus-one rule.")
+		return
+	adam_ui.call("open_guide", "ranks")
+	if not str(adam_ui.get("body_text").text).contains("الانتصارات"):
+		_fail("Adam rank and duel record section did not load.")
+		return
+
+	var before_status: Dictionary = tower_manager.call("get_tower_status")
+	adam_ui.call("open_guide", "rewards")
+	if not str(adam_ui.get("body_text").text).contains("معاينة للمكافآت"):
+		_fail("Adam rewards panel does not clearly identify rewards as informational preview.")
+		return
+	var after_status: Dictionary = tower_manager.call("get_tower_status")
+	if int(before_status.get("total_credits_earned", 0)) != int(after_status.get("total_credits_earned", 0)):
+		_fail("Opening Adam's guide changed the player's tower credits.")
+		return
+
+	var miyar_ui := main_scene.get_node_or_null("MiyarGuideUI")
+	if miyar_ui == null or not miyar_ui.has_method("open_guide"):
+		_fail("Existing Miyar guide UI is missing.")
+		return
+	miyar_ui.call("open_guide", "welcome")
+	adam_ui.call("open_guide", "welcome")
+	var miyar_panel := miyar_ui.get("guide_panel") as Control
+	if miyar_panel != null and miyar_panel.visible:
+		_fail("Opening Adam did not close Miyar's panel.")
+		return
+	if not adam_panel.visible:
+		_fail("Adam's panel closed while switching from Miyar.")
+		return
+
+	print("SYSTEM ADAM ACCEPTANCE: PASS — male GLB preview, facial rig, tower status, floors, ranks, reward preview and exclusive guide panels.")
+	get_tree().quit(0)
+
+
+func _fail(reason: String) -> void:
+	push_error("SYSTEM ADAM ACCEPTANCE: FAIL — " + reason)
+	get_tree().quit(1)
