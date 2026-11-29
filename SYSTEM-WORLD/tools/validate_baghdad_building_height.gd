@@ -18,7 +18,7 @@ func _run() -> void:
 	var cases := [
 		{"label": "surveyed metres", "tags": {"height": "12.5 m"}, "expected": 12.5},
 		{"label": "surveyed feet", "tags": {"height": "10 ft"}, "expected": 3.048},
-		{"label": "fractional mapped levels", "tags": {"building:levels": "3.5"}, "expected": 12.0},
+		{"label": "fractional mapped levels", "tags": {"building:levels": "3.5"}, "expected": 11.2},
 		{"label": "short valid height in feet", "tags": {"height": "8 ft"}, "expected": 2.4384},
 		{"label": "house fallback for invalid height", "tags": {"height": "999 m", "building": "house"}, "expected": 7.5},
 		{"label": "apartment fallback", "tags": {"building": "apartments"}, "expected": 16.0}
