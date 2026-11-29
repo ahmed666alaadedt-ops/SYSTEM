@@ -21,6 +21,11 @@ var hair_attachment: BoneAttachment3D
 var hair_nodes: Array[MeshInstance3D] = []
 var hair_material: StandardMaterial3D
 var hair_style := "short"
+var idle_blink_enabled := true
+var blink_timer := 3.8
+var blink_remaining := 0.0
+var eye_meshes: Dictionary = {}
+var eye_mesh_original_scales: Dictionary = {}
 
 func _ready() -> void:
 	_ensure_rig_initialized()
@@ -34,6 +39,9 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	_ensure_rig_initialized()
 	name = "NPCVisual_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	activity = str(profile.get("state", "rest"))
+	idle_blink_enabled = bool(profile.get("enable_idle_blink", true))
+	blink_timer = randf_range(3.2, 5.4)
+	blink_remaining = 0.0
 	set_activity(activity)
 
 	var age := float(profile.get("age", profile.get("age_years", 30.0)))
@@ -71,6 +79,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	set_face_shape(str(profile.get("face_shape", "balanced")))
 	set_hair_color(str(profile.get("hair_color", "black")))
 	set_hair_style(str(profile.get("hair_style", "short")))
+	_cache_eye_meshes()
 
 func set_hair_color(color_id: String) -> void:
 	_ensure_rig_initialized()
@@ -271,6 +280,17 @@ func set_activity(value: String) -> void:
 
 func _process(delta: float) -> void:
 	walk_time += delta * (WALK_FREQUENCY if walking else 1.7)
+	if idle_blink_enabled and is_visible_in_tree() and not eye_meshes.is_empty():
+		if blink_remaining > 0.0:
+			blink_remaining = maxf(0.0, blink_remaining - delta)
+			if blink_remaining == 0.0:
+				_set_eyes_closed(false)
+		else:
+			blink_timer -= delta
+			if blink_timer <= 0.0:
+				_set_eyes_closed(true)
+				blink_remaining = 0.12
+				blink_timer = randf_range(3.2, 5.4)
 	if not is_instance_valid(skeleton):
 		return
 	var swing := sin(walk_time) * (WALK_SWING if walking else 0.018)
@@ -284,6 +304,28 @@ func _process(delta: float) -> void:
 	_set_bone_rotation("right_forearm", -0.08 if walking else 0.0)
 	_set_bone_rotation("spine", sin(walk_time * 0.5) * 0.018)
 	_set_bone_rotation("head", sin(walk_time * 0.7) * 0.012)
+
+func _cache_eye_meshes() -> void:
+	eye_meshes.clear()
+	eye_mesh_original_scales.clear()
+	for eye_name in ["LeftEyeWhite", "RightEyeWhite", "LeftIris", "RightIris", "LeftPupil", "RightPupil"]:
+		var eye := _find_mesh_by_name(self, eye_name)
+		if eye != null:
+			eye_meshes[eye_name] = eye
+			eye_mesh_original_scales[eye_name] = eye.scale
+
+
+func _set_eyes_closed(closed: bool) -> void:
+	for eye_name in eye_meshes.keys():
+		var eye := eye_meshes[eye_name] as MeshInstance3D
+		if not is_instance_valid(eye):
+			continue
+		var original: Vector3 = eye_mesh_original_scales.get(eye_name, eye.scale)
+		var target := original
+		if closed:
+			target.y = original.y * 0.08
+		eye.scale = target
+
 
 func _reset_pose() -> void:
 	if not is_instance_valid(skeleton):
