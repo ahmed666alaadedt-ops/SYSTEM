@@ -85,6 +85,24 @@ func _run() -> void:
 			_fail(str(spec.name) + " mounted a generic NPC model as its approved identity")
 			return
 
+		var mock_player := AnimationPlayer.new()
+		var mock_library := AnimationLibrary.new()
+		mock_library.add_animation(&"Idle_Breathing", Animation.new())
+		mock_library.add_animation(&"Walk_Cycle", Animation.new())
+		mock_library.add_animation(&"Run_Cycle", Animation.new())
+		mock_player.add_animation_library(&"", mock_library)
+		binder.set("model_animation_player", mock_player)
+		if not bool(binder.call("has_leader_animation", "idle")):
+			_fail(str(spec.name) + " did not map idle to the imported Idle_Breathing clip")
+			return
+		if not bool(binder.call("play_leader_animation", "walk")) or mock_player.current_animation != &"Walk_Cycle":
+			_fail(str(spec.name) + " did not map walk to the imported Walk_Cycle clip")
+			return
+		if not bool(binder.call("play_leader_animation", "happy")) or mock_player.current_animation != &"Idle_Breathing":
+			_fail(str(spec.name) + " did not safely fall back from missing expression clips to idle")
+			return
+		mock_player.free()
+
 		if bool(leader.call("has_animation", &"idle")):
 			_fail(str(spec.name) + " reported a model animation before its approved asset was attached")
 			return
@@ -93,7 +111,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true")
 	quit(0)
 
 
