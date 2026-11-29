@@ -628,10 +628,11 @@ func _set_blend_shape_weights(weights: Dictionary, reset_all: bool = true) -> vo
 		return
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
-		if mesh_node.mesh == null:
+		var blend_mesh := mesh_node.mesh as ArrayMesh
+		if blend_mesh == null:
 			continue
-		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+		for shape_index in range(blend_mesh.get_blend_shape_count()):
+			var shape_name := str(blend_mesh.get_blend_shape_name(shape_index))
 			if reset_all or weights.has(shape_name):
 				mesh_node.set_blend_shape_value(shape_index, clampf(float(weights.get(shape_name, 0.0)), 0.0, 1.0))
 
@@ -657,10 +658,11 @@ func _apply_blend_shape_expression(expression: String) -> void:
 	_set_blend_shape_weights({"eyeBlinkLeft": 0.0, "eyeBlinkRight": 0.0}, false)
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
-		if mesh_node.mesh == null:
+		var blend_mesh := mesh_node.mesh as ArrayMesh
+		if blend_mesh == null:
 			continue
-		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+		for shape_index in range(blend_mesh.get_blend_shape_count()):
+			var shape_name := str(blend_mesh.get_blend_shape_name(shape_index))
 			if shape_name in EXPRESSION_BLEND_SHAPES:
 				mesh_node.set_blend_shape_value(shape_index, 0.0)
 
@@ -754,10 +756,11 @@ func _count_speech_blend_shapes() -> int:
 		return 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
-		if mesh_node.mesh == null:
+		var blend_mesh := mesh_node.mesh as ArrayMesh
+		if blend_mesh == null:
 			continue
-		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+		for shape_index in range(blend_mesh.get_blend_shape_count()):
+			var shape_name := str(blend_mesh.get_blend_shape_name(shape_index))
 			if shape_name.begins_with("viseme_"):
 				names[shape_name] = true
 	return names.size()
@@ -1161,11 +1164,12 @@ func get_character_status() -> Dictionary:
 		for node in _collect_mesh_nodes(imported_model):
 			mesh_count += 1
 			var mesh_node := node as MeshInstance3D
-			if mesh_node.mesh == null:
+			var blend_mesh := mesh_node.mesh as ArrayMesh
+			if blend_mesh == null:
 				continue
-			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			for shape_index in range(blend_mesh.get_blend_shape_count()):
 				blend_shape_count += 1
-				var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+				var shape_name := str(blend_mesh.get_blend_shape_name(shape_index))
 				if not blend_shape_names.has(shape_name):
 					blend_shape_names.append(shape_name)
 				if shape_name.begins_with("viseme_") and not speech_shape_names.has(shape_name):
