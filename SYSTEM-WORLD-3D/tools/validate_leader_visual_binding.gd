@@ -46,6 +46,11 @@ func _run() -> void:
 			_fail(str(spec.name) + " must clearly report that its approved model is still pending")
 			return
 
+		if bool(leader.call("has_animation", &"idle")):
+			_fail(str(spec.name) + " reported a model animation before its approved asset was attached")
+			return
+		leader.call("play_animation", &"idle")
+
 		leader.queue_free()
 		await process_frame
 
