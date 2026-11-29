@@ -310,12 +310,28 @@ func _run_validation() -> void:
 	var regional_urban := BAGHDAD_STREAMER.new()
 	regional_urban.name = "BaghdadRegionalUrbanValidationStreamer"
 	regional_urban.data_root = "res://data/geography/baghdad/regional_urban"
-	regional_urban.load_radius = 0
+	regional_urban.load_radius = 1
 	regional_urban.overview_mode = true
 	root.add_child(regional_urban)
 	if not regional_urban.enabled or not regional_urban.overview_mode or absf(regional_urban.cell_size - 1000.0) > 0.01:
 		_fail("Citywide Baghdad urban detail pack did not enable in 1 km low-detail mode.")
 		return
+	regional_urban._process(0.0)
+	var urban_center_cell := Vector2i(3, -2)
+	if not regional_urban.desired_cells.has(urban_center_cell) or not regional_urban.loaded_cells.has(urban_center_cell):
+		_fail("Regional urban streamer did not load the player's active 1 km city cell.")
+		return
+	var urban_neighbor_count := 0
+	for neighbor_z in range(-1, 2):
+		for neighbor_x in range(-1, 2):
+			if neighbor_x == 0 and neighbor_z == 0:
+				continue
+			if regional_urban.desired_cells.has(urban_center_cell + Vector2i(neighbor_x, neighbor_z)):
+				urban_neighbor_count += 1
+	if urban_neighbor_count < 3:
+		_fail("Regional urban streamer did not select surrounding 1 km context cells around the player.")
+		return
+	print("Baghdad urban overview streaming passed: active cell=", urban_center_cell, " nearby cells selected=", urban_neighbor_count, " radius=1 km.")
 	var urban_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/geography/baghdad/regional_urban/manifest.json"))
 	if not urban_manifest is Dictionary:
 		_fail("Citywide Baghdad urban manifest is invalid.")
