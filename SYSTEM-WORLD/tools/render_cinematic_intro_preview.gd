@@ -24,6 +24,7 @@ var _background: ColorRect
 var _title: Label
 var _caption: Label
 var _logo: Label
+var _crest: TextureRect
 var _frame_index := 0
 var _output_dir := ""
 var _shot_target := Vector3.ZERO
@@ -199,6 +200,17 @@ func _build_overlay() -> void:
 	_logo.add_theme_constant_override("shadow_offset_y", 7)
 	root_control.add_child(_logo)
 
+	_crest = TextureRect.new()
+	_crest.name = "ApprovedXSXCrest"
+	_crest.texture = load("res://assets/system_world_icon.svg") as Texture2D
+	_crest.set_anchors_preset(Control.PRESET_CENTER)
+	_crest.position = Vector2(-190, -190)
+	_crest.size = Vector2(380, 380)
+	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crest.hide()
+	root_control.add_child(_crest)
+
 	var frame_top := ColorRect.new()
 	frame_top.color = Color(0.006, 0.006, 0.009, 0.98)
 	frame_top.anchor_right = 1.0
@@ -220,13 +232,19 @@ func _render_logo(text_value: String, caption_value: String, duration: float) ->
 	_title.text = "كل العوالم تبدأ من هنا" if text_value.begins_with("SYSTEM") else "بوابة إلى عوالم لا تنتهي"
 	_caption.text = caption_value
 	_logo.text = text_value
-	_logo.show()
+	var show_crest := text_value == "XSX"
+	if is_instance_valid(_crest):
+		_crest.visible = show_crest
+	_logo.visible = not show_crest
 	_title.show()
 	_caption.show()
 	var total := int(duration * FPS)
 	for frame in range(total):
 		var pulse := 1.0 + sin(float(frame) / FPS * 1.2) * 0.018
-		_logo.scale = Vector2.ONE * pulse
+		if show_crest and is_instance_valid(_crest):
+			_crest.scale = Vector2.ONE * pulse
+		else:
+			_logo.scale = Vector2.ONE * pulse
 		await _capture_frame()
 
 func _measure_world_bounds(world_root: Node3D) -> AABB:
