@@ -116,7 +116,7 @@ func _run_validation() -> void:
 		return
 	adult_walk_model.call("set_activity", "walk")
 	var walking_status: Dictionary = adult_walk_model.call("get_character_status")
-	if not bool(walking_status.get("animation_playing", false)) or "walk" not in str(walking_status.get("current_animation", "")).to_lower():
+	if not bool(walking_status.get("animation_playing", false)) or not str(walking_status.get("current_animation", "")).to_lower().contains("walk"):
 		_fail("Adult NPC walk activity did not start its imported walk animation")
 		return
 	adult_walk_model.call("set_activity", "idle")
