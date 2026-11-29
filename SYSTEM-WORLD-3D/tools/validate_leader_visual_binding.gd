@@ -81,8 +81,9 @@ func _run() -> void:
 		if bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " unexpectedly loaded an unverified visual asset")
 			return
-		if str(binder.call("get_visual_status")) != "waiting_for_approved_asset":
-			_fail(str(spec.name) + " must clearly report that its approved model is still pending")
+ 		# A failed explicit load attempt must retain the diagnostic missing-asset state.
+		if str(binder.call("get_visual_status")) != "approved_asset_missing":
+			_fail(str(spec.name) + " must retain the missing-asset diagnostic after a failed load")
 			return
 
 		var generic_path := "res://assets/characters/SYSTEM_Humanoid_Female.glb" if str(spec.id) == "system_miyar" else "res://assets/characters/SYSTEM_Humanoid_Male.glb"
