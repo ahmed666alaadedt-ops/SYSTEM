@@ -29,11 +29,17 @@ var outfit_attachment: BoneAttachment3D
 var face_detail_mesh_count := 0
 var job_accessory_mesh_count := 0
 var is_player_character := false
+var idle_blink_enabled := false
+var _blink_timer := 3.8
+var _blink_remaining := 0.0
+var _current_expression := "neutral"
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	appearance_profile = profile.duplicate(true)
 	is_player_character = bool(profile.get("is_player_character", false))
+	idle_blink_enabled = bool(profile.get("enable_idle_blink", false))
+	_blink_timer = randf_range(3.2, 5.4)
 	hair_style = _normalize_hair_style(str(profile.get("hair_style", "short")))
 	var gender_text := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
@@ -516,6 +522,28 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Applies skeletal facial poses when the imported GLB contains the facial control bones.
 ## These are bone-driven poses, not blendshape morph targets.
 func set_facial_expression(expression: String) -> void:
+	var normalized := expression.to_lower()
+	if normalized not in ["blink", "رمش"]:
+		_current_expression = normalized
+	_apply_facial_pose(normalized)
+
+
+func _process(delta: float) -> void:
+	if not idle_blink_enabled or not is_visible_in_tree() or not is_instance_valid(imported_model):
+		return
+	if _blink_remaining > 0.0:
+		_blink_remaining = maxf(0.0, _blink_remaining - delta)
+		if _blink_remaining == 0.0:
+			_apply_facial_pose(_current_expression)
+		return
+	_blink_timer -= delta
+	if _blink_timer <= 0.0:
+		_apply_facial_pose("blink")
+		_blink_remaining = 0.12
+		_blink_timer = randf_range(3.2, 5.4)
+
+
+func _apply_facial_pose(expression: String) -> void:
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
@@ -903,6 +931,8 @@ func get_character_status() -> Dictionary:
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.size() == 6,
+		"idle_blink_enabled": idle_blink_enabled,
+		"current_expression": _current_expression,
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
