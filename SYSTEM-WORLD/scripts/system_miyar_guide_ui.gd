@@ -228,7 +228,6 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
         "world_id": "modern",
         "is_player_character": false,
         "enable_idle_blink": true,
-        "authored_accessories": ["watch_gold", "fine_pendant", "epaulette_accent"],
         "model_path": "res://assets/characters/assistants/desktop/SYSTEM_Miyar_Cinematic.glb",
         "model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Miyar_Mobile.glb"
     }, 4)
