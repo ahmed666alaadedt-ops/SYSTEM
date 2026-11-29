@@ -72,6 +72,15 @@ func _run_adam_acceptance() -> void:
 	if tower_manager == null or not tower_manager.has_method("get_tower_status"):
 		_fail("Adam guide is not connected to the existing Power Tower manager.")
 		return
+	var floor_one: Dictionary = tower_manager.call("get_floor_data", 1)
+	var final_floor: Dictionary = tower_manager.call("get_floor_data", 200)
+	if str(floor_one.get("rank", "")) != "F" or str(final_floor.get("rank", "")) != "SSS":
+		_fail("Power Tower rank ladder does not span F through SSS.")
+		return
+	var career_status: Dictionary = tower_manager.call("get_duel_career_status")
+	if str(career_status.get("rank", "")) != "F":
+		_fail("New Power Tower career did not start at rank F.")
+		return
 
 	adam_ui.call("open_guide", "welcome")
 	await get_tree().process_frame
