@@ -80,7 +80,9 @@ func _run() -> void:
 		rejected_signal_count = 0
 		binder.approved_model_missing.connect(_on_approved_model_missing)
 		binder.approved_model_rejected.connect(_on_approved_model_rejected)
-		if bool(binder.call("attach_approved_model", "res://assets/leaders/missing_test_asset.glb")):
+		var expected_leader_folder := "miyar" if str(spec.id) == "system_miyar" else "adam"
+		var missing_asset_path := "res://assets/leaders/" + expected_leader_folder + "/missing_test_asset.glb"
+		if bool(binder.call("attach_approved_model", missing_asset_path)):
 			_fail(str(spec.name) + " accepted a nonexistent approved visual asset")
 			return
 		if str(binder.call("get_visual_status")) != "approved_asset_missing":
@@ -112,6 +114,17 @@ func _run() -> void:
 			_fail(str(spec.name) + " mounted a generic NPC model as its approved identity")
 			return
 
+		var wrong_identity_folder := "adam" if str(spec.id) == "system_miyar" else "miyar"
+		if bool(binder.call("attach_approved_model", "res://assets/leaders/" + wrong_identity_folder + "/wrong_identity.glb")):
+			_fail(str(spec.name) + " accepted an asset from the other leader's identity folder")
+			return
+		if str(binder.call("get_visual_status")) != "wrong_identity_asset_path":
+			_fail(str(spec.name) + " did not reject the other leader's identity folder")
+			return
+		if rejected_signal_count != 2:
+			_fail(str(spec.name) + " did not emit a rejection signal for the wrong identity folder")
+			return
+
 		var mock_player := AnimationPlayer.new()
 		var mock_library := AnimationLibrary.new()
 		mock_library.add_animation(&"Idle_Breathing", Animation.new())
@@ -138,7 +151,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true missing_asset_guard=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true missing_asset_guard=true")
 	quit(0)
 
 
