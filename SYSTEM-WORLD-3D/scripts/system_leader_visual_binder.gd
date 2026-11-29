@@ -28,17 +28,6 @@ func _ready() -> void:
 
 
 func attach_approved_model(path: String) -> bool:
-	if not _is_approved_identity_path(path):
-		visual_status = "wrong_identity_asset_path"
-		set_meta("system_visual_status", visual_status)
-		approved_model_rejected.emit(
-			leader_id,
-			path,
-			"Approved leader assets must live in the dedicated directory for this exact identity."
-		)
-		push_warning("SYSTEM leader visual: rejected asset outside the identity directory for " + leader_id)
-		return false
-
 	if _is_generic_humanoid_substitute(path):
 		visual_status = "generic_substitute_rejected"
 		set_meta("system_visual_status", visual_status)
@@ -48,6 +37,17 @@ func attach_approved_model(path: String) -> bool:
 			"Generic NPC base models cannot be used as the approved Miyar/Adam identity."
 		)
 		push_warning("SYSTEM leader visual: rejected generic humanoid substitute for " + leader_id)
+		return false
+
+	if not _is_approved_identity_path(path):
+		visual_status = "wrong_identity_asset_path"
+		set_meta("system_visual_status", visual_status)
+		approved_model_rejected.emit(
+			leader_id,
+			path,
+			"Approved leader assets must live in the dedicated directory for this exact identity."
+		)
+		push_warning("SYSTEM leader visual: rejected asset outside the identity directory for " + leader_id)
 		return false
 
 	if path.is_empty() or not ResourceLoader.exists(path):
