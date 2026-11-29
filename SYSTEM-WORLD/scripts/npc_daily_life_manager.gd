@@ -7,6 +7,7 @@ class_name SystemNPCDailyLifeManager
 
 const MODERN_WORLD_ID := 2
 const TICK_INTERVAL_SECONDS := 5.0
+const DEFAULT_START_HOUR := 9.0
 const MAX_NPCS_PER_TICK := 24
 const STARTER_RESIDENT_COUNT := 24
 const STARTER_ELDER_COUNT := 4
@@ -33,6 +34,10 @@ func setup(manager: Node) -> void:
 	if not is_instance_valid(society_manager):
 		push_warning("SYSTEM NPC Life: society manager is unavailable.")
 		return
+	# Start a fresh society during daytime so the first visible residents have
+	# purposeful work, school and social destinations instead of all idling at home.
+	if float(society_manager.get("simulation_hours")) <= 0.0:
+		society_manager.set("simulation_hours", DEFAULT_START_HOUR)
 	_seed_baghdad_residents_if_needed()
 	set_process(true)
 
