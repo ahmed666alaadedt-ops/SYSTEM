@@ -27,6 +27,15 @@ func _run_adam_acceptance() -> void:
 		_fail("Adam open button or guide panel is missing.")
 		return
 
+	adam_ui.call("_apply_responsive_panel_layout", 480.0)
+	if absf(adam_panel.anchor_left - 0.03) > 0.001 or absf(adam_panel.anchor_right - 0.97) > 0.001:
+		_fail("Adam guide panel did not expand to a phone-friendly width.")
+		return
+	adam_ui.call("_apply_responsive_panel_layout", 1200.0)
+	if absf(adam_panel.anchor_left - 0.02) > 0.001 or absf(adam_panel.anchor_right - 0.52) > 0.001:
+		_fail("Adam guide desktop panel layout was not preserved.")
+		return
+
 	var preview := adam_ui.get("preview_model") as Node3D
 	if preview == null or not preview.has_method("get_character_status"):
 		_fail("Adam's live 3D character preview was not created.")
