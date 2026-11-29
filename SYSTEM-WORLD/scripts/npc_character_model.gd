@@ -34,6 +34,8 @@ var uses_cinematic_assistant_asset := false
 var _blink_timer := 3.8
 var _blink_remaining := 0.0
 var _current_expression := "neutral"
+var _speech_jaw_open := 0.0
+var _uses_jaw_speech_fallback := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
@@ -681,6 +683,9 @@ func set_viseme_weights(weights: Dictionary) -> void:
 		if normalized_weights.has(shape_name):
 			normalized_weights[shape_name] = clampf(float(weights[key]), 0.0, 1.0)
 	_set_blend_shape_weights(normalized_weights, false)
+	_speech_jaw_open = _calculate_speech_jaw_open(normalized_weights)
+	_uses_jaw_speech_fallback = _count_speech_blend_shapes() < SPEECH_BLEND_SHAPES.size()
+	_apply_speech_jaw_pose()
 
 
 func clear_visemes() -> void:
@@ -692,6 +697,53 @@ func clear_visemes() -> void:
 	for shape_name in SPEECH_BLEND_SHAPES:
 		weights[shape_name] = 0.0
 	_set_blend_shape_weights(weights, false)
+	_speech_jaw_open = 0.0
+	if not uses_cinematic_assistant_asset:
+		_apply_facial_pose(_current_expression)
+
+
+func _calculate_speech_jaw_open(weights: Dictionary) -> float:
+	var amount := 0.0
+	for shape_name in weights.keys():
+		var value := clampf(float(weights[shape_name]), 0.0, 1.0)
+		match str(shape_name).to_lower():
+			"viseme_aa": amount += value * 0.9
+			"viseme_e": amount += value * 0.38
+			"viseme_i": amount += value * 0.2
+			"viseme_o": amount += value * 0.7
+			"viseme_u": amount += value * 0.58
+			"viseme_dd": amount += value * 0.28
+			"viseme_th": amount += value * 0.22
+			"viseme_kk": amount += value * 0.3
+			"viseme_ch": amount += value * 0.35
+			"viseme_rr": amount += value * 0.24
+			"viseme_pp": amount -= value * 0.35
+	return clampf(amount, 0.0, 1.0)
+
+
+func _count_speech_blend_shapes() -> int:
+	var count := 0
+	if not is_instance_valid(imported_model):
+		return count
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			if str(mesh_node.mesh.get_blend_shape_name(shape_index)).begins_with("viseme_"):
+				count += 1
+	return count
+
+
+func _apply_speech_jaw_pose() -> void:
+	if not _uses_jaw_speech_fallback or _speech_jaw_open <= 0.01 or uses_cinematic_assistant_asset:
+		return
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if not is_instance_valid(skeleton):
+		return
+	var jaw := skeleton.find_bone("jaw")
+	if jaw >= 0:
+		skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, -_speech_jaw_open * 0.24))
 
 
 func _apply_facial_pose(expression: String) -> void:
@@ -731,6 +783,7 @@ func _apply_facial_pose(expression: String) -> void:
 			for eye_index in [eye_left, eye_right]:
 				if eye_index >= 0:
 					skeleton.set_bone_pose_scale(eye_index, Vector3(1.0, 0.12, 1.0))
+	_apply_speech_jaw_pose()
 
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
@@ -1074,6 +1127,7 @@ func get_character_status() -> Dictionary:
 	var fallback_speech_ready := is_instance_valid(fallback_model) and fallback_model.has_method("set_viseme_weights")
 	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("eyeBlinkRight") and blend_shape_names.has("jawOpen")
 	var has_speech_morphs := speech_blend_shape_count >= 14
+	var has_jaw_speech_control := facial_control_bones.has("jaw")
 	var has_embedded_blink_animation := false
 	for clip_name in clip_names:
 		var normalized_clip := clip_name.to_lower()
@@ -1095,9 +1149,10 @@ func get_character_status() -> Dictionary:
 		"blend_shape_names": blend_shape_names,
 		"speech_blend_shape_count": speech_blend_shape_count,
 		"has_speech_blend_shapes": has_speech_morphs,
-		"speech_animation_ready": has_speech_morphs or fallback_speech_ready,
-		"face_animation_mode": "glb_blend_shapes" if has_face_morphs else ("procedural_fallback" if fallback_face_ready else "unavailable"),
-		"facial_animation_ready": (has_face_morphs and has_speech_morphs) or (fallback_face_ready and fallback_speech_ready),
+		"speech_animation_ready": has_speech_morphs or fallback_speech_ready or has_jaw_speech_control,
+		"jaw_speech_fallback_ready": has_jaw_speech_control,
+		"face_animation_mode": "glb_blend_shapes" if has_face_morphs else ("jaw_bone_fallback" if has_jaw_speech_control else ("procedural_fallback" if fallback_face_ready else "unavailable")),
+		"facial_animation_ready": (has_face_morphs and has_speech_morphs) or (fallback_face_ready and fallback_speech_ready) or (facial_control_bones.size() == 6 and has_jaw_speech_control),
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.size() == 6,
