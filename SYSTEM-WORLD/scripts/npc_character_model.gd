@@ -569,7 +569,7 @@ func set_facial_expression(expression: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not idle_blink_enabled or uses_cinematic_assistant_asset or not is_visible_in_tree() or not is_instance_valid(imported_model):
+	if not idle_blink_enabled or not is_visible_in_tree() or not is_instance_valid(imported_model):
 		return
 	if _blink_remaining > 0.0:
 		_blink_remaining = maxf(0.0, _blink_remaining - delta)
@@ -1028,6 +1028,12 @@ func get_character_status() -> Dictionary:
 				clip_names.append(str(clip_name))
 	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("jawOpen")
 	var has_speech_morphs := speech_blend_shape_count >= 14
+	var has_embedded_blink_animation := false
+	for clip_name in clip_names:
+		var normalized_clip := clip_name.to_lower()
+		if "blink" in normalized_clip or "eye_close" in normalized_clip:
+			has_embedded_blink_animation = true
+			break
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
@@ -1044,7 +1050,7 @@ func get_character_status() -> Dictionary:
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.size() == 6,
 		"idle_blink_enabled": idle_blink_enabled or uses_cinematic_assistant_asset,
-		"embedded_blink_animation": uses_cinematic_assistant_asset,
+		"embedded_blink_animation": has_embedded_blink_animation,
 		"current_expression": _current_expression,
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
