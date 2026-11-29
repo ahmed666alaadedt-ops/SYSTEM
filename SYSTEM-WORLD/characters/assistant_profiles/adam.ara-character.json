@@ -26,7 +26,7 @@
       "earpiece",
       "epaulette_accent"
     ],
-    "outfitTint": "#E0D4C0",
+    "outfitTint": "#FFFFFF",
     "detail": "high",
     "rig": "full",
     "faceBones": true,
@@ -49,6 +49,22 @@
       "chin/chin-prominent": 0.16,
       "chin/chin-cleft": 0.18,
       "mouth/mouth-lowerlip-volume": -0.06
+    },
+    "shoes": "oxfords",
+    "garmentStyles": {
+      "suit_jacket": {
+        "pattern": "suiting",
+        "color": "#111318",
+        "color2": "#B88B3B"
+      },
+      "suit_trousers": {
+        "pattern": "suiting",
+        "color": "#15171C"
+      },
+      "suit_shirt_tie": {
+        "pattern": "solid",
+        "color": "#8B1E2D"
+      }
     }
   }
 }
