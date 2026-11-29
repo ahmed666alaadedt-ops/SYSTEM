@@ -165,7 +165,6 @@ func _create_assistant_interface() -> void:
 	status_label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.76))
 	column.add_child(status_label)
 
-	_show_welcome("miyar")
 
 
 func _make_button(button_text: String, node_name: String) -> Button:
