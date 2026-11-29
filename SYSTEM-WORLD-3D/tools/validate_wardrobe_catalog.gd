@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Wardrobe = preload("res://scripts/system_character_wardrobe.gd")
+const Leaders = preload("res://scripts/system_leader_character_profiles.gd")
 
 func _initialize() -> void:
 	var catalog: Array = Wardrobe.get_outfit_catalog()
@@ -60,5 +61,25 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("SYSTEM_WARDROBE_CATALOG_QA PASS outfits=", catalog.size(), " worlds=4 categories=", categories.keys())
+
+	var miyar: Dictionary = Leaders.get_miyar_profile()
+	var adam: Dictionary = Leaders.get_adam_profile()
+	if miyar.get("role") != "قائدة نقابة الصيادين" or adam.get("role") != "قائد برج القوة":
+		push_error("LEADER PROFILE QA: role ownership mismatch")
+		quit(1)
+		return
+	if miyar.get("hair_color") != "brown" or miyar.get("hair_style") != "long":
+		push_error("LEADER PROFILE QA: Miyar approved hair identity mismatch")
+		quit(1)
+	if adam.get("hair_color") != "black" or adam.get("hair_style") != "medium":
+		push_error("LEADER PROFILE QA: Adam approved hair identity mismatch")
+		quit(1)
+	if not miyar.get("signature_details", []).has("long_translucent_light_cape"):
+		push_error("LEADER PROFILE QA: Miyar translucent cape requirement missing")
+		quit(1)
+	if not adam.get("signature_details", []).has("blue_glowing_emblems"):
+		push_error("LEADER PROFILE QA: Adam blue emblem requirement missing")
+		quit(1)
+
+	print("SYSTEM_WARDROBE_AND_LEADER_PROFILE_QA PASS outfits=", catalog.size(), " worlds=4 leaders=2 categories=", categories.keys())
 	quit(0)
