@@ -404,7 +404,7 @@ func _create_miyar_guild_leader() -> void:
 		"eye_color": "hazel",
 		"face_shape": "soft",
 		"body_type": "average",
-		"job": "hunter",
+		"job": "hunter_guild_leader",
 		"occupation": "association_director",
 		"world_id": "modern",
 		"is_player_character": false
