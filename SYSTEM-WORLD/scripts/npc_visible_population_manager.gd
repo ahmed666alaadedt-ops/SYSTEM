@@ -165,6 +165,7 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	var appearance_seed := absi(npc_id.hash())
 	var appearance_defaults := {
 		"gender": "female" if posmod(appearance_seed, 2) == 1 else "male",
+		"enable_idle_blink": true,
 		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(appearance_seed / 3, 4)],
 		"hair_color": ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
 		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(appearance_seed / 7, 5)],
