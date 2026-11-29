@@ -117,6 +117,14 @@ func _run_adam_acceptance() -> void:
 	if str(adam_ui.get("section_title").text) != "رحلة البرج — 200 طابق":
 		_fail("Adam floor information section did not load.")
 		return
+	var floors_tab := adam_ui.find_child("AdamTab_floors", true, false) as Button
+	if floors_tab == null:
+		_fail("Adam floors tab button is missing.")
+		return
+	floors_tab.emit_signal("pressed")
+	if str(adam_ui.get("section_title").text) != "رحلة البرج — 200 طابق":
+		_fail("Adam floors tab button did not open the floor section.")
+		return
 	if not str(adam_ui.get("body_text").text).contains("1 ضد 1"):
 		_fail("Adam floor information omitted the official one-versus-one rule.")
 		return
