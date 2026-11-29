@@ -2807,6 +2807,7 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 	canopies.instance_count = 0
 	canopies.use_colors = true
 	canopies.instance_count = records.size()
+	var canopy_instance_colours: Array[Color] = []
 	for index in range(records.size()):
 		var record: Dictionary = records[index]
 		var position: Vector3 = record.get("position", Vector3.ZERO)
@@ -2816,7 +2817,9 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 		trunks.set_instance_transform(index, Transform3D(trunk_basis, position + Vector3(0.0, 0.9 * scale_factor, 0.0)))
 		canopies.set_instance_transform(index, Transform3D(canopy_basis, position + Vector3(0.0, 2.25 * scale_factor, 0.0)))
 		var green_shift := float(index % 5) * 0.035
-		canopies.set_instance_color(index, Color(0.12 + green_shift, 0.32 + green_shift, 0.15 + green_shift))
+		var canopy_colour := Color(0.12 + green_shift, 0.32 + green_shift, 0.15 + green_shift)
+		canopies.set_instance_color(index, canopy_colour)
+		canopy_instance_colours.append(canopy_colour)
 	var trunk_node := MultiMeshInstance3D.new()
 	trunk_node.name = "BaghdadCellParkTreeTrunks"
 	trunk_node.multimesh = trunks
@@ -2834,6 +2837,9 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 		node.set_meta("system_vegetation_layout", "deterministic staggered grid sampled inside source polygon")
 		node.set_meta("system_tree_count", records.size())
 		node.set_meta("system_tree_draw_calls_per_cell", 2)
+	# Preserve the assigned palette for deterministic headless QA; dummy renderer
+	# readback of MultiMesh colour buffers is not reliable.
+	canopy_node.set_meta("system_vegetation_instance_colours", canopy_instance_colours)
 	parent.set_meta("system_park_tree_instance_count", records.size())
 	parent.set_meta("system_park_tree_transforms", [])
 
