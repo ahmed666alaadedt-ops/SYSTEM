@@ -6,7 +6,7 @@ import wave
 import numpy as np
 
 SR = 48000
-DURATION = 56.0
+DURATION = 74.0
 N = int(SR * DURATION)
 mix = np.zeros(N, dtype=np.float32)
 
@@ -35,14 +35,14 @@ def add_tone(start, length, frequency, amplitude, harmonics=5, attack=0.12, rele
 
 # Original four-chord progression: Em, C, G, D.
 chords = [[40, 47, 52, 55], [36, 43, 48, 52], [43, 50, 55, 59], [38, 45, 50, 54]]
-for bar in range(28):
+for bar in range(37):
     start = bar * 2.0
     for index, note in enumerate(chords[bar % len(chords)]):
         add_tone(start, 2.05, midi(note), 0.10 if index else 0.18, 7, 0.22, 0.45, 0.4)
         add_tone(start, 2.05, midi(note + 12), 0.045, 4, 0.28, 0.45, 0.3)
 
 # Driving percussion.
-for beat in range(112):
+for beat in range(148):
     start = beat * 0.5
     if start >= DURATION:
         break
@@ -65,18 +65,18 @@ for beat in range(112):
 melody = [76, 79, 83, 88, 86, 83, 79, 81, 84, 88, 91, 88, 86, 83, 79, 76]
 for index, note in enumerate(melody * 3):
     start = 4.0 + index * 0.82
-    if start >= 51.0:
+    if start >= 69.0:
         break
     add_tone(start, 0.72, midi(note), 0.13, 6, 0.035, 0.18, 0.6)
     add_tone(start, 0.72, midi(note - 12), 0.045, 4, 0.04, 0.2, 0.4)
 
 # Transition brass stabs and the closing XSX impact.
-for start, note in [(4, 64), (14, 67), (24, 69), (34, 71), (44, 74), (51, 76), (53, 79)]:
+for start, note in [(4, 64), (14, 67), (24, 69), (34, 71), (44, 74), (51, 76), (53, 79), (58, 81), (68, 83), (70, 88)]:
     add_tone(float(start), 1.35, midi(note), 0.22, 9, 0.015, 0.65, 0.2)
     add_tone(float(start), 1.35, midi(note - 12), 0.14, 7, 0.02, 0.65, 0.1)
 
 # Cinematic cymbal swells.
-for start in [3.2, 13.2, 23.2, 33.2, 43.2, 50.2]:
+for start in [3.2, 13.2, 23.2, 33.2, 43.2, 50.2, 57.2, 67.2, 69.2]:
     first = int(start * SR)
     count = min(int(1.8 * SR), N - first)
     local = np.arange(count, dtype=np.float32) / SR
@@ -84,7 +84,7 @@ for start in [3.2, 13.2, 23.2, 33.2, 43.2, 50.2]:
     swell = np.clip(local / 1.6, 0.0, 1.0) ** 1.8
     mix[first:first + count] += noise * swell * np.exp(-local * 0.25) * 0.055
 
-first = int(52.0 * SR)
+first = int(70.0 * SR)
 count = min(int(2.8 * SR), N - first)
 local = np.arange(count, dtype=np.float32) / SR
 mix[first:first + count] += np.sin(2.0 * np.pi * (48.0 - 18.0 * local) * local) * np.exp(-local * 2.4) * 0.46
