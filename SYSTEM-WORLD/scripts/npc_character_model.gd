@@ -25,7 +25,7 @@ var hair_style := "short"
 var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
 var face_attachment: BoneAttachment3D
-var outfit_attachment: BoneAttachment3D
+var outfit_attachment: Node3D
 var face_detail_mesh_count := 0
 var job_accessory_mesh_count := 0
 var is_player_character := false
