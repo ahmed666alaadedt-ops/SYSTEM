@@ -81,6 +81,16 @@ func _run_miyar_acceptance() -> void:
 		_fail("Interacting with Mayar did not open the existing guide panel.")
 		return
 
+	var miyar_preview: Node3D = guide_ui.get("miyar_preview_model") as Node3D
+	if miyar_preview == null:
+		_fail("Mayar 3D guide preview is missing.")
+		return
+	miyar_preview.set("_blink_timer", 0.01)
+	await get_tree().process_frame
+	if _find_blend_shape_weight(miyar_preview, "eyeBlinkLeft") < 0.5:
+		_fail("Mayar cinematic GLB did not execute its idle blink morph.")
+		return
+
 	if miyar.get_parent() == main_scene.get("player"):
 		_fail("Mayar was incorrectly parented to the player.")
 		return
@@ -92,3 +102,17 @@ func _run_miyar_acceptance() -> void:
 func _fail(reason: String) -> void:
 	push_error("SYSTEM MIYAR ACCEPTANCE: FAIL — " + reason)
 	get_tree().quit(1)
+
+
+func _find_blend_shape_weight(root: Node, shape_name: String) -> float:
+	if root is MeshInstance3D:
+		var mesh_node := root as MeshInstance3D
+		if mesh_node.mesh != null:
+			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+				if str(mesh_node.mesh.get_blend_shape_name(shape_index)) == shape_name:
+					return mesh_node.get_blend_shape_value(shape_index)
+	for child in root.get_children():
+		var result := _find_blend_shape_weight(child, shape_name)
+		if result >= 0.0:
+			return result
+	return -1.0
