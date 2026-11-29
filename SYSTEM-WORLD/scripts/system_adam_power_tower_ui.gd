@@ -215,7 +215,7 @@ func _build_adam_3d_preview(parent: HBoxContainer) -> void:
 		"hair_style": "short",
 		"hair_color": "black",
 		"eye_color": "brown",
-		"face_shape": "angular",
+		"face_shape": "sharp",
 		"job": "power_tower_leader",
 		"world_id": "modern",
 		"is_player_character": false
