@@ -761,7 +761,7 @@ func _build_miyar_center() -> void:
 	_miyar_model.name = "MiyarGuideCharacter"
 	_miyar_viewport.add_child(_miyar_model)
 	_miyar_model.call("configure",{
-		"name":"ميار","gender":"female","age":27,"age_group":"adult",
+		"name":"ميار","gender":"female","age":32,"age_group":"adult",
 		"body_type":"average","height_type":"average","skin_tone":"olive","world_id":"modern",
 		"hair_style":"long","hair_color":"black","eye_color":"brown",
 		"face_shape":"soft","job":"civilian","is_player_character":false
@@ -775,7 +775,7 @@ func _build_miyar_center() -> void:
 	_miyar_name.add_theme_color_override("font_color",Color(0.92,0.78,0.56))
 	column.add_child(_miyar_name)
 	_miyar_dialogue = Label.new()
-	_miyar_dialogue.text = "أهلاً بك… سأرافقك بين العوالم الأربعة وأشرح لك أسرار كل واحد منها."
+	_miyar_dialogue.text = "أهلاً بك… سأشرح لك أسرار العوالم الأربعة وأرشدك من هذه الواجهة."
 	_miyar_dialogue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_miyar_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_miyar_dialogue.custom_minimum_size = Vector2(270,82)
