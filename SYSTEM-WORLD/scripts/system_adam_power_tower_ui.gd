@@ -219,7 +219,9 @@ func _build_adam_3d_preview(parent: HBoxContainer) -> void:
 		"job": "power_tower_leader",
 		"world_id": "modern",
 		"is_player_character": false,
-		"enable_idle_blink": true
+		"enable_idle_blink": true,
+		"model_path": "res://assets/characters/assistants/desktop/SYSTEM_Adam_Cinematic.glb",
+		"model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Adam_Mobile.glb"
 	}, 2)
 	preview_model.rotation.y = PI
 	preview_model.scale = Vector3.ONE * 0.88
