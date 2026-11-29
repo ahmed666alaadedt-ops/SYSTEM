@@ -276,7 +276,9 @@ func notify_npc_attacked(npc_id: String, attacker_global_position: Vector3) -> b
 	record["destination"] = safe_local_target
 	record["path"] = _build_city_block_path(actor.position, safe_local_target)
 	record["walking"] = true
-	record["animation_walking"] = true
+	# The threat response starts with a defensive/evasion pose; let the next
+	# movement tick switch the body into its actual walk/run cycle.
+	record["animation_walking"] = false
 	pedestrians[npc_id] = record
 	npc_defensive_response.emit(npc_id, "evade_to_safety" if is_minor else "defend_and_retreat")
 	return true
