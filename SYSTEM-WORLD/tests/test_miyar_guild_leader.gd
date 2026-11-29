@@ -1,6 +1,7 @@
 extends Node
 
 const MAIN_SCENE := preload("res://MainScene.tscn")
+const NPC_FALLBACK_VISUAL := preload("res://scripts/npc_humanoid_visual.gd")
 
 
 func _ready() -> void:
@@ -8,6 +9,45 @@ func _ready() -> void:
 
 
 func _run_miyar_acceptance() -> void:
+	# Verify the shared fallback NPC model still carries individualized visual
+	# details and a working skeletal walk cycle when no cinematic GLB is present.
+	var fallback_npc := NPC_FALLBACK_VISUAL.new()
+	add_child(fallback_npc)
+	fallback_npc.call("configure", {
+		"name": "Fallback Visual Acceptance",
+		"gender": "female",
+		"age": 34,
+		"body_type": "heavy",
+		"skin_tone": "dark",
+		"eye_color": "green",
+		"face_shape": "wide",
+		"hair_color": "brown",
+		"hair_style": "long",
+		"occupation": "doctor"
+	}, 3)
+	var fallback_status: Dictionary = fallback_npc.call("get_skeleton_status")
+	if not bool(fallback_status.get("has_skeleton", false)) or int(fallback_status.get("bone_count", 0)) < 20:
+		_fail("Generic NPC fallback did not build its complete hierarchical humanoid rig.")
+		return
+	if fallback_npc.find_child("LeftIris", true, false) == null or fallback_npc.find_child("RightIris", true, false) == null:
+		_fail("Generic NPC fallback is missing separate iris details for both eyes.")
+		return
+	if fallback_npc.get("hair_nodes").size() < 3:
+		_fail("Generic NPC fallback did not generate the selected long hairstyle.")
+		return
+	var fallback_body: Node3D = fallback_npc.get("body_root")
+	if fallback_body == null or fallback_body.scale.x <= 1.0:
+		_fail("Generic NPC fallback did not apply the requested body type and proportions.")
+		return
+	fallback_npc.call("set_activity", "walk")
+	fallback_npc.call("_process", 0.2)
+	var fallback_skeleton: Skeleton3D = fallback_npc.get("skeleton")
+	var left_thigh := fallback_skeleton.find_bone("left_thigh")
+	if left_thigh < 0 or fallback_skeleton.get_bone_pose_rotation(left_thigh).is_equal_approx(Quaternion.IDENTITY):
+		_fail("Generic NPC fallback walk activity did not animate its leg rig.")
+		return
+	fallback_npc.queue_free()
+
 	var main_scene := MAIN_SCENE.instantiate()
 	get_tree().root.add_child(main_scene)
 
