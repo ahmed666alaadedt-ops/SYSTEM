@@ -44,6 +44,12 @@ func _run_adam_acceptance() -> void:
 	if not bool(character_status.get("facial_controls_complete", false)):
 		_fail("Adam's character is missing facial control bones.")
 		return
+	if int(character_status.get("face_detail_mesh_count", 0)) < 4:
+		_fail("Adam's face details were not attached to the live character.")
+		return
+	if int(character_status.get("job_accessory_mesh_count", 0)) < 3:
+		_fail("Adam's Power Tower leader insignia and uniform details are missing.")
+		return
 
 	var tower_manager := main_scene.get_node_or_null("PowerTowerManager")
 	if tower_manager == null or not tower_manager.has_method("get_tower_status"):
