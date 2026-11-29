@@ -177,8 +177,14 @@ func _configure_resident(npc_id: String, index: int, occupation: String) -> void
 	npc["wallet"] = 25.0 + float((index * 13) % 180)
 	npc["bank_balance"] = float((index * 47) % 900)
 	npc["daily_wage"] = 8.0 + float((index * 3) % 17)
-	npc["current_action"] = "settling_in"
-	npc["schedule_profile"] = "student" if occupation == "student" else ("elder_retired" if float(npc.get("age_years", 0.0)) >= 65.0 else "day_worker")
+	var resident_age := float(npc.get("age_years", 0.0))
+	if resident_age < 18.0:
+		npc["current_action"] = "school"
+	elif resident_age >= 65.0:
+		npc["current_action"] = "socialize"
+	else:
+		npc["current_action"] = "socialize" if occupation == "unemployed" else "work"
+	npc["schedule_profile"] = "student" if occupation == "student" else ("elder_retired" if resident_age >= 65.0 else "day_worker")
 	npc["needs"] = {
 		"health": 100.0, "hunger": 82.0, "thirst": 88.0,
 		"energy": 82.0, "hygiene": 78.0, "social": 68.0,
