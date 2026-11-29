@@ -9,6 +9,7 @@ const MODERN_WORLD_ID := 2
 const TICK_INTERVAL_SECONDS := 5.0
 const MAX_NPCS_PER_TICK := 24
 const STARTER_RESIDENT_COUNT := 24
+const STARTER_ELDER_COUNT := 4
 const FIRST_NAMES := [
 	"Ali", "Zahra", "Omar", "Noor", "Hassan", "Maryam",
 	"Mustafa", "Sara", "Yusuf", "Fatima", "Karar", "Rana",
@@ -51,11 +52,15 @@ func _seed_baghdad_residents_if_needed() -> void:
 	var existing: Array = society_manager.call("get_living_npcs", MODERN_WORLD_ID)
 	var existing_minors: Array[Dictionary] = []
 	var existing_adults: Array[Dictionary] = []
+	var existing_elders: Array[Dictionary] = []
 	for resident in existing:
 		if not resident is Dictionary:
 			continue
-		if float(resident.get("age_years", 0.0)) < 18.0:
+		var resident_age := float(resident.get("age_years", 0.0))
+		if resident_age < 18.0:
 			existing_minors.append(resident)
+		elif resident_age >= 65.0:
+			existing_elders.append(resident)
 		else:
 			existing_adults.append(resident)
 
@@ -89,6 +94,24 @@ func _seed_baghdad_residents_if_needed() -> void:
 		if float(first.get("age_years", 0.0)) >= 18.0 and float(second.get("age_years", 0.0)) >= 18.0:
 			society_manager.call("marry_npcs", first_id, second_id)
 
+	var elder_ages := [65.0, 71.0, 78.0, 84.0]
+	var elders_needed := maxi(0, STARTER_ELDER_COUNT - existing_elders.size())
+	var created_elders := 0
+	for offset in range(elders_needed):
+		var elder_index := existing_elders.size() + offset
+		var elder_id: String = society_manager.call(
+			"create_npc",
+			"Baghdad Elder " + str(elder_index + 1),
+			MODERN_WORLD_ID,
+			float(elder_ages[elder_index % elder_ages.size()]),
+			"wise",
+			"unemployed"
+		)
+		if elder_id.is_empty():
+			continue
+		_configure_resident(elder_id, STARTER_RESIDENT_COUNT + 8 + elder_index, "unemployed")
+		created_elders += 1
+
 	var child_ages := [8.0, 11.0, 14.0, 16.0]
 	var children_needed := maxi(0, child_ages.size() - existing_minors.size())
 	var created_children := 0
@@ -110,8 +133,10 @@ func _seed_baghdad_residents_if_needed() -> void:
 		created_children += 1
 
 	seeded = true
-	print("SYSTEM NPC Life: residents=", existing.size() + created_adults.size() + created_children,
-		" | existing minors=", existing_minors.size(), " | new minors=", created_children)
+	print("SYSTEM NPC Life: residents=", existing.size() + created_adults.size() + created_children + created_elders,
+		" | adults=", existing_adults.size() + created_adults.size(),
+		" | minors=", existing_minors.size() + created_children,
+		" | elders=", existing_elders.size() + created_elders)
 
 
 func _configure_resident(npc_id: String, index: int, occupation: String) -> void:
@@ -129,7 +154,7 @@ func _configure_resident(npc_id: String, index: int, occupation: String) -> void
 	npc["bank_balance"] = float((index * 47) % 900)
 	npc["daily_wage"] = 8.0 + float((index * 3) % 17)
 	npc["current_action"] = "settling_in"
-	npc["schedule_profile"] = "student" if occupation == "student" else "day_worker"
+	npc["schedule_profile"] = "student" if occupation == "student" else ("elder_retired" if float(npc.get("age_years", 0.0)) >= 65.0 else "day_worker")
 	npc["needs"] = {
 		"health": 100.0, "hunger": 82.0, "thirst": 88.0,
 		"energy": 82.0, "hygiene": 78.0, "social": 68.0,
@@ -234,6 +259,14 @@ func _choose_action(npc: Dictionary, needs: Dictionary) -> String:
 		if hour >= 15.0 and hour < 20.0:
 			var parent_ids: Array = npc.get("parent_ids", [])
 			return "family" if not parent_ids.is_empty() else "socialize"
+		return "daily_life"
+	if float(npc.get("age_years", 0.0)) >= 65.0:
+		if hour >= 8.0 and hour < 12.0:
+			return "socialize"
+		if hour >= 12.0 and hour < 14.0:
+			return "eat"
+		if hour >= 14.0 and hour < 19.0:
+			return "family" if not str(npc.get("spouse_id", "")).is_empty() else "socialize"
 		return "daily_life"
 	if hour >= 8.0 and hour < 16.0 and str(npc.get("occupation", "")) != "unemployed":
 		return "work"
