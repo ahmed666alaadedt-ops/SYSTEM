@@ -255,6 +255,44 @@ func _run_validation() -> void:
 		return
 	adult_walk_model.call("set_eye_direction", Vector2(0.4, -0.2))
 
+	var procedural_visual_script := load("res://scripts/npc_humanoid_visual.gd") as Script
+	if procedural_visual_script == null:
+		_fail("Procedural NPC visual script could not be loaded for eye-gaze validation")
+		return
+	var procedural_visual := procedural_visual_script.new() as Node
+	if procedural_visual == null:
+		_fail("Procedural NPC visual could not be instantiated")
+		return
+	scene.add_child(procedural_visual)
+	procedural_visual.call("configure", {"name": "Gaze Validation", "age": 30, "gender": "female"})
+	var procedural_eyes: Dictionary = procedural_visual.get("eye_meshes")
+	if procedural_eyes.size() < 4:
+		_fail("Procedural NPC visual did not create the expected iris and pupil meshes")
+		return
+	procedural_visual.call("set_eye_direction", Vector2(1.0, 0.5))
+	var procedural_initial: Vector2 = procedural_visual.get("eye_direction")
+	var procedural_target: Vector2 = procedural_visual.get("eye_direction_target")
+	if not procedural_initial.is_equal_approx(Vector2.ZERO) or not procedural_target.is_equal_approx(Vector2(1.0, 0.5)):
+		_fail("Procedural NPC eye-gaze target was not kept separate from current gaze")
+		return
+	procedural_visual.call("_process", 0.05)
+	var procedural_smoothed: Vector2 = procedural_visual.get("eye_direction")
+	if procedural_smoothed.x <= 0.0 or procedural_smoothed.x >= 1.0 or procedural_smoothed.y <= 0.0 or procedural_smoothed.y >= 0.5:
+		_fail("Procedural NPC eyes did not smoothly follow the gaze target")
+		return
+	procedural_visual.call("set_eye_direction", Vector2.ZERO)
+	procedural_visual.call("_process", 0.05)
+	var procedural_returning: Vector2 = procedural_visual.get("eye_direction")
+	if procedural_returning.x >= procedural_smoothed.x or procedural_returning.y >= procedural_smoothed.y:
+		_fail("Procedural NPC eyes did not smoothly return to neutral gaze")
+		return
+	procedural_visual.call("set_eye_direction", Vector2(2.0, -2.0))
+	var procedural_clamped: Vector2 = procedural_visual.get("eye_direction_target")
+	if not procedural_clamped.is_equal_approx(Vector2(1.0, -1.0)):
+		_fail("Procedural NPC eye-gaze input was not safely clamped")
+		return
+	procedural_visual.queue_free()
+
 	var saved_navigation: Variant = population.get("navigation_manager")
 	population.set("navigation_manager", null)
 	var fallback_route: Array = population.call("_find_pedestrian_route", "Baghdad", Vector3.ZERO, Vector3(8.0, 0.0, 6.0))
