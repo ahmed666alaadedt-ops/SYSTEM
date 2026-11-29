@@ -61,7 +61,9 @@ func _build_interface() -> void:
 	open_button.add_theme_font_size_override("font_size", 20)
 	open_button.add_theme_color_override("font_color", GOLD)
 	root_ui.add_child(open_button)
-	open_button.pressed.connect(toggle_panel)
+	# The guide button is an explicit open action, not a toggle: pressing it
+	# while the panel is already visible must keep the guide open.
+	open_button.pressed.connect(open_guide)
 
 	guide_panel = PanelContainer.new()
 	guide_panel.name = "AdamPowerTowerPanel"
