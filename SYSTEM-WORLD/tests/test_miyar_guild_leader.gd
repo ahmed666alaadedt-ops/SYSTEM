@@ -103,6 +103,17 @@ func _run_miyar_acceptance() -> void:
 	if left_thigh < 0 or fallback_skeleton.get_bone_pose_rotation(left_thigh).is_equal_approx(Quaternion.IDENTITY):
 		_fail("Generic NPC fallback walk activity did not animate its leg rig.")
 		return
+	fallback_npc.call("set_activity", "evade")
+	fallback_npc.call("_process", 0.2)
+	if fallback_skeleton.get_bone_pose_rotation(left_thigh).is_equal_approx(Quaternion.IDENTITY):
+		_fail("Generic NPC fallback evade activity did not animate retreat locomotion.")
+		return
+	fallback_npc.call("set_activity", "defend")
+	fallback_npc.call("_process", 0.016)
+	var left_upper_arm := fallback_skeleton.find_bone("left_upper_arm")
+	if left_upper_arm < 0 or fallback_skeleton.get_bone_pose_rotation(left_upper_arm).is_equal_approx(Quaternion.IDENTITY):
+		_fail("Generic NPC fallback defensive activity did not raise its guard pose.")
+		return
 	fallback_npc.queue_free()
 
 	# Verify the shared character wrapper forwards face, speech and gaze controls
