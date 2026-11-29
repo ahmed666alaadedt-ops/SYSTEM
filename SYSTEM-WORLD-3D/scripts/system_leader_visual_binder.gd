@@ -28,6 +28,17 @@ func _ready() -> void:
 
 
 func attach_approved_model(path: String) -> bool:
+	if not _is_approved_identity_path(path):
+		visual_status = "wrong_identity_asset_path"
+		set_meta("system_visual_status", visual_status)
+		approved_model_rejected.emit(
+			leader_id,
+			path,
+			"Approved leader assets must live in the dedicated directory for this exact identity."
+		)
+		push_warning("SYSTEM leader visual: rejected asset outside the identity directory for " + leader_id)
+		return false
+
 	if _is_generic_humanoid_substitute(path):
 		visual_status = "generic_substitute_rejected"
 		set_meta("system_visual_status", visual_status)
@@ -130,6 +141,11 @@ func has_approved_model() -> bool:
 
 func get_visual_status() -> String:
 	return visual_status
+
+
+func _is_approved_identity_path(path: String) -> bool:
+	var expected_directory := "res://assets/leaders/miyar/" if leader_id == "system_miyar" else "res://assets/leaders/adam/"
+	return path.begins_with(expected_directory) and path.get_extension().to_lower() in ["glb", "gltf", "tscn"]
 
 
 func _is_generic_humanoid_substitute(path: String) -> bool:
