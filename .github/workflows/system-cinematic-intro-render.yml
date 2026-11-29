@@ -85,8 +85,8 @@ jobs:
         with:
           name: SYSTEM-Cinematic-Intro-DRAFT
           path: |
-            \${{ runner.temp }}/SYSTEM_Cinematic_Intro_DRAFT.mp4
-            \${{ runner.temp }}/system-cinematic-render.log
-            \${{ runner.temp }}/system-cinematic-mp4-probe.json
+            ${{ runner.temp }}/SYSTEM_Cinematic_Intro_DRAFT.mp4
+            ${{ runner.temp }}/system-cinematic-render.log
+            ${{ runner.temp }}/system-cinematic-mp4-probe.json
           if-no-files-found: warn
           retention-days: 14
