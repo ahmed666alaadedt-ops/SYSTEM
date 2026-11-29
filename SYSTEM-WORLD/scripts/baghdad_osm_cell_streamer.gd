@@ -2504,7 +2504,7 @@ func _building_height(tags: Dictionary) -> float:
 	# Preserve fractional level counts instead of truncating them to integers.
 	var levels := str(tags.get("building:levels", "")).strip_edges().to_float()
 	if levels > 0.0 and levels <= 60.0:
-		return clampf(ceilf(levels * 3.2), 2.0, 180.0)
+		return clampf(levels * 3.2, 2.0, 180.0)
 	var kind := str(tags.get("building", "yes")).to_lower()
 	if kind in ["house", "detached", "semidetached_house", "bungalow", "terrace", "villa"]:
 		return 7.5
