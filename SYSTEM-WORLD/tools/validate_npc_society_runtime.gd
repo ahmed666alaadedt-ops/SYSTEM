@@ -65,6 +65,8 @@ func _run_validation() -> void:
 	var loaded_models := 0
 	var child_models := 0
 	var elder_models := 0
+	var child_walk_model: Node
+	var elder_walk_model: Node
 	var adult_walk_model: Node
 	for npc_id in pedestrians.keys():
 		var record: Dictionary = pedestrians[npc_id]
@@ -116,11 +118,15 @@ func _run_validation() -> void:
 			var model_path := str(visual.get("selected_model_path"))
 			if age_group == "child":
 				child_models += 1
+				if child_walk_model == null:
+					child_walk_model = visual
 				if not model_path.contains("SYSTEM_Humanoid_Child_"):
 					_fail("Child resident loaded an incorrect GLB model: " + model_path)
 					return
 			elif age_group == "elder":
 				elder_models += 1
+				if elder_walk_model == null:
+					elder_walk_model = visual
 				if not model_path.contains("SYSTEM_Humanoid_Elder_"):
 					_fail("Elder resident loaded an incorrect GLB model: " + model_path)
 					return
@@ -135,6 +141,37 @@ func _run_validation() -> void:
 		return
 	if elder_models < 2:
 		_fail("Elder resident GLB models were not represented in the visible population")
+		return
+	if child_walk_model == null or elder_walk_model == null:
+		_fail("Child or elder GLB visual was unavailable for locomotion acceptance")
+		return
+	var child_status: Dictionary = child_walk_model.call("get_character_status")
+	var child_walk_clip := false
+	for clip_name in child_status.get("animation_clips", []):
+		if "walk" in str(clip_name).to_lower():
+			child_walk_clip = true
+			break
+	if not child_walk_clip:
+		_fail("Child NPC GLB has no walk clip for safe evasion fallback")
+		return
+	child_walk_model.call("respond_to_attack")
+	var child_evasion_status: Dictionary = child_walk_model.call("get_character_status")
+	if str(child_evasion_status.get("activity", "")) != "evade" or not bool(child_evasion_status.get("animation_playing", false)) or not str(child_evasion_status.get("current_animation", "")).to_lower().contains("walk"):
+		_fail("Child NPC did not switch into visible walk-cycle evasion when attacked")
+		return
+	var elder_status: Dictionary = elder_walk_model.call("get_character_status")
+	var elder_walk_clip := false
+	for clip_name in elder_status.get("animation_clips", []):
+		if "walk" in str(clip_name).to_lower():
+			elder_walk_clip = true
+			break
+	if not elder_walk_clip:
+		_fail("Elder NPC GLB has no walk animation clip")
+		return
+	elder_walk_model.call("set_activity", "walk")
+	var elder_walking_status: Dictionary = elder_walk_model.call("get_character_status")
+	if not bool(elder_walking_status.get("animation_playing", false)) or not str(elder_walking_status.get("current_animation", "")).to_lower().contains("walk"):
+		_fail("Elder NPC did not start its imported walk cycle")
 		return
 	if adult_walk_model == null:
 		_fail("No adult GLB model was available for walk animation acceptance")
