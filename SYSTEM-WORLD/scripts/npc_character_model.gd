@@ -115,10 +115,12 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			outfit_id = "royal"
 		appearance_profile["resolved_outfit_id"] = outfit_id
 		if uses_cinematic_assistant_asset:
-			# The Ara3D GLB already contains authored skin, eye, hair, clothing,
-			# face morphs and accessories. Do not flatten or recolor its materials.
-			var authored_accessories: Array = appearance_profile.get("authored_accessories", [])
-			job_accessory_mesh_count = authored_accessories.size()
+			# The Ara3D GLB already contains authored skin, eye, hair, clothing
+			# and face morphs. Preserve its PBR materials and add leader insignia
+			# as lightweight bone-attached geometry.
+			var cinematic_skeleton := _find_skeleton(imported_model)
+			if is_instance_valid(cinematic_skeleton):
+				_apply_profession_accessories(cinematic_skeleton)
 		else:
 			set_appearance(palette_index)
 			set_outfit(outfit_id, palette_index)
@@ -398,7 +400,14 @@ func _apply_profession_accessories(skeleton: Skeleton3D) -> void:
 	if is_instance_valid(outfit_attachment):
 		outfit_attachment.queue_free()
 	job_accessory_mesh_count = 0
-	outfit_attachment = _make_bone_attachment(skeleton, "chest", "ProfessionAccessories")
+	var torso_bone := ""
+	for candidate in ["chest", "spine3", "spine2", "spine1", "spine", "Chest", "Spine2", "Spine1"]:
+		if skeleton.find_bone(candidate) >= 0:
+			torso_bone = candidate
+			break
+	if torso_bone.is_empty():
+		return
+	outfit_attachment = _make_bone_attachment(skeleton, torso_bone, "ProfessionAccessories")
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color8(188, 145, 65)
 	gold.metallic = 0.42
@@ -1023,7 +1032,6 @@ func get_character_status() -> Dictionary:
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
 		"uses_cinematic_assistant_asset": uses_cinematic_assistant_asset,
-		"authored_accessories": appearance_profile.get("authored_accessories", []),
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
 		"mesh_instance_count": mesh_count,
