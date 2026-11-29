@@ -98,6 +98,9 @@ func _run_miyar_acceptance() -> void:
 		return
 	fallback_npc.call("set_activity", "walk")
 	fallback_npc.call("_process", 0.2)
+	if fallback_body.position.y <= 0.001:
+		_fail("Generic NPC fallback walk cycle did not add natural body motion.")
+		return
 	var fallback_skeleton: Skeleton3D = fallback_npc.get("skeleton")
 	var left_thigh := fallback_skeleton.find_bone("left_thigh")
 	if left_thigh < 0 or fallback_skeleton.get_bone_pose_rotation(left_thigh).is_equal_approx(Quaternion.IDENTITY):
