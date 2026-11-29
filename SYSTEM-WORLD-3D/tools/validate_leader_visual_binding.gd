@@ -66,6 +66,18 @@ func _run() -> void:
 		if not binder.has_method("attach_approved_model") or not binder.has_method("has_approved_model"):
 			_fail(str(spec.name) + " visual binder API is incomplete")
 			return
+		if leader.get("leader_visual_binder") != binder:
+			_fail(str(spec.name) + " controller did not resolve its dedicated visual binder")
+			return
+		if not binder.has_signal("approved_model_attached") or not binder.has_signal("approved_model_missing") or not binder.has_signal("approved_model_rejected"):
+			_fail(str(spec.name) + " visual binder lifecycle signals are incomplete")
+			return
+		if bool(binder.call("attach_approved_model", "res://assets/leaders/missing_test_asset.glb")):
+			_fail(str(spec.name) + " accepted a nonexistent approved visual asset")
+			return
+		if str(binder.call("get_visual_status")) != "approved_asset_missing":
+			_fail(str(spec.name) + " did not report a missing approved visual asset")
+			return
 		if bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " unexpectedly loaded an unverified visual asset")
 			return
@@ -111,7 +123,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_guard=true")
 	quit(0)
 
 
