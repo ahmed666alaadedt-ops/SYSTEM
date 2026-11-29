@@ -61,6 +61,16 @@ func _run_adam_acceptance() -> void:
 	if _find_blend_shape_weight(preview, "mouthSmile") < 0.5:
 		_fail("Adam's happy facial expression did not drive the mouth blend shape.")
 		return
+	# A blink must be temporary and restore the active expression afterwards.
+	preview.set("_blink_timer", 0.0)
+	preview.call("_process", 0.016)
+	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5 or _find_blend_shape_weight(preview, "eyeBlinkRight") < 0.5:
+		_fail("Adam idle blink did not close both eyes during the expression test.")
+		return
+	preview.call("_process", 0.13)
+	if _find_blend_shape_weight(preview, "mouthSmile") < 0.5 or _find_blend_shape_weight(preview, "eyeBlinkLeft") > 0.03 or _find_blend_shape_weight(preview, "eyeBlinkRight") > 0.03:
+		_fail("Adam blink did not restore his active happy expression and reopen both eyes.")
+		return
 	if not bool(character_status.get("idle_blink_enabled", false)):
 		_fail("Adam idle facial animation is not enabled.")
 		return
