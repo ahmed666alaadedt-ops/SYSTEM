@@ -325,10 +325,15 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(skeleton):
 		return
 	var swing := sin(walk_time) * (WALK_SWING if walking else 0.018)
+	if is_instance_valid(body_root):
+		body_root.position.y = absf(sin(walk_time * 2.0)) * 0.025 if walking else sin(walk_time * 0.7) * 0.004
+	_set_bone_rotation("pelvis", sin(walk_time) * 0.025 if walking else sin(walk_time * 0.5) * 0.004)
 	_set_bone_rotation("left_thigh", swing)
 	_set_bone_rotation("right_thigh", -swing)
 	_set_bone_rotation("left_calf", maxf(0.0, -swing) * 0.85)
 	_set_bone_rotation("right_calf", maxf(0.0, swing) * 0.85)
+	_set_bone_rotation("left_foot", maxf(0.0, swing) * 0.22)
+	_set_bone_rotation("right_foot", maxf(0.0, -swing) * 0.22)
 	_set_bone_rotation("left_upper_arm", -swing * 0.68)
 	_set_bone_rotation("right_upper_arm", swing * 0.68)
 	_set_bone_rotation("left_forearm", -0.08 if walking else 0.0)
