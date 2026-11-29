@@ -39,6 +39,32 @@ func _run_miyar_acceptance() -> void:
 	if fallback_body == null or fallback_body.scale.x <= 1.0:
 		_fail("Generic NPC fallback did not apply the requested body type and proportions.")
 		return
+	var left_iris := fallback_npc.find_child("LeftIris", true, false) as MeshInstance3D
+	var face_mesh := fallback_npc.find_child("Face", true, false) as MeshInstance3D
+	if left_iris == null or face_mesh == null:
+		_fail("Generic NPC fallback face details could not be resolved.")
+		return
+	var iris_material := left_iris.material_override as StandardMaterial3D
+	var face_material := face_mesh.material_override as StandardMaterial3D
+	if iris_material == null or iris_material.albedo_color.g < 0.4:
+		_fail("Generic NPC fallback did not apply the selected green eye color.")
+		return
+	if face_material == null or face_material.albedo_color.r > 0.5 or face_mesh.scale.x < 0.42:
+		_fail("Generic NPC fallback did not apply the selected skin tone and wide face shape.")
+		return
+	var left_eye_white := fallback_npc.find_child("LeftEyeWhite", true, false) as MeshInstance3D
+	var right_eye_white := fallback_npc.find_child("RightEyeWhite", true, false) as MeshInstance3D
+	var left_eye_open_scale := left_eye_white.scale.y
+	var right_eye_open_scale := right_eye_white.scale.y
+	fallback_npc.set("blink_timer", 0.0)
+	fallback_npc.call("_process", 0.016)
+	if left_eye_white.scale.y >= left_eye_open_scale * 0.2 or right_eye_white.scale.y >= right_eye_open_scale * 0.2:
+		_fail("Generic NPC fallback did not close both eyes during its idle blink.")
+		return
+	fallback_npc.call("_process", 0.13)
+	if not is_equal_approx(left_eye_white.scale.y, left_eye_open_scale) or not is_equal_approx(right_eye_white.scale.y, right_eye_open_scale):
+		_fail("Generic NPC fallback did not reopen both eyes after blinking.")
+		return
 	fallback_npc.call("set_activity", "walk")
 	fallback_npc.call("_process", 0.2)
 	var fallback_skeleton: Skeleton3D = fallback_npc.get("skeleton")
