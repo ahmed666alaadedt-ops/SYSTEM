@@ -1026,7 +1026,7 @@ func get_character_status() -> Dictionary:
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
-	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("jawOpen")
+	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("eyeBlinkRight") and blend_shape_names.has("jawOpen")
 	var has_speech_morphs := speech_blend_shape_count >= 14
 	var has_embedded_blink_animation := false
 	for clip_name in clip_names:
