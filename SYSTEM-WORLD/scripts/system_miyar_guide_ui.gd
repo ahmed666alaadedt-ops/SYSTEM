@@ -227,7 +227,9 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
         "job": "hunter_guild_leader",
         "world_id": "modern",
         "is_player_character": false,
-        "enable_idle_blink": true
+        "enable_idle_blink": true,
+        "model_path": "res://assets/characters/assistants/desktop/SYSTEM_Miyar_Cinematic.glb",
+        "model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Miyar_Mobile.glb"
     }, 4)
     miyar_preview_model.rotation.y = PI
     miyar_preview_model.scale = Vector3.ONE * 0.88
