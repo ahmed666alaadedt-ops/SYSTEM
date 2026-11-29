@@ -95,6 +95,18 @@ func _run_adam_acceptance() -> void:
 	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5:
 		_fail("Adam cinematic GLB did not execute its idle blink morph.")
 		return
+	preview.call("set_viseme_weights", {"aa": 0.45, "O": 0.3})
+	if absf(_find_blend_shape_weight(preview, "viseme_aa") - 0.45) > 0.03:
+		_fail("Adam speech viseme driver did not apply the requested blend weight.")
+		return
+	preview.call("set_facial_expression", "happy")
+	if _find_blend_shape_weight(preview, "mouthSmile") < 0.5:
+		_fail("Adam happy facial expression did not drive the mouth blend shape.")
+		return
+	preview.call("set_facial_expression", "serious")
+	if _find_blend_shape_weight(preview, "mouthSmile") > 0.03:
+		_fail("Adam serious expression did not clear the previous smile blend shape.")
+		return
 	adam_ui.call("open_guide", "floors")
 	if str(adam_ui.get("section_title").text) != "رحلة البرج — 200 طابق":
 		_fail("Adam floor information section did not load.")
