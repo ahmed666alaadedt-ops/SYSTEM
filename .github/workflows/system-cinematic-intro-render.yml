@@ -11,6 +11,12 @@ on:
     paths:
       - "SYSTEM-WORLD/scripts/system_cinematic_intro_director.gd"
       - "SYSTEM-WORLD/scenes/system_cinematic_intro.tscn"
+      - "SYSTEM-WORLD/scripts/world_manager.gd"
+      - "SYSTEM-WORLD/scripts/npc_character_model.gd"
+      - "SYSTEM-WORLD/scripts/modern_world_region_manager.gd"
+      - "SYSTEM-WORLD/scripts/historical_world_manager.gd/**"
+      - "SYSTEM-WORLD/scripts/fantasy_world_manager.gd"
+      - "SYSTEM-WORLD/scripts/greed_island_manager.gd"
       - ".github/workflows/system-cinematic-intro-render.yml"
   workflow_dispatch:
 
