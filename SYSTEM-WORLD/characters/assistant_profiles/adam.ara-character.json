@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Corporate High-Flier",
+  "params": {
+    "name": "SYSTEM_Adam_Cinematic",
+    "seed": 20261130,
+    "gender": 1,
+    "ageYears": 35,
+    "muscle": 0.66,
+    "weight": 0.53,
+    "height": 0.64,
+    "proportions": 0.55,
+    "skin": "auto",
+    "skinTint": "#BF916F",
+    "eyes": "darkbrown",
+    "eyebrows": "eyebrow003",
+    "eyelashes": "none",
+    "hair": "short02",
+    "hairColor": "#211A16",
+    "facialHair": "none",
+    "outfit": "male_elegantsuit01",
+    "accessories": [
+      "watch_gold",
+      "earpiece",
+      "epaulette_accent"
+    ],
+    "outfitTint": "#E0D4C0",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "restPose": "A",
+    "animations": true,
+    "expression": "determined",
+    "faceShapes": true,
+    "speechShapes": true,
+    "teeth": "teeth_shape01",
+    "tongue": true
+  }
+}
