@@ -219,6 +219,8 @@ func _location_for_action(npc: Dictionary, action: String, seed_index: int) -> V
 	match action:
 		"work":
 			return anchor + Vector3(block_x + 42.0, 0.0, block_z - 18.0)
+		"school":
+			return anchor + Vector3(block_x - 22.0, 0.0, block_z + 34.0)
 		"eat", "drink":
 			return anchor + Vector3(block_x + 18.0, 0.0, block_z + 26.0)
 		"socialize", "family":
