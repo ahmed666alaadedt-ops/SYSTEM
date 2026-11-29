@@ -98,6 +98,9 @@ func _run_adam_acceptance() -> void:
 	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5:
 		_fail("Adam cinematic GLB did not execute its idle blink morph.")
 		return
+	if _find_blend_shape_weight(preview, "eyeBlinkRight") < 0.5:
+		_fail("Adam cinematic GLB did not blink the right eye with the left eye.")
+		return
 	preview.call("set_viseme_weights", {"aa": 0.45, "O": 0.3})
 	if absf(_find_blend_shape_weight(preview, "viseme_aa") - 0.45) > 0.03:
 		_fail("Adam speech viseme driver did not apply the requested blend weight.")
