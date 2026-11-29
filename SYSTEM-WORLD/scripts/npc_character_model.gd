@@ -251,22 +251,33 @@ func _apply_activity_animation(value: String) -> void:
 	elif requested in ["attack", "combat", "fight"]:
 		candidates = ["Attack_Animation", "Attack"]
 	var available := animation_player.get_animation_list()
+	var selected_clip := _find_activity_animation_clip(candidates, available)
+	if selected_clip.is_empty() and requested not in ["attack", "combat", "fight"]:
+		# Imported exporters often prefix clips with an armature or take name.
+		# Only use a safe idle clip as a last resort; never pick the first clip.
+		selected_clip = _find_activity_animation_clip(["idle"], available)
+	if selected_clip.is_empty():
+		push_warning("SYSTEM NPC: no safe animation clip for activity " + value)
+		return
+	# Population managers can request the same activity every update. Preserve
+	# playback position rather than restarting the clip each time.
+	if animation_player.current_animation == selected_clip and animation_player.is_playing():
+		return
+	animation_player.play(selected_clip)
+
+
+func _find_activity_animation_clip(candidates: Array[String], available: PackedStringArray) -> String:
 	for candidate in candidates:
 		for animation_name in available:
 			if str(animation_name).to_lower() == candidate.to_lower():
-				# Population and companion managers may request the same activity
-				# every frame. Keep the current clip running instead of resetting
-				# its playback position on every update.
-				if animation_player.current_animation == animation_name and animation_player.is_playing():
-					return
-				animation_player.play(animation_name)
-				return
-	# Never default to the first imported clip: it may be an attack animation.
-	for animation_name in available:
-		if "idle" in str(animation_name).to_lower():
-			animation_player.play(animation_name)
-			return
-	push_warning("SYSTEM NPC: no safe animation clip for activity " + value)
+				return str(animation_name)
+	for candidate in candidates:
+		var normalized_candidate := candidate.to_lower().replace("_", "").replace(" ", "")
+		for animation_name in available:
+			var normalized_name := str(animation_name).to_lower().replace("_", "").replace(" ", "")
+			if normalized_name.contains(normalized_candidate):
+				return str(animation_name)
+	return ""
 
 func set_appearance(variant_index: int = 0) -> void:
 	if not is_instance_valid(imported_model):
