@@ -7,13 +7,13 @@
     "name": "SYSTEM_Adam_Cinematic",
     "seed": 20261130,
     "gender": 1,
-    "ageYears": 35,
-    "muscle": 0.66,
+    "ageYears": 30,
+    "muscle": 0.52,
     "weight": 0.53,
-    "height": 0.64,
+    "height": 0.62,
     "proportions": 0.55,
     "skin": "auto",
-    "skinTint": "#BF916F",
+    "skinTint": "#D3A17D",
     "eyes": "darkbrown",
     "eyebrows": "eyebrow003",
     "eyelashes": "none",
@@ -21,7 +21,7 @@
     "hairColor": "#211A16",
     "facialHair": "none",
     "outfit": "male_elegantsuit01",
-    "outfitTint": "#FFFFFF",
+    "outfitTint": "#101827",
     "rig": "full",
     "faceBones": true,
     "restPose": "A",
@@ -32,32 +32,33 @@
     "teeth": "teeth_shape01",
     "tongue": true,
     "modifiers": {
-      "head/head-square": 0.42,
-      "head/head-rectangular": 0.16,
-      "eyes/eye-scale": -0.04,
-      "nose/nose-scale-depth": 0.1,
-      "nose/nose-point-width": -0.08,
-      "cheek/cheek-bones": 0.16,
-      "cheek/cheek-inner": -0.08,
-      "chin/chin-width": 0.18,
-      "chin/chin-prominent": 0.16,
-      "chin/chin-cleft": 0.18,
-      "mouth/mouth-lowerlip-volume": -0.06
+      "head/head-square": 0.24,
+      "head/head-oval": 0.22,
+      "head/head-rectangular": 0.08,
+      "eyes/eye-scale": -0.02,
+      "nose/nose-scale-depth": 0.08,
+      "nose/nose-point-width": -0.06,
+      "cheek/cheek-bones": 0.14,
+      "cheek/cheek-inner": -0.05,
+      "chin/chin-width": 0.12,
+      "chin/chin-prominent": 0.12,
+      "chin/chin-cleft": 0.1,
+      "mouth/mouth-lowerlip-volume": -0.04
     },
     "shoes": "oxfords",
     "garmentStyles": {
       "suit_jacket": {
         "pattern": "suiting",
-        "color": "#111318",
-        "color2": "#B88B3B"
+        "color": "#101827",
+        "color2": "#176BC1"
       },
       "suit_trousers": {
         "pattern": "suiting",
-        "color": "#15171C"
+        "color": "#111827"
       },
       "suit_shirt_tie": {
         "pattern": "solid",
-        "color": "#8B1E2D"
+        "color": "#0B2038"
       }
     }
   }
