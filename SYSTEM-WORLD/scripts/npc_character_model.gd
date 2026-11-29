@@ -617,10 +617,11 @@ func _apply_blend_shape_expression(expression: String) -> void:
 		_set_blend_shape_weights({"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}, false)
 		return
 
-	# Clear only expression channels. Lip-sync visemes and blink channels remain
-	# independently controlled and can safely overlap with facial expressions.
+	# Clear only expression channels and release a completed blink. Lip-sync
+	# visemes remain independently controlled and can safely overlap.
 	if not is_instance_valid(imported_model):
 		return
+	_set_blend_shape_weights({"eyeBlinkLeft": 0.0, "eyeBlinkRight": 0.0}, false)
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
