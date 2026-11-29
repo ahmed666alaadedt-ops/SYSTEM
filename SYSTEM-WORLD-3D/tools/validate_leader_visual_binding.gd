@@ -231,6 +231,32 @@ func _run() -> void:
 		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "metadata_only_visual_adapter_missing":
 			_fail(str(spec.name) + " did not expose the metadata-only outfit visual limitation")
 			return
+		# Install a QA-only adapter on the temporary fixture to prove both success and rejection paths.
+		var adapter_script := GDScript.new()
+		adapter_script.source_code = "extends Node3D\\nvar accept_system_outfit := true\\nfunc apply_system_outfit(_outfit_data: Dictionary, _world_id: String, _outfit_id: String = \"\") -> bool:\\n\\treturn accept_system_outfit\\n"
+		if adapter_script.reload() != OK:
+			_fail(str(spec.name) + " could not compile the temporary outfit adapter fixture")
+			return
+		attached_model.set_script(adapter_script)
+		attached_model.set("accept_system_outfit", true)
+		var approved_outfit: Dictionary = Wardrobe.get_miyar_outfit("modern") if str(spec.id) == "system_miyar" else Wardrobe.get_adam_outfit("modern")
+		if not bool(binder.call("apply_outfit_visuals", approved_outfit, "modern", "formal_suit")):
+			_fail(str(spec.name) + " did not accept a successful visual outfit adapter response")
+			return
+		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "visual_outfit_applied" or str(binder.get_meta("system_outfit_visual_status", "")) != "visual_outfit_applied":
+			_fail(str(spec.name) + " did not publish successful outfit application status on both binder and attached model")
+			return
+		attached_model.set("accept_system_outfit", false)
+		if bool(binder.call("apply_outfit_visuals", approved_outfit, "modern", "formal_suit")):
+			_fail(str(spec.name) + " reported success after the visual outfit adapter rejected the outfit")
+			return
+		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "visual_outfit_adapter_rejected" or str(binder.get_meta("system_outfit_visual_status", "")) != "visual_outfit_adapter_rejected":
+			_fail(str(spec.name) + " did not publish adapter rejection status on both binder and attached model")
+			return
+		if str(binder.call("get_visual_status")) != "approved_model_attached" or not bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " outfit adapter rejection corrupted the approved model attachment state")
+			return
+		attached_model.set("accept_system_outfit", true)
 		wardrobe_manager.change_world("history")
 		if str(attached_model.get_meta("system_outfit_world", "")) != "history":
 			_fail(str(spec.name) + " attached visual did not receive the updated world outfit")
