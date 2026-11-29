@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/system_account_menu.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/system_player_progression.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/system_miyar_guide_ui.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/system_adam_power_tower_ui.gd" id="9"]
 
 [node name="SYSTEMWorld" type="Node3D"]
 script = ExtResource("1")
@@ -32,8 +33,6 @@ script = ExtResource("6")
 
 [node name="MiyarGuideUI" type="CanvasLayer" parent="."]
 script = ExtResource("8")
-
-[ext_resource type="Script" path="res://scripts/system_adam_power_tower_ui.gd" id="9"]
 
 [node name="AdamPowerTowerUI" type="CanvasLayer" parent="."]
 script = ExtResource("9")
