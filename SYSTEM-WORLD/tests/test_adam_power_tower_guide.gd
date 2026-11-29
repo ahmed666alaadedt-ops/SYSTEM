@@ -87,6 +87,11 @@ func _run_adam_acceptance() -> void:
 	if not adam_panel.visible:
 		_fail("Adam welcome guide did not open.")
 		return
+	preview.set("_blink_timer", 0.01)
+	await get_tree().process_frame
+	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5:
+		_fail("Adam cinematic GLB did not execute its idle blink morph.")
+		return
 	adam_ui.call("open_guide", "floors")
 	if str(adam_ui.get("section_title").text) != "رحلة البرج — 200 طابق":
 		_fail("Adam floor information section did not load.")
