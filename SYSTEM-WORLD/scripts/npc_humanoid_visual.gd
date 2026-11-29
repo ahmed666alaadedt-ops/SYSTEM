@@ -32,6 +32,8 @@ var mouth_mesh: MeshInstance3D
 var left_brow_mesh: MeshInstance3D
 var right_brow_mesh: MeshInstance3D
 var mouth_base_scale := Vector3.ONE
+var expression_mouth_multiplier := 1.0
+var speech_mouth_open := 0.0
 
 func _ready() -> void:
 	_ensure_rig_initialized()
@@ -331,32 +333,77 @@ func _cache_eye_meshes() -> void:
 
 func set_facial_expression(expression: String) -> void:
 	current_expression = expression.to_lower()
-	if not is_instance_valid(mouth_mesh):
-		return
-	mouth_mesh.scale = mouth_base_scale
-	mouth_mesh.rotation.z = 0.0
+	expression_mouth_multiplier = 1.0
+	if is_instance_valid(mouth_mesh):
+		mouth_mesh.rotation.z = 0.0
 	if is_instance_valid(left_brow_mesh):
 		left_brow_mesh.rotation.z = 0.0
 	if is_instance_valid(right_brow_mesh):
 		right_brow_mesh.rotation.z = 0.0
 	match current_expression:
 		"happy", "فرح", "سعيد":
-			mouth_mesh.scale = mouth_base_scale * Vector3(1.12, 1.65, 1.0)
+			expression_mouth_multiplier = 1.65
 			if is_instance_valid(left_brow_mesh):
 				left_brow_mesh.rotation.z = -0.08
 			if is_instance_valid(right_brow_mesh):
 				right_brow_mesh.rotation.z = 0.08
 		"sad", "حزين":
-			mouth_mesh.scale = mouth_base_scale * Vector3(1.08, 0.65, 1.0)
-			mouth_mesh.rotation.z = PI
+			expression_mouth_multiplier = 0.65
+			if is_instance_valid(mouth_mesh):
+				mouth_mesh.rotation.z = PI
 		"angry", "غاضب", "serious", "جاد":
-			mouth_mesh.scale = mouth_base_scale * Vector3(1.12, 0.72, 1.0)
+			expression_mouth_multiplier = 0.72
 			if is_instance_valid(left_brow_mesh):
 				left_brow_mesh.rotation.z = 0.18
 			if is_instance_valid(right_brow_mesh):
 				right_brow_mesh.rotation.z = -0.18
 		"surprised", "مندهش":
-			mouth_mesh.scale = mouth_base_scale * Vector3(0.9, 2.2, 1.0)
+			expression_mouth_multiplier = 2.2
+	_apply_mouth_pose()
+
+
+func set_viseme(viseme_id: String, weight: float = 1.0) -> void:
+	set_viseme_weights({viseme_id: clampf(weight, 0.0, 1.0)})
+
+
+func set_viseme_weights(weights: Dictionary) -> void:
+	var aa := 0.0
+	var ee := 0.0
+	var oo := 0.0
+	var uu := 0.0
+	var dd := 0.0
+	var th := 0.0
+	var kk := 0.0
+	var pp := 0.0
+	for key in weights.keys():
+		var name := str(key).strip_edges().to_lower()
+		if name == "sil":
+			continue
+		if not name.begins_with("viseme_"):
+			name = "viseme_" + name
+		var value := clampf(float(weights[key]), 0.0, 1.0)
+		match name:
+			"viseme_aa": aa = value
+			"viseme_e": ee = value
+			"viseme_o": oo = value
+			"viseme_u": uu = value
+			"viseme_dd": dd = value
+			"viseme_th": th = value
+			"viseme_kk": kk = value
+			"viseme_pp": pp = value
+	speech_mouth_open = clampf(aa * 0.9 + ee * 0.38 + oo * 0.7 + uu * 0.58 + dd * 0.28 + th * 0.22 + kk * 0.3 - pp * 0.35, 0.0, 1.0)
+	_apply_mouth_pose()
+
+
+func clear_visemes() -> void:
+	speech_mouth_open = 0.0
+	_apply_mouth_pose()
+
+
+func _apply_mouth_pose() -> void:
+	if not is_instance_valid(mouth_mesh):
+		return
+	mouth_mesh.scale = mouth_base_scale * Vector3(1.0, maxf(expression_mouth_multiplier, 1.0 + speech_mouth_open * 1.6), 1.0)
 
 
 func set_eye_direction(direction: Vector2) -> void:
