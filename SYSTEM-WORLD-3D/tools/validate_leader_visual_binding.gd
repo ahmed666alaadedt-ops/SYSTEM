@@ -67,6 +67,12 @@ func _run() -> void:
 		if str(binder.get("leader_id")) != str(spec.id):
 			_fail(str(spec.name) + " visual binder has the wrong leader identity")
 			return
+		if str(binder.call("get_visual_status")) != "waiting_for_approved_asset":
+			_fail(str(spec.name) + " must begin in the explicit approved-asset waiting state")
+			return
+		if not str(binder.get("approved_model_path")).is_empty():
+			_fail(str(spec.name) + " scene must not silently point at an unverified visual asset")
+			return
 		if not binder.has_method("attach_approved_model") or not binder.has_method("has_approved_model"):
 			_fail(str(spec.name) + " visual binder API is incomplete")
 			return
@@ -151,7 +157,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true missing_asset_guard=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true missing_asset_guard=true")
 	quit(0)
 
 
