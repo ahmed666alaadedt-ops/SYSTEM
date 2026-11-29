@@ -204,6 +204,7 @@ func _rebuild_topic_buttons(assistant_id: String) -> void:
 	if not is_instance_valid(topics_grid):
 		return
 	for child in topics_grid.get_children():
+		topics_grid.remove_child(child)
 		child.queue_free()
 	var data: Dictionary = ASSISTANT_CONTENT[assistant_id]
 	var topics: Array = data.get("topics", [])
