@@ -172,7 +172,7 @@ func _build_adam_3d_preview(parent: HBoxContainer) -> void:
 	viewport.size = Vector2i(256, 320)
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	preview_container.add_child(viewport)
 
 	var stage := Node3D.new()
