@@ -141,6 +141,27 @@ func _find_animation_for_alias(animation_alias: String) -> StringName:
 	return &""
 
 
+func apply_outfit_visuals(outfit_data: Dictionary, world_id: String, outfit_id: String = "") -> bool:
+	if not is_instance_valid(attached_model):
+		return false
+	var safe_outfit := outfit_data.duplicate(true)
+	set_meta("system_outfit_visual_world", world_id)
+	set_meta("system_outfit_visual_id", outfit_id)
+	if not attached_model.has_method("apply_system_outfit"):
+		visual_status = "metadata_only_visual_adapter_missing"
+		set_meta("system_visual_status", visual_status)
+		set_meta("system_outfit_visual_status", visual_status)
+		return false
+	var applied: Variant = attached_model.call("apply_system_outfit", safe_outfit, world_id, outfit_id)
+	if bool(applied):
+		visual_status = "visual_outfit_applied"
+	else:
+		visual_status = "visual_outfit_adapter_rejected"
+	set_meta("system_visual_status", visual_status)
+	set_meta("system_outfit_visual_status", visual_status)
+	return bool(applied)
+
+
 func has_approved_model() -> bool:
 	return is_instance_valid(attached_model)
 
