@@ -60,6 +60,7 @@ enum MovementState {
 @export var presenting_animation: StringName = &"presenting"
 
 var animation_player: AnimationPlayer
+var leader_visual_binder: Node
 var voice_player: AudioStreamPlayer3D
 var follow_target: Node3D
 
@@ -88,6 +89,8 @@ func _ready() -> void:
 	follow_target = get_node_or_null(
 		follow_target_path
 	) as Node3D
+
+	leader_visual_binder = get_node_or_null("CharacterModelRoot/ApprovedVisualBinder")
 
 	# Leaders remain at their assigned world locations; they are not player followers.
 	is_following = false
@@ -435,19 +438,21 @@ func explain_game(
 # ==========================================
 
 func has_animation(animation_name: StringName) -> bool:
-	if not is_instance_valid(animation_player):
-		return false
-
-	return animation_player.has_animation(animation_name)
+	if is_instance_valid(animation_player) and animation_player.has_animation(animation_name):
+		return true
+	if is_instance_valid(leader_visual_binder) and leader_visual_binder.has_method("has_leader_animation"):
+		return bool(leader_visual_binder.call("has_leader_animation", str(animation_name)))
+	return false
 
 
 func play_animation(animation_name: StringName) -> void:
-	if not is_instance_valid(animation_player):
-		return
-
-	if animation_player.has_animation(animation_name):
+	if is_instance_valid(animation_player) and animation_player.has_animation(animation_name):
 		if animation_player.current_animation != animation_name:
 			animation_player.play(animation_name)
+		return
+
+	if is_instance_valid(leader_visual_binder) and leader_visual_binder.has_method("play_leader_animation"):
+		leader_visual_binder.call("play_leader_animation", str(animation_name))
 
 
 func get_current_world() -> String:
