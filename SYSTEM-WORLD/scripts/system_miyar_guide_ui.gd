@@ -224,7 +224,7 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
         "hair_color": "brown",
         "eye_color": "hazel",
         "face_shape": "soft",
-        "job": "hunter",
+        "job": "hunter_guild_leader",
         "world_id": "modern",
         "is_player_character": false
     }, 4)
