@@ -107,6 +107,9 @@ func _run_miyar_acceptance() -> void:
 	if _find_blend_shape_weight(miyar_preview, "mouthSmile") < 0.5:
 		_fail("Mayar happy facial expression did not drive the mouth blend shape.")
 		return
+	if absf(_find_blend_shape_weight(miyar_preview, "viseme_aa") - 0.45) > 0.03 or absf(_find_blend_shape_weight(miyar_preview, "viseme_O") - 0.3) > 0.03:
+		_fail("Mayar facial expression unexpectedly cleared active speech visemes.")
+		return
 	# A blink must be temporary and restore the active expression afterwards.
 	miyar_preview.set("_blink_timer", 0.0)
 	miyar_preview.call("_process", 0.016)
@@ -116,6 +119,9 @@ func _run_miyar_acceptance() -> void:
 	miyar_preview.call("_process", 0.13)
 	if _find_blend_shape_weight(miyar_preview, "mouthSmile") < 0.5 or _find_blend_shape_weight(miyar_preview, "eyeBlinkLeft") > 0.03 or _find_blend_shape_weight(miyar_preview, "eyeBlinkRight") > 0.03:
 		_fail("Mayar blink did not restore her active happy expression and reopen both eyes.")
+		return
+	if absf(_find_blend_shape_weight(miyar_preview, "viseme_aa") - 0.45) > 0.03 or absf(_find_blend_shape_weight(miyar_preview, "viseme_O") - 0.3) > 0.03:
+		_fail("Mayar idle blink or expression restoration cleared active speech visemes.")
 		return
 
 	# Exercise the real on-screen button, not only the guide API.
