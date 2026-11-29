@@ -105,6 +105,16 @@ func _run() -> void:
 			_fail(str(spec.name) + " must retain the missing-asset diagnostic after a failed load")
 			return
 
+		if bool(binder.call("attach_approved_model", "")):
+			_fail(str(spec.name) + " accepted an empty approved visual path")
+			return
+		if str(binder.call("get_visual_status")) != "approved_asset_missing" or missing_signal_count != 2:
+			_fail(str(spec.name) + " did not report an empty asset path as missing exactly once")
+			return
+		if bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " mounted a model after an empty-path attempt")
+			return
+
 		var generic_path := "res://assets/characters/SYSTEM_Humanoid_Female.glb" if str(spec.id) == "system_miyar" else "res://assets/characters/SYSTEM_Humanoid_Male.glb"
 		var generic_loaded := bool(binder.call("attach_approved_model", generic_path))
 		if generic_loaded:
@@ -129,6 +139,17 @@ func _run() -> void:
 			return
 		if rejected_signal_count != 2:
 			_fail(str(spec.name) + " did not emit a rejection signal for the wrong identity folder")
+			return
+
+		var traversal_path := "res://assets/leaders/" + expected_leader_folder + "/../../shared/not_a_leader_asset.glb"
+		if bool(binder.call("attach_approved_model", traversal_path)):
+			_fail(str(spec.name) + " accepted a path that escapes its dedicated identity folder")
+			return
+		if str(binder.call("get_visual_status")) != "wrong_identity_asset_path":
+			_fail(str(spec.name) + " did not reject a normalized path outside its identity folder")
+			return
+		if rejected_signal_count != 3 or bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " did not safely reject the identity-folder traversal attempt")
 			return
 
 		var mock_player := AnimationPlayer.new()
@@ -157,7 +178,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true missing_asset_guard=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true")
 	quit(0)
 
 
