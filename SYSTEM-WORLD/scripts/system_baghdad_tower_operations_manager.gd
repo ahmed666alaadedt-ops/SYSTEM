@@ -409,6 +409,7 @@ func _create_miyar_guild_leader() -> void:
 			"world_id": "modern",
 			"is_player_character": false
 		}, 4)
+		model.name = "MiyarCharacterModel"
 		var model_status: Dictionary = model.call("get_character_status") if model.has_method("get_character_status") else {}
 		if model.has_method("set_outfit") and not bool(model_status.get("uses_cinematic_assistant_asset", false)):
 			model.call("set_outfit", "hunter_staff", 4)
