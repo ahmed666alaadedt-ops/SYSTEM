@@ -216,6 +216,8 @@ func _apply_activity_animation(value: String) -> void:
 		candidates = ["Walk_Cycle", "Walk", "Walking"]
 	elif requested in ["defend", "block", "protect"]:
 		candidates = ["Block_Animation", "Block"]
+	elif requested in ["talk", "talking", "speak", "present", "يتكلم"]:
+		candidates = ["talk_gestures", "Talk_with_gestures", "Talk with gestures", "talk"]
 	elif requested in ["jump", "leap"]:
 		candidates = ["Jump_Animation", "Jump"]
 	elif requested in ["attack", "combat", "fight"]:
@@ -678,6 +680,7 @@ func set_eye_direction(direction: Vector2) -> void:
 			skeleton.set_bone_pose_rotation(bone_index, yaw * pitch)
 
 func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
+	appearance_profile["resolved_outfit_id"] = outfit_id
 	if not is_instance_valid(imported_model):
 		return
 	var palettes := {
@@ -1017,7 +1020,7 @@ func get_character_status() -> Dictionary:
 		"hairstyle_mesh_count": hairstyle_mesh_count,
 		"face_detail_mesh_count": face_detail_mesh_count,
 		"job_accessory_mesh_count": job_accessory_mesh_count,
-		"outfit_id": str(appearance_profile.get("job", "civilian")),
+		"outfit_id": str(appearance_profile.get("resolved_outfit_id", appearance_profile.get("job", "civilian"))),
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity
 	}
