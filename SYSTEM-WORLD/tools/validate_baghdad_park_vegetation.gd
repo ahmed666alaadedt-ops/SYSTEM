@@ -67,19 +67,16 @@ func _run() -> void:
 	if canopy_material == null or not canopy_material.vertex_color_use_as_albedo:
 		_fail("Park canopy material does not render per-instance vertex colours.")
 		return
-	# Validate the exact palette assigned to the GPU instances. Godot's headless
-	# dummy renderer does not expose a reliable readback of the MultiMesh buffer.
+	# Godot's headless dummy renderer cannot reliably read back MultiMesh colours.
+	# Validate the exact palette assigned to set_instance_color() instead.
 	var assigned_colours: Array = canopies.get_meta("system_vegetation_instance_colours", [])
-	if assigned_colours.size() != records.size():
-		_fail("Park canopy assigned palette does not match the generated tree instances.")
-		return
 	var canopy_colour_variants := {}
 	for instance_colour in assigned_colours:
 		if instance_colour is Color:
-			canopy_colour_variants[instance_colour.to_html(false)] = true
-	print("Baghdad park vegetation assigned palette: %d unique colours." % canopy_colour_variants.size())
-	if canopy_colour_variants.size() < 3:
-		_fail("Park canopy packed instance colours do not provide enough visual variation.")
+			canopy_colour_variants[(instance_colour as Color).to_html(false)] = true
+	print("Baghdad park vegetation validation colour palette: %d variants." % canopy_colour_variants.size())
+	if assigned_colours.size() != canopies.multimesh.instance_count or canopy_colour_variants.size() < 3:
+		_fail("Park canopy assigned colours do not provide enough visual variation.")
 		return
 	var repeat_cell := Node3D.new()
 	repeat_cell.name = "ParkVegetationDeterminismValidationCell"
