@@ -406,6 +406,8 @@ func _create_miyar_guild_leader() -> void:
 		"body_type": "average",
 		"job": "hunter_guild_leader",
 		"enable_idle_blink": true,
+		"model_path": "res://assets/characters/assistants/desktop/SYSTEM_Miyar_Cinematic.glb",
+		"model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Miyar_Mobile.glb",
 		"occupation": "association_director",
 		"world_id": "modern",
 		"is_player_character": false
