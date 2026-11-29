@@ -10,6 +10,7 @@ signal outfit_changed(
 	world_id: String,
 	outfit_data: Dictionary
 )
+signal outfit_selected(character_name: String, world_id: String, outfit_data: Dictionary)
 
 const WardrobeData = preload(
 	"res://scripts/system_character_wardrobe.gd"
@@ -182,3 +183,40 @@ func get_outfit_title(
 		outfit = get_miyar_outfit()
 
 	return str(outfit.get("title", ""))
+
+# ==========================================
+# SHARED WARDROBE CATALOGUE API
+# ==========================================
+
+func get_shared_outfit_catalog() -> Array:
+	return WardrobeData.get_outfit_catalog()
+
+
+func get_outfits_for_current_world() -> Array:
+	return WardrobeData.get_outfits_for_world(current_world)
+
+
+func select_outfit_for_character(character: Node3D, outfit_id: String) -> bool:
+	if not is_instance_valid(character):
+		return false
+	if not WardrobeData.is_outfit_available_in_world(outfit_id, current_world):
+		push_warning("Outfit is not available in current world: " + outfit_id)
+		return false
+
+	var outfit: Dictionary = WardrobeData.get_outfit_by_id(outfit_id)
+	if outfit.is_empty():
+		return false
+
+	# Persist the selected catalogue entry on the character. Rendering is
+	# handled by the character's garment/attachment implementation.
+	character.set_meta("system_selected_outfit_id", outfit_id)
+	character.set_meta("system_selected_outfit_data", outfit.duplicate(true))
+	character.set_meta("system_selected_outfit_world", current_world)
+	outfit_selected.emit(character.name, current_world, outfit.duplicate(true))
+	return true
+
+
+func get_selected_outfit_id(character: Node3D) -> String:
+	if not is_instance_valid(character):
+		return ""
+	return str(character.get_meta("system_selected_outfit_id", ""))
