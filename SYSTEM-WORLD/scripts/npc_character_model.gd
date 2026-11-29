@@ -1067,6 +1067,11 @@ func get_character_status() -> Dictionary:
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
+	var fallback_visual_status: Dictionary = {}
+	if is_instance_valid(fallback_model) and fallback_model.has_method("get_skeleton_status"):
+		fallback_visual_status = fallback_model.call("get_skeleton_status")
+	var fallback_face_ready := int(fallback_visual_status.get("eye_detail_count", 0)) >= 6 and bool(fallback_visual_status.get("idle_blink_enabled", false))
+	var fallback_speech_ready := is_instance_valid(fallback_model) and fallback_model.has_method("set_viseme_weights")
 	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("eyeBlinkRight") and blend_shape_names.has("jawOpen")
 	var has_speech_morphs := speech_blend_shape_count >= 14
 	var has_embedded_blink_animation := false
@@ -1078,6 +1083,10 @@ func get_character_status() -> Dictionary:
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
+		"has_visual_rig": is_instance_valid(imported_model) or bool(fallback_visual_status.get("has_skeleton", false)),
+		"fallback_visual_status": fallback_visual_status,
+		"fallback_facial_animation_ready": fallback_face_ready,
+		"fallback_speech_animation_ready": fallback_speech_ready,
 		"uses_cinematic_assistant_asset": uses_cinematic_assistant_asset,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
