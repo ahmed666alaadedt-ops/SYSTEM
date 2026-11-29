@@ -21,11 +21,6 @@
     "hairColor": "#211A16",
     "facialHair": "none",
     "outfit": "male_elegantsuit01",
-    "accessories": [
-      "watch_gold",
-      "earpiece",
-      "epaulette_accent"
-    ],
     "outfitTint": "#FFFFFF",
     "rig": "full",
     "faceBones": true,
