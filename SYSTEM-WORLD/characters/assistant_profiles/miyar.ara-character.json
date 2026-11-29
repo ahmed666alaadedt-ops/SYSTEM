@@ -28,7 +28,7 @@
       "fine_pendant",
       "epaulette_accent"
     ],
-    "outfitTint": "#E5D8C4",
+    "outfitTint": "#FFFFFF",
     "detail": "high",
     "rig": "full",
     "faceBones": true,
@@ -51,6 +51,22 @@
       "mouth/mouth-cupidsbow": 0.12,
       "chin/chin-width": -0.08,
       "chin/chin-cleft": -0.1
+    },
+    "shoes": "heels",
+    "garmentStyles": {
+      "suit_jacket": {
+        "pattern": "suiting",
+        "color": "#171A22",
+        "color2": "#B88B3B"
+      },
+      "suit_trousers": {
+        "pattern": "suiting",
+        "color": "#171A22"
+      },
+      "silk_blouse": {
+        "pattern": "satin",
+        "color": "#E5DCCB"
+      }
     }
   }
 }
