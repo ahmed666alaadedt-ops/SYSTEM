@@ -35,14 +35,17 @@ func _run_adam_acceptance() -> void:
 	if str(character_status.get("model_source", "")) != "glb":
 		_fail("Adam preview did not load the rigged male GLB model.")
 		return
-	if not str(character_status.get("model_path", "")).ends_with("SYSTEM_Humanoid_Male.glb"):
+	if not str(character_status.get("model_path", "")).ends_with("SYSTEM_Adam_Cinematic.glb"):
 		_fail("Adam preview did not use the male character asset.")
 		return
 	if int(character_status.get("skeleton_count", 0)) < 1:
 		_fail("Adam's GLB character has no skeleton.")
 		return
-	if not bool(character_status.get("facial_controls_complete", false)):
-		_fail("Adam's character is missing facial control bones.")
+	if not bool(character_status.get("facial_animation_ready", false)):
+		_fail("Adam's facial expression and speech blend shapes are incomplete.")
+		return
+	if int(character_status.get("blend_shape_count", 0)) < 20 or int(character_status.get("speech_blend_shape_count", 0)) < 14:
+		_fail("Adam's facial morph or speech viseme count is too low.")
 		return
 	if not bool(character_status.get("idle_blink_enabled", false)):
 		_fail("Adam idle facial animation is not enabled.")
