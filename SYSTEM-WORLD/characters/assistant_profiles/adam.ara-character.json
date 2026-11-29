@@ -60,6 +60,9 @@
         "pattern": "solid",
         "color": "#0B2038"
       }
-    }
+    },
+    "glasses": "none",
+    "bag": "none",
+    "carry": "none"
   }
 }
