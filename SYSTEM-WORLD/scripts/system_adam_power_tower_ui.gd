@@ -27,9 +27,15 @@ var _preview_time := 0.0
 
 func _ready() -> void:
 	layer = 29
-	tower_manager = get_parent().get_node_or_null("PowerTowerManager")
 	_build_interface()
 	_show_section("welcome")
+	call_deferred("_bind_tower_manager")
+
+
+func _bind_tower_manager() -> void:
+	tower_manager = get_parent().get_node_or_null("PowerTowerManager")
+	if is_instance_valid(tower_manager):
+		refresh_guide()
 
 
 func _build_interface() -> void:
@@ -247,14 +253,27 @@ func toggle_panel() -> void:
 		return
 	guide_panel.visible = not guide_panel.visible
 	if guide_panel.visible:
+		_close_other_guide()
 		refresh_guide()
 
 
 func open_guide(section_id: String = "welcome") -> void:
 	if not is_instance_valid(guide_panel):
 		return
+	_close_other_guide()
 	guide_panel.show()
 	_show_section(section_id)
+
+
+func close_guide() -> void:
+	if is_instance_valid(guide_panel):
+		guide_panel.hide()
+
+
+func _close_other_guide() -> void:
+	var miyar_ui := get_parent().get_node_or_null("MiyarGuideUI")
+	if is_instance_valid(miyar_ui) and miyar_ui.has_method("close_guide"):
+		miyar_ui.call("close_guide")
 
 
 func refresh_guide() -> void:
@@ -335,5 +354,5 @@ func _next_floor_reward_text(status: Dictionary) -> String:
 		str(floor_data.get("rank", "-")),
 		str(floor_data.get("reward_xp", 0)),
 		str(floor_data.get("reward_credits", 0)),
-		", ".join(items)
+		item_names.join(", ")
 	]
