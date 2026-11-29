@@ -24,6 +24,10 @@ var height_type := "average"
 var hair_style := "short"
 var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
+var face_attachment: BoneAttachment3D
+var outfit_attachment: BoneAttachment3D
+var face_detail_mesh_count := 0
+var job_accessory_mesh_count := 0
 var is_player_character := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
@@ -83,6 +87,10 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			outfit_id = "civilian"
 		elif "guard" in role or "soldier" in role or "police" in role or "حارس" in role:
 			outfit_id = "guard"
+		elif "power_tower_leader" in role or "قائد برج القوة" in role:
+			outfit_id = "power_staff"
+		elif "hunter_guild_leader" in role or "hunter_association_leader" in role or "قائدة جمعية الصيادين" in role:
+			outfit_id = "hunter_staff"
 		elif "hunter" in role or "guild" in role or "صياد" in role:
 			outfit_id = "hunter"
 		elif "noble" in role or "royal" in role or "نبيل" in role:
@@ -303,6 +311,154 @@ func set_appearance(variant_index: int = 0) -> void:
 	var hair_rig := _find_skeleton(imported_model)
 	if is_instance_valid(hair_rig):
 		_apply_hair_style(hair_rig, hair_color)
+		_apply_face_details(hair_rig, skin_color)
+		_apply_profession_accessories(hair_rig)
+
+func _make_bone_attachment(skeleton: Skeleton3D, bone: String, attachment_name: String) -> BoneAttachment3D:
+	var attachment := BoneAttachment3D.new()
+	attachment.name = attachment_name
+	attachment.bone_name = bone
+	skeleton.add_child(attachment)
+	return attachment
+
+
+func _apply_face_details(skeleton: Skeleton3D, skin_color: Color) -> void:
+	if is_instance_valid(face_attachment):
+		face_attachment.queue_free()
+	face_detail_mesh_count = 0
+	face_attachment = _make_bone_attachment(skeleton, "head", "RuntimeFaceDetails")
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = _resolve_hair_color(str(appearance_profile.get("hair_color", "black")))
+	dark.roughness = 0.48
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = skin_color
+	skin.roughness = 0.64
+	skin.subsurf_scatter_enabled = true
+	skin.subsurf_scatter_strength = 0.12
+	var shape := str(appearance_profile.get("face_shape", "balanced")).to_lower()
+	var brow_height := 0.135
+	if shape in ["wide", "عريض"]:
+		brow_height = 0.125
+	elif shape in ["sharp", "حاد"]:
+		brow_height = 0.145
+	_add_face_capsule("LeftBrowRidge", Vector3(-0.078, brow_height, -0.132), Vector3(-0.018, brow_height + 0.008, -0.14), 0.008, dark)
+	_add_face_capsule("RightBrowRidge", Vector3(0.018, brow_height + 0.008, -0.14), Vector3(0.078, brow_height, -0.132), 0.008, dark)
+	var cheek_size := Vector3(0.045, 0.032, 0.018)
+	if shape in ["soft", "ناعم", "round", "مستدير"]:
+		cheek_size = Vector3(0.05, 0.038, 0.02)
+	elif shape in ["sharp", "حاد"]:
+		cheek_size = Vector3(0.038, 0.027, 0.017)
+	_add_face_sphere("LeftCheekContour", Vector3(-0.09, -0.005, -0.105), cheek_size, skin)
+	_add_face_sphere("RightCheekContour", Vector3(0.09, -0.005, -0.105), cheek_size, skin)
+	if age_group == "elder":
+		for side in [-1.0, 1.0]:
+			_add_face_capsule("AgeSmileLine", Vector3(side * 0.055, -0.015, -0.132), Vector3(side * 0.09, -0.045, -0.115), 0.0035, dark)
+			_add_face_capsule("ForeheadWrinkle", Vector3(-0.045, 0.17, -0.105), Vector3(0.045, 0.17, -0.105), 0.003, dark)
+	face_detail_mesh_count = face_attachment.get_child_count()
+
+
+func _apply_profession_accessories(skeleton: Skeleton3D) -> void:
+	if is_instance_valid(outfit_attachment):
+		outfit_attachment.queue_free()
+	job_accessory_mesh_count = 0
+	outfit_attachment = _make_bone_attachment(skeleton, "chest", "ProfessionAccessories")
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color8(188, 145, 65)
+	gold.metallic = 0.42
+	gold.roughness = 0.32
+	gold.clearcoat_enabled = true
+	gold.clearcoat = 0.18
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color8(30, 40, 52)
+	dark.roughness = 0.62
+	var cyan := StandardMaterial3D.new()
+	cyan.albedo_color = Color8(28, 155, 180)
+	cyan.metallic = 0.18
+	var outfit_id := ""
+	var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower()
+	if "power_tower_leader" in role or "قائد برج القوة" in role:
+		outfit_id = "power_staff"
+	elif "hunter_guild_leader" in role or "hunter_association_leader" in role or "قائدة جمعية الصيادين" in role:
+		outfit_id = "hunter_staff"
+	elif "hunter" in role or "guild" in role or "صياد" in role:
+		outfit_id = "hunter"
+	match outfit_id:
+		"power_staff":
+			_add_outfit_box("PowerTowerChestInsignia", Vector3(0.14, 0.07, -0.175), Vector3(0.085, 0.095, 0.022), gold)
+			_add_outfit_capsule("PowerTowerShoulderTrim", Vector3(-0.23, 0.17, -0.005), Vector3(0.23, 0.17, -0.005), 0.018, gold)
+			_add_outfit_box("PowerTowerCollarMark", Vector3(0.0, 0.20, -0.16), Vector3(0.11, 0.035, 0.018), cyan)
+		"hunter_staff":
+			_add_outfit_box("HunterGuildLeaderInsignia", Vector3(0.14, 0.07, -0.175), Vector3(0.09, 0.095, 0.022), gold)
+			_add_outfit_box("HunterGuildUtilityStrap", Vector3(-0.12, -0.17, -0.17), Vector3(0.055, 0.25, 0.02), dark)
+			_add_outfit_sphere("HunterGuildShoulderMark", Vector3(-0.22, 0.17, 0.0), Vector3(0.075, 0.05, 0.07), cyan)
+		"hunter":
+			_add_outfit_box("HunterGuildInsignia", Vector3(0.14, 0.06, -0.17), Vector3(0.09, 0.09, 0.025), gold)
+			_add_outfit_box("HunterUtilityStrap", Vector3(-0.12, -0.19, -0.17), Vector3(0.07, 0.22, 0.025), dark)
+	job_accessory_mesh_count = outfit_attachment.get_child_count()
+
+
+func _add_face_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = dimensions
+	instance.material_override = mat
+	face_attachment.add_child(instance)
+
+
+func _add_face_capsule(piece_name: String, from: Vector3, to: Vector3, radius: float, mat: Material) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = from.distance_to(to) + radius * 2.0
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = (from + to) * 0.5
+	instance.look_at(instance.position + (to - from).normalized(), Vector3.UP)
+	instance.material_override = mat
+	face_attachment.add_child(instance)
+
+
+func _add_outfit_box(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = mat
+	outfit_attachment.add_child(instance)
+
+
+func _add_outfit_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = dimensions
+	instance.material_override = mat
+	outfit_attachment.add_child(instance)
+
+
+func _add_outfit_capsule(piece_name: String, from: Vector3, to: Vector3, radius: float, mat: Material) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = from.distance_to(to) + radius * 2.0
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = (from + to) * 0.5
+	instance.look_at(instance.position + (to - from).normalized(), Vector3.UP)
+	instance.material_override = mat
+	outfit_attachment.add_child(instance)
+
 
 ## Changes the overall facial silhouette through the head and jaw rig controls.
 ## The seven profiles are lightweight and safe to apply during character creation.
@@ -752,6 +908,9 @@ func get_character_status() -> Dictionary:
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
 		"hair_style": hair_style,
 		"hairstyle_mesh_count": hairstyle_mesh_count,
+		"face_detail_mesh_count": face_detail_mesh_count,
+		"job_accessory_mesh_count": job_accessory_mesh_count,
+		"outfit_id": str(appearance_profile.get("job", "civilian")),
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity
 	}
