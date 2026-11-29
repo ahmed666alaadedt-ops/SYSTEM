@@ -231,6 +231,9 @@ func _run() -> void:
 		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "metadata_only_visual_adapter_missing":
 			_fail(str(spec.name) + " did not expose the metadata-only outfit visual limitation")
 			return
+		if str(binder.call("get_visual_status")) != "approved_model_attached":
+			_fail(str(spec.name) + " outfit metadata incorrectly overwrote the approved model attachment status")
+			return
 		wardrobe_manager.change_world("history")
 		if str(attached_model.get_meta("system_outfit_world", "")) != "history":
 			_fail(str(spec.name) + " attached visual did not receive the updated world outfit")
