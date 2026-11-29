@@ -16,6 +16,18 @@ func _run() -> void:
 	streamer.name = "BaghdadRoadSignValidationStreamer"
 	root.add_child(streamer)
 	streamer.call("_create_materials")
+	var water_material := streamer.get("water_material") as StandardMaterial3D
+	var bridge_material := streamer.get("bridge_material") as StandardMaterial3D
+	var facade_window_material := streamer.get("facade_window_material") as StandardMaterial3D
+	if water_material == null or water_material.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or water_material.clearcoat < 0.7:
+		_fail("Baghdad river material must retain reflective alpha-water PBR settings.")
+		return
+	if bridge_material == null or bridge_material.metallic < 0.2 or not bridge_material.clearcoat_enabled:
+		_fail("Baghdad bridge material must retain its metallic architectural finish.")
+		return
+	if facade_window_material == null or facade_window_material.roughness > 0.2 or not facade_window_material.clearcoat_enabled:
+		_fail("Baghdad facade glazing must retain its cinematic reflective finish.")
+		return
 	var road_parent := Node3D.new()
 	road_parent.name = "RoadSignValidationCell"
 	root.add_child(road_parent)
