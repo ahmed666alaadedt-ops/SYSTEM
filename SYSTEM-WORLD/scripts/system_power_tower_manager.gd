@@ -9,6 +9,7 @@ signal duel_completed(match_id: String, duel_data: Dictionary)
 
 const SAVE_PATH := "user://system_power_tower.cfg"
 const MAX_FLOORS := 200
+const POWER_TOWER_RANK_LADDER := ["F", "E", "D", "C", "B", "A", "S", "SS", "SSS"]
 const SPECTATOR_DAILY_PREDICTION_LIMIT := 20
 const SPECTATOR_MIN_STAKE := 1
 const SPECTATOR_MAX_STAKE := 500
@@ -379,7 +380,8 @@ func get_duel_career_status() -> Dictionary:
 		"disqualified": duel_disqualified,
 		"highest_cleared_floor": highest_cleared_floor,
 		"next_floor": 0 if duel_disqualified or highest_cleared_floor >= MAX_FLOORS else highest_cleared_floor + 1,
-		"rank": _rank_for_floor(highest_cleared_floor) if highest_cleared_floor > 0 else "E"
+		"rank": _rank_for_floor(highest_cleared_floor),
+		"rank_ladder": POWER_TOWER_RANK_LADDER.duplicate()
 	}
 
 
@@ -427,7 +429,8 @@ func get_tower_status() -> Dictionary:
 		"active_floor": active_floor,
 		"max_floors": MAX_FLOORS,
 		"next_floor": 0 if highest_cleared_floor >= MAX_FLOORS else highest_cleared_floor + 1,
-		"highest_rank": _rank_for_floor(highest_cleared_floor) if highest_cleared_floor > 0 else "-",
+		"highest_rank": _rank_for_floor(highest_cleared_floor),
+		"rank_ladder": POWER_TOWER_RANK_LADDER.duplicate(),
 		"best_clear_time": best_clear_time,
 		"highest_floor_clear_time": highest_floor_time,
 		"competition_format": "INDIVIDUAL_1V1",
@@ -732,12 +735,15 @@ func _load_spectator_data() -> void:
 	spectator_npc_ticket_balances = saved_npc_balances.duplicate(true) if saved_npc_balances is Dictionary else {}
 
 func _rank_for_floor(floor_number: int) -> String:
-	if floor_number >= 180: return "S"
-	if floor_number >= 150: return "A"
-	if floor_number >= 110: return "B"
-	if floor_number >= 70: return "C"
-	if floor_number >= 30: return "D"
-	return "E"
+	if floor_number >= 176: return "SSS"
+	if floor_number >= 151: return "SS"
+	if floor_number >= 121: return "S"
+	if floor_number >= 101: return "A"
+	if floor_number >= 81: return "B"
+	if floor_number >= 61: return "C"
+	if floor_number >= 41: return "D"
+	if floor_number >= 21: return "E"
+	return "F"
 
 func _save_progress() -> void:
 	var config := ConfigFile.new()
