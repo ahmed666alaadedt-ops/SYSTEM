@@ -42,6 +42,13 @@ func _run_validation() -> void:
 	if residents.size() < 18:
 		_fail("Expected seeded Baghdad residents; found " + str(residents.size()))
 		return
+	var resident_elders := 0
+	for resident in residents:
+		if float(resident.get("age_years", 0.0)) >= 65.0:
+			resident_elders += 1
+	if resident_elders < 2:
+		_fail("Seeded Baghdad society does not include enough elderly residents")
+		return
 
 	var pedestrians: Dictionary = population.get("pedestrians")
 	if pedestrians.size() < mini(18, residents.size()):
@@ -50,6 +57,8 @@ func _run_validation() -> void:
 
 	var loaded_models := 0
 	var child_models := 0
+	var elder_models := 0
+	var adult_walk_model: Node
 	for npc_id in pedestrians.keys():
 		var record: Dictionary = pedestrians[npc_id]
 		var visual := record.get("visual") as Node
@@ -59,12 +68,30 @@ func _run_validation() -> void:
 		var imported := visual.get("imported_model") as Node3D
 		if is_instance_valid(imported):
 			loaded_models += 1
-			if str(visual.get("age_group")) == "child":
+			var status: Dictionary = visual.call("get_character_status")
+			if not bool(status.get("idle_blink_enabled", false)):
+				_fail("Visible civilian NPC idle blinking is disabled: " + str(npc_id))
+				return
+			if int(status.get("hairstyle_mesh_count", 0)) < 1 or int(status.get("face_detail_mesh_count", 0)) < 1:
+				_fail("Visible civilian NPC is missing runtime hair or face details: " + str(npc_id))
+				return
+			if str(status.get("hair_style", "")).is_empty() or str(status.get("outfit_id", "")).is_empty():
+				_fail("Visible civilian NPC appearance profile is incomplete: " + str(npc_id))
+				return
+			var age_group := str(visual.get("age_group"))
+			var model_path := str(visual.get("selected_model_path"))
+			if age_group == "child":
 				child_models += 1
-				var child_model_path := str(visual.get("selected_model_path"))
-				if not child_model_path.contains("SYSTEM_Humanoid_Child_"):
-					_fail("Child resident loaded an incorrect GLB model: " + child_model_path)
+				if not model_path.contains("SYSTEM_Humanoid_Child_"):
+					_fail("Child resident loaded an incorrect GLB model: " + model_path)
 					return
+			elif age_group == "elder":
+				elder_models += 1
+				if not model_path.contains("SYSTEM_Humanoid_Elder_"):
+					_fail("Elder resident loaded an incorrect GLB model: " + model_path)
+					return
+			elif adult_walk_model == null:
+				adult_walk_model = visual
 
 	if loaded_models < 18:
 		_fail("Visible NPCs are falling back instead of loading their GLB models; loaded=" + str(loaded_models))
@@ -72,6 +99,33 @@ func _run_validation() -> void:
 	if child_models < 2:
 		_fail("Child resident GLB models were not represented in the visible population")
 		return
+	if elder_models < 2:
+		_fail("Elder resident GLB models were not represented in the visible population")
+		return
+	if adult_walk_model == null:
+		_fail("No adult GLB model was available for walk animation acceptance")
+		return
+	var adult_status: Dictionary = adult_walk_model.call("get_character_status")
+	var walk_clip_found := false
+	for clip_name in adult_status.get("animation_clips", []):
+		if "walk" in str(clip_name).to_lower():
+			walk_clip_found = true
+			break
+	if not walk_clip_found:
+		_fail("Adult NPC GLB has no imported walk animation clip")
+		return
+	adult_walk_model.call("set_activity", "walk")
+	var walking_status: Dictionary = adult_walk_model.call("get_character_status")
+	if not bool(walking_status.get("animation_playing", false)) or "walk" not in str(walking_status.get("current_animation", "")).to_lower():
+		_fail("Adult NPC walk activity did not start its imported walk animation")
+		return
+	adult_walk_model.call("set_activity", "idle")
+	adult_walk_model.call("set_facial_expression", "happy")
+	var expression_status: Dictionary = adult_walk_model.call("get_character_status")
+	if str(expression_status.get("current_expression", "")) != "happy":
+		_fail("Adult NPC facial expression controller did not accept a happy expression")
+		return
+	adult_walk_model.call("set_eye_direction", Vector2(0.4, -0.2))
 
 	var child_id := ""
 	for npc in residents:
@@ -95,7 +149,8 @@ func _run_validation() -> void:
 	print("SYSTEM NPC SOCIETY OK: residents=", residents.size(),
 		" visible=", pedestrians.size(),
 		" GLB_models=", loaded_models,
-		" child_GLB_models=", child_models)
+		" child_GLB_models=", child_models,
+		" elder_GLB_models=", elder_models)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
