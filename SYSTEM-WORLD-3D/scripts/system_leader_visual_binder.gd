@@ -149,10 +149,12 @@ func apply_outfit_visuals(outfit_data: Dictionary, world_id: String, outfit_id: 
 	set_meta("system_outfit_visual_id", outfit_id)
 	if not attached_model.has_method("apply_system_outfit"):
 		set_meta("system_outfit_visual_status", "metadata_only_visual_adapter_missing")
+		attached_model.set_meta("system_outfit_visual_status", "metadata_only_visual_adapter_missing")
 		return false
 	var applied: Variant = attached_model.call("apply_system_outfit", safe_outfit, world_id, outfit_id)
 	var outfit_status := "visual_outfit_applied" if bool(applied) else "visual_outfit_adapter_rejected"
 	set_meta("system_outfit_visual_status", outfit_status)
+	attached_model.set_meta("system_outfit_visual_status", outfit_status)
 	return bool(applied)
 
 
