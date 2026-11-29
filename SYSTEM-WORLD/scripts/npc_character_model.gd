@@ -603,9 +603,35 @@ func _set_blend_shape_weights(weights: Dictionary, reset_all: bool = true) -> vo
 				mesh_node.set_blend_shape_value(shape_index, clampf(float(weights.get(shape_name, 0.0)), 0.0, 1.0))
 
 
+const EXPRESSION_BLEND_SHAPES := [
+	"mouthSmile", "browInnerUp", "browDownLeft", "browDownRight",
+	"mouthPress", "eyeWideLeft", "eyeWideRight", "jawOpen",
+	"mouthFrown", "browOuterUpLeft"
+]
+
+
 func _apply_blend_shape_expression(expression: String) -> void:
+	var normalized := expression.to_lower()
+	if normalized in ["blink", "رمش"]:
+		# Blink is an independent facial layer: do not clear speech or expression.
+		_set_blend_shape_weights({"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}, false)
+		return
+
+	# Clear only expression channels. Lip-sync visemes and blink channels remain
+	# independently controlled and can safely overlap with facial expressions.
+	if not is_instance_valid(imported_model):
+		return
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+			if shape_name in EXPRESSION_BLEND_SHAPES:
+				mesh_node.set_blend_shape_value(shape_index, 0.0)
+
 	var weights: Dictionary = {}
-	match expression.to_lower():
+	match normalized:
 		"happy", "فرح", "سعيد":
 			weights = {"mouthSmile": 0.72, "browInnerUp": 0.12}
 		"angry", "غاضب":
@@ -622,9 +648,7 @@ func _apply_blend_shape_expression(expression: String) -> void:
 			weights = {"browInnerUp": 0.34, "browOuterUpLeft": 0.36}
 		"determined", "مصمم", "عازم", "serious", "جاد":
 			weights = {"browDownLeft": 0.22, "browDownRight": 0.22, "mouthPress": 0.1}
-		"blink", "رمش":
-			weights = {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}
-	_set_blend_shape_weights(weights, true)
+	_set_blend_shape_weights(weights, false)
 
 
 ## Drive the 14 Oculus/Meta visemes from a speech recognizer or lip-sync timeline.
