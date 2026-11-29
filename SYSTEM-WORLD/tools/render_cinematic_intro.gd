@@ -131,7 +131,8 @@ func _render_logo(wordmark: String, duration: int, closing: bool) -> void:
 		camera.look_at(Vector3.ZERO)
 		emblem.rotation.z = progress * TAU * 0.12
 		title.scale = Vector3.ONE * (0.94 + 0.06 * minf(progress * 3.0, 1.0))
-		if not await _capture_frame():
+		var frame_saved := await _capture_frame()
+		if not frame_saved:
 			return
 	stage.queue_free()
 	await process_frame
