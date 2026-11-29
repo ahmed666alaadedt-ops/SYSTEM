@@ -2801,8 +2801,9 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 	var canopies := MultiMesh.new()
 	canopies.transform_format = MultiMesh.TRANSFORM_3D
 	canopies.mesh = canopy_mesh
-	canopies.instance_count = records.size()
+	# Configure per-instance colour storage before allocating instances.
 	canopies.use_colors = true
+	canopies.instance_count = records.size()
 	for index in range(records.size()):
 		var record: Dictionary = records[index]
 		var position: Vector3 = record.get("position", Vector3.ZERO)
