@@ -301,6 +301,10 @@ func _run_miyar_acceptance() -> void:
 	if absf(_find_blend_shape_weight(miyar_preview, "viseme_aa") - 0.45) > 0.03 or absf(_find_blend_shape_weight(miyar_preview, "viseme_O") - 0.3) > 0.03:
 		_fail("Mayar facial expression unexpectedly cleared active speech visemes.")
 		return
+	# Finish the previous blink before starting a second deterministic blink.
+	# Otherwise _blink_remaining is still active and the next _process call
+	# correctly advances the existing blink instead of starting a new one.
+	miyar_preview.call("_process", 0.13)
 	# A blink must be temporary and restore the active expression afterwards.
 	miyar_preview.set("_blink_timer", 0.0)
 	miyar_preview.call("_process", 0.016)
