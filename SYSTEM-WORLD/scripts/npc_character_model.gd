@@ -35,6 +35,7 @@ var _blink_timer := 3.8
 var _blink_remaining := 0.0
 var _current_expression := "neutral"
 var _speech_jaw_open := 0.0
+var _eye_direction := Vector2.ZERO
 var _uses_jaw_speech_fallback := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
@@ -783,7 +784,9 @@ func _apply_facial_pose(expression: String) -> void:
 			for eye_index in [eye_left, eye_right]:
 				if eye_index >= 0:
 					skeleton.set_bone_pose_scale(eye_index, Vector3(1.0, 0.12, 1.0))
+	_apply_eye_direction_to_skeleton()
 	_apply_speech_jaw_pose()
+
 
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
@@ -792,11 +795,16 @@ func set_eye_direction(direction: Vector2) -> void:
 		if fallback_model.has_method("set_eye_direction"):
 			fallback_model.call("set_eye_direction", direction)
 		return
+	_eye_direction = Vector2(clampf(direction.x, -1.0, 1.0), clampf(direction.y, -1.0, 1.0))
+	_apply_eye_direction_to_skeleton()
+
+
+func _apply_eye_direction_to_skeleton() -> void:
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
-	var horizontal := clampf(direction.x, -1.0, 1.0) * 0.28
-	var vertical := clampf(direction.y, -1.0, 1.0) * 0.18
+	var horizontal := _eye_direction.x * 0.28
+	var vertical := _eye_direction.y * 0.18
 	for bone_name in ["eye.L", "eye.R"]:
 		var bone_index := skeleton.find_bone(bone_name)
 		if bone_index >= 0:
