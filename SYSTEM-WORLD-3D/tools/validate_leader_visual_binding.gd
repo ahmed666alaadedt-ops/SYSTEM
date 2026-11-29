@@ -39,6 +39,29 @@ func _run() -> void:
 	if str(adam_profile.get("hair_style", "")) != "medium" or str(adam_profile.get("hair_color", "")) != "black":
 		_fail("Adam's approved medium black hair identity metadata changed")
 		return
+
+	var miyar_details: Array = miyar_profile.get("signature_details", [])
+	var adam_details: Array = adam_profile.get("signature_details", [])
+	for required_detail in ["long_wavy_dark_brown_hair", "black_gold_fitted_outfit", "blue_gemstone_accents", "long_translucent_light_cape", "blue_earrings"]:
+		if not miyar_details.has(required_detail):
+			_fail("Miyar's approved concept identity detail is missing: " + required_detail)
+			return
+	for required_detail in ["medium_dark_swept_hair", "black_high_collar_coat", "gold_trim", "blue_glowing_emblems"]:
+		if not adam_details.has(required_detail):
+			_fail("Adam's approved concept identity detail is missing: " + required_detail)
+			return
+	for profile in [miyar_profile, adam_profile]:
+		var visual_requirements: Array = profile.get("visual_requirements", [])
+		for requirement in ["preserve_approved_face_identity", "natural_facial_proportions", "high_quality_hair_strands"]:
+			if not visual_requirements.has(requirement):
+				_fail("A leader profile is missing a required face/hair quality constraint: " + requirement)
+				return
+	for outfit_entry in Wardrobe.OUTFIT_CATALOG:
+		var outfit_text := (str(outfit_entry.get("id", "")) + " " + str(outfit_entry.get("title", "")) + " " + str(outfit_entry.get("description", ""))).to_lower()
+		for forbidden_term in ["عقال", "شماغ", "دشداشة"]:
+			if outfit_text.contains(forbidden_term):
+				_fail("A forbidden traditional clothing item entered the shared wardrobe catalogue")
+				return
 	if Wardrobe.WORLD_IDS.size() != 4:
 		_fail("The shared wardrobe must cover all four SYSTEM worlds")
 		return
@@ -231,7 +254,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true")
 	quit(0)
 
 
