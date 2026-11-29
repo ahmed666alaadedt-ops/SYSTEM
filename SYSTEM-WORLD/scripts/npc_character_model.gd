@@ -30,6 +30,7 @@ var face_detail_mesh_count := 0
 var job_accessory_mesh_count := 0
 var is_player_character := false
 var idle_blink_enabled := false
+var uses_cinematic_assistant_asset := false
 var _blink_timer := 3.8
 var _blink_remaining := 0.0
 var _current_expression := "neutral"
@@ -75,6 +76,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
+	var standard_model_path := selected_model_path
 	var requested_model_path := str(profile.get("model_path", "")).strip_edges()
 	var requested_mobile_path := str(profile.get("model_path_mobile", "")).strip_edges()
 	if OS.has_feature("mobile") and not requested_mobile_path.is_empty():
@@ -86,6 +88,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			push_warning("SYSTEM NPC: requested cinematic assistant model is missing; using the standard rigged model: " + requested_model_path)
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
+	uses_cinematic_assistant_asset = selected_model_path.contains("/assistants/")
 	if _load_imported_model(selected_model_path):
 		var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower()
 		var world_value := str(profile.get("world_id", profile.get("world", "modern"))).to_lower()
@@ -110,9 +113,26 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			outfit_id = "hunter"
 		elif "noble" in role or "royal" in role or "نبيل" in role:
 			outfit_id = "royal"
-		set_appearance(palette_index)
-		set_outfit(outfit_id, palette_index)
+		appearance_profile["resolved_outfit_id"] = outfit_id
+		if uses_cinematic_assistant_asset:
+			# The Ara3D GLB already contains authored skin, eye, hair, clothing,
+			# face morphs and accessories. Do not flatten or recolor its materials.
+			var authored_accessories: Array = appearance_profile.get("authored_accessories", [])
+			job_accessory_mesh_count = authored_accessories.size()
+		else:
+			set_appearance(palette_index)
+			set_outfit(outfit_id, palette_index)
 		return
+	if uses_cinematic_assistant_asset and selected_model_path != standard_model_path:
+		# If a generated assistant asset fails to import, retry the existing
+		# general-purpose rigged model before falling back to procedural geometry.
+		selected_model_path = standard_model_path
+		uses_cinematic_assistant_asset = false
+		if _load_imported_model(selected_model_path):
+			set_appearance(palette_index)
+			set_outfit("modern", palette_index)
+			return
+	uses_cinematic_assistant_asset = false
 	_build_fallback(appearance_profile, palette_index)
 
 func _load_imported_model(path: String) -> bool:
@@ -1000,6 +1020,8 @@ func get_character_status() -> Dictionary:
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
+		"uses_cinematic_assistant_asset": uses_cinematic_assistant_asset,
+		"authored_accessories": appearance_profile.get("authored_accessories", []),
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
 		"mesh_instance_count": mesh_count,
