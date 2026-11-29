@@ -121,7 +121,14 @@ func _run_miyar_acceptance() -> void:
 	if not bool(guide_ui.get("rewards_list").visible) or bool(guide_ui.get("body_text").visible):
 		_fail("Mayar's rewards section did not switch to the existing guild mission list.")
 		return
-	var guild_button := guide_ui.find_child("*", true, false)
+	var guild_button: Button
+	for candidate in guide_ui.find_children("*", "Button", true, false):
+		if (candidate as Button).text == "فتح لوحة النقابة":
+			guild_button = candidate as Button
+			break
+	if guild_button == null:
+		_fail("Mayar guide is missing its existing guild menu button.")
+		return
 	var guild_menu := main_scene.get_node_or_null("HunterGuildMenu")
 	if guild_menu == null or not guild_menu.has_method("get"):
 		_fail("Existing Hunter Guild menu is unavailable to Mayar's guide.")
@@ -130,7 +137,8 @@ func _run_miyar_acceptance() -> void:
 	if not guild_panel is Control:
 		_fail("Existing Hunter Guild panel is missing.")
 		return
-	guide_ui.call("_open_existing_guild_menu")
+	guild_button.emit_signal("pressed")
+	await get_tree().process_frame
 	if bool((guide_panel as Control).visible) or not (guild_panel as Control).visible:
 		_fail("Mayar's guild button did not open the existing Hunter Guild panel.")
 		return
