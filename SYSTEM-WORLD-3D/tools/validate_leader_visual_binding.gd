@@ -1,5 +1,8 @@
 extends SceneTree
 
+const LeaderProfiles = preload("res://scripts/system_leader_character_profiles.gd")
+const Wardrobe = preload("res://scripts/system_character_wardrobe.gd")
+
 const LEADERS := [
 	{
 		"scene": "res://scenes/miyar_character.tscn",
@@ -19,6 +22,30 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var miyar_profile: Dictionary = LeaderProfiles.get_miyar_profile()
+	var adam_profile: Dictionary = LeaderProfiles.get_adam_profile()
+	if str(miyar_profile.get("id", "")) != "system_miyar" or str(adam_profile.get("id", "")) != "system_adam":
+		_fail("Leader identity profiles do not preserve their independent IDs")
+		return
+	if str(miyar_profile.get("hair_style", "")) != "long" or str(miyar_profile.get("hair_color", "")) != "brown":
+		_fail("Miyar's approved long brown hair identity metadata changed")
+		return
+	if str(adam_profile.get("hair_style", "")) != "medium" or str(adam_profile.get("hair_color", "")) != "black":
+		_fail("Adam's approved medium black hair identity metadata changed")
+		return
+	if Wardrobe.WORLD_IDS.size() != 4:
+		_fail("The shared wardrobe must cover all four SYSTEM worlds")
+		return
+	for world_id in Wardrobe.WORLD_IDS:
+		var miyar_outfit: Dictionary = Wardrobe.get_miyar_outfit(str(world_id))
+		var adam_outfit: Dictionary = Wardrobe.get_adam_outfit(str(world_id))
+		if miyar_outfit.is_empty() or adam_outfit.is_empty():
+			_fail("A leader outfit profile is missing for world: " + str(world_id))
+			return
+		if str(miyar_outfit.get("style", "")) == str(adam_outfit.get("style", "")) and str(world_id) == "modern":
+			_fail("Miyar and Adam must retain distinct modern signature outfit identities")
+			return
+
 	for spec in LEADERS:
 		var packed := load(str(spec.scene)) as PackedScene
 		if packed == null:
@@ -66,7 +93,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true")
 	quit(0)
 
 
