@@ -220,7 +220,6 @@ func _build_adam_3d_preview(parent: HBoxContainer) -> void:
 		"world_id": "modern",
 		"is_player_character": false,
 		"enable_idle_blink": true,
-		"authored_accessories": ["watch_gold", "earpiece", "epaulette_accent"],
 		"model_path": "res://assets/characters/assistants/desktop/SYSTEM_Adam_Cinematic.glb",
 		"model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Adam_Mobile.glb"
 	}, 2)
