@@ -689,7 +689,7 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 		var building := MeshInstance3D.new()
 		building.name = "OSMBuilding_Neutral_%d" % parent.get_child_count() if sensitive_site else "OSMBuilding_%s_%s" % [kind, feature_id]
 		building.mesh = mesh
-		building.material_override = _building_material_for(kind)
+		building.material_override = _building_material_for(kind, feature_id)
 		building.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if not sensitive_site:
 			building.set_meta("osm_feature_id", feature_id)
@@ -2605,7 +2605,7 @@ func _worship_facility_type(tags: Dictionary) -> String:
 	return ""
 
 
-func _building_material_for(kind: String) -> StandardMaterial3D:
+func _building_material_for(kind: String, variation_seed: String = "") -> StandardMaterial3D:
 	var material := building_material.duplicate() as StandardMaterial3D
 	match kind:
 		"detached_house":
@@ -2634,6 +2634,11 @@ func _building_material_for(kind: String) -> StandardMaterial3D:
 			material.albedo_color = Color(0.62, 0.67, 0.72)
 		"hospitality_building":
 			material.albedo_color = Color(0.74, 0.62, 0.50)
+	if variation_seed != "":
+		var variation_step := abs(variation_seed.hash()) % 9
+		var variation := float(variation_step - 4) * 0.012
+		material.albedo_color = Color(clampf(material.albedo_color.r + variation, 0.0, 1.0), clampf(material.albedo_color.g + variation * 0.88, 0.0, 1.0), clampf(material.albedo_color.b + variation * 0.72, 0.0, 1.0), material.albedo_color.a)
+		material.roughness = clampf(material.roughness + float((variation_step % 3) - 1) * 0.025, 0.55, 0.96)
 	return material
 
 
