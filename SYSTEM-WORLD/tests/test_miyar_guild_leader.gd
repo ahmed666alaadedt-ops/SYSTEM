@@ -256,11 +256,18 @@ func _run_miyar_acceptance() -> void:
 		_fail("Interacting with Mayar did not open the existing guide panel.")
 		return
 
-	guide_ui.call("_apply_responsive_panel_layout", 480.0)
+	guide_ui.call("_apply_responsive_panel_layout", 480.0, 320.0)
 	if absf((guide_panel as Control).anchor_left - 0.03) > 0.001 or absf((guide_panel as Control).anchor_right - 0.97) > 0.001:
 		_fail("Mayar guide panel did not expand to a phone-friendly width.")
 		return
-	guide_ui.call("_apply_responsive_panel_layout", 1200.0)
+	if absf((guide_panel as Control).anchor_top - 0.02) > 0.001 or absf((guide_panel as Control).anchor_bottom - 0.98) > 0.001:
+		_fail("Mayar guide panel did not adapt to a short landscape phone viewport.")
+		return
+	if float((guide_ui.get("body_text") as RichTextLabel).custom_minimum_size.y) > 90.0:
+		_fail("Mayar guide body retained an oversized minimum height on a short phone viewport.")
+		return
+	guide_ui.call("_apply_responsive_panel_layout", 480.0, 800.0)
+	guide_ui.call("_apply_responsive_panel_layout", 1200.0, 800.0)
 	if absf((guide_panel as Control).anchor_left - 0.48) > 0.001 or absf((guide_panel as Control).anchor_right - 0.98) > 0.001:
 		_fail("Mayar guide desktop panel layout was not preserved.")
 		return
