@@ -202,6 +202,16 @@ func _run_validation() -> void:
 	if not walk_clip_found:
 		_fail("Adult NPC GLB has no imported walk animation clip")
 		return
+	var prefixed_walk_clip := str(adult_walk_model.call("_find_activity_animation_clip",
+		["walk"], PackedStringArray(["Armature|Walk_Cycle"])))
+	if prefixed_walk_clip != "Armature|Walk_Cycle":
+		_fail("NPC animation matcher did not recognize exporter-prefixed walk clips")
+		return
+	var preferred_run_clip := str(adult_walk_model.call("_find_activity_animation_clip",
+		["Run_Cycle", "Walk_Cycle"], PackedStringArray(["Armature|Walk_Cycle", "Rig|Run_Cycle"])))
+	if preferred_run_clip != "Rig|Run_Cycle":
+		_fail("NPC animation matcher did not prioritize a run clip over its walk fallback")
+		return
 	adult_walk_model.call("set_activity", "walk")
 	var walking_status: Dictionary = adult_walk_model.call("get_character_status")
 	if not bool(walking_status.get("animation_playing", false)) or not str(walking_status.get("current_animation", "")).to_lower().contains("walk"):
