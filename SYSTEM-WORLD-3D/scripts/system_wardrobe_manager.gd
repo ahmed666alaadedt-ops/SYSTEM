@@ -15,6 +15,9 @@ signal outfit_selected(character_name: String, world_id: String, outfit_data: Di
 const WardrobeData = preload(
 	"res://scripts/system_character_wardrobe.gd"
 )
+const LeaderProfiles = preload(
+	"res://scripts/system_leader_character_profiles.gd"
+)
 
 var current_world: String = "modern"
 
@@ -34,6 +37,7 @@ func register_miyar(character: Node3D) -> void:
 	miyar_character = character
 
 	if is_instance_valid(miyar_character):
+		miyar_character.set_meta("system_leader_profile", LeaderProfiles.get_miyar_profile())
 		apply_miyar_outfit(current_world)
 
 
@@ -41,6 +45,7 @@ func register_adam(character: Node3D) -> void:
 	adam_character = character
 
 	if is_instance_valid(adam_character):
+		adam_character.set_meta("system_leader_profile", LeaderProfiles.get_adam_profile())
 		apply_adam_outfit(current_world)
 
 
@@ -220,3 +225,7 @@ func get_selected_outfit_id(character: Node3D) -> String:
 	if not is_instance_valid(character):
 		return ""
 	return str(character.get_meta("system_selected_outfit_id", ""))
+
+
+func get_leader_profile(character_id: String) -> Dictionary:
+	return LeaderProfiles.get_profile(character_id)
