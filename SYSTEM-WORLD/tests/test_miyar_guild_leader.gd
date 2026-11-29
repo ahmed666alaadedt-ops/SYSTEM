@@ -50,8 +50,8 @@ func _run_miyar_acceptance() -> void:
 	if not bool(miyar_character_status.get("idle_blink_enabled", false)):
 		_fail("Mayar idle facial animation is not enabled.")
 		return
-	if int(miyar_character_status.get("face_detail_mesh_count", 0)) < 4:
-		_fail("Mayar's facial detail geometry is missing.")
+	if not bool(miyar_character_status.get("uses_cinematic_assistant_asset", false)):
+		_fail("Mayar's dedicated cinematic GLB was not selected.")
 		return
 	if int(miyar_character_status.get("job_accessory_mesh_count", 0)) < 3:
 		_fail("Mayar's Hunter Association leader insignia is missing.")
