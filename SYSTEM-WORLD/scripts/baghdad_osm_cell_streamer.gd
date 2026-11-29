@@ -130,7 +130,8 @@ func _add_attribution_overlay() -> void:
 func _create_materials() -> void:
 	road_material = StandardMaterial3D.new()
 	road_material.albedo_color = Color(0.075, 0.082, 0.09)
-	road_material.roughness = 0.96
+	road_material.roughness = 0.88
+	road_material.metallic = 0.06
 	road_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	road_marking_material = StandardMaterial3D.new()
@@ -140,7 +141,7 @@ func _create_materials() -> void:
 
 	sidewalk_material = StandardMaterial3D.new()
 	sidewalk_material.albedo_color = Color(0.48, 0.46, 0.41)
-	sidewalk_material.roughness = 0.94
+	sidewalk_material.roughness = 0.86
 	sidewalk_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	streetlight_metal_material = StandardMaterial3D.new()
@@ -168,13 +169,21 @@ func _create_materials() -> void:
 
 	bridge_material = StandardMaterial3D.new()
 	bridge_material.albedo_color = Color(0.34, 0.35, 0.36)
-	bridge_material.roughness = 0.82
+	bridge_material.roughness = 0.46
+	bridge_material.metallic = 0.28
+	bridge_material.clearcoat_enabled = true
+	bridge_material.clearcoat = 0.32
+	bridge_material.clearcoat_roughness = 0.38
 	bridge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	water_material = StandardMaterial3D.new()
 	water_material.albedo_color = Color(0.025, 0.24, 0.34, 0.94)
-	water_material.roughness = 0.18
-	water_material.metallic = 0.18
+	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_material.roughness = 0.12
+	water_material.metallic = 0.24
+	water_material.clearcoat_enabled = true
+	water_material.clearcoat = 0.72
+	water_material.clearcoat_roughness = 0.16
 	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	land_material = StandardMaterial3D.new()
@@ -184,13 +193,16 @@ func _create_materials() -> void:
 
 	building_material = StandardMaterial3D.new()
 	building_material.albedo_color = Color(0.55, 0.48, 0.38)
-	building_material.roughness = 0.88
+	building_material.roughness = 0.76
 	building_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	facade_window_material = StandardMaterial3D.new()
 	facade_window_material.albedo_color = Color.WHITE
-	facade_window_material.roughness = 0.24
-	facade_window_material.metallic = 0.42
+	facade_window_material.roughness = 0.14
+	facade_window_material.metallic = 0.52
+	facade_window_material.clearcoat_enabled = true
+	facade_window_material.clearcoat = 0.48
+	facade_window_material.clearcoat_roughness = 0.20
 	facade_window_material.vertex_color_use_as_albedo = true
 	facade_window_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
