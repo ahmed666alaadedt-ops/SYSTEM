@@ -2,6 +2,7 @@ extends SceneTree
 
 const LeaderProfiles = preload("res://scripts/system_leader_character_profiles.gd")
 const Wardrobe = preload("res://scripts/system_character_wardrobe.gd")
+const WardrobeManagerScript = preload("res://scripts/system_wardrobe_manager.gd")
 
 var missing_signal_count := 0
 var rejected_signal_count := 0
@@ -57,6 +58,9 @@ func _run() -> void:
 				_fail("Miyar and Adam must retain distinct modern outfit designs, titles, and primary colors")
 				return
 
+	var wardrobe_manager := WardrobeManagerScript.new()
+	get_root().add_child(wardrobe_manager)
+
 	for spec in LEADERS:
 		var packed := load(str(spec.scene)) as PackedScene
 		if packed == null:
@@ -65,6 +69,10 @@ func _run() -> void:
 
 		var leader := packed.instantiate()
 		get_root().add_child(leader)
+		if str(spec.id) == "system_miyar":
+			wardrobe_manager.register_miyar(leader)
+		else:
+			wardrobe_manager.register_adam(leader)
 		await process_frame
 
 		var binder := leader.get_node_or_null("CharacterModelRoot/ModelAttachmentPoint/ApprovedVisualBinder")
@@ -184,6 +192,21 @@ func _run() -> void:
 		if not is_instance_valid(attached_model) or attached_model.get_parent() != binder:
 			_fail(str(spec.name) + " did not mount the validated fixture beneath its dedicated binder")
 			return
+		var attached_outfit: Dictionary = attached_model.get_meta("system_outfit_data", {})
+		if attached_outfit.is_empty() or str(attached_model.get_meta("system_outfit_world", "")) != "modern":
+			_fail(str(spec.name) + " attached visual did not receive its current-world outfit metadata")
+			return
+		if not bool(wardrobe_manager.call("select_outfit_for_character", leader, "formal_suit")):
+			_fail(str(spec.name) + " could not select a valid shared wardrobe item")
+			return
+		if str(attached_model.get_meta("system_selected_outfit_id", "")) != "formal_suit":
+			_fail(str(spec.name) + " attached visual did not receive the selected wardrobe item")
+			return
+		wardrobe_manager.change_world("history")
+		if str(attached_model.get_meta("system_outfit_world", "")) != "history":
+			_fail(str(spec.name) + " attached visual did not receive the updated world outfit")
+			return
+		wardrobe_manager.change_world("modern")
 		if not bool(binder.call("has_leader_animation", "idle")):
 			_fail(str(spec.name) + " did not find idle on the attached fixture AnimationPlayer")
 			return
@@ -208,7 +231,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true")
 	quit(0)
 
 
