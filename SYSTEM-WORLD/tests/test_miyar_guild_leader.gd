@@ -105,6 +105,22 @@ func _run_miyar_acceptance() -> void:
 		_fail("Mayar happy facial expression did not drive the mouth blend shape.")
 		return
 
+	# Exercise the real on-screen button, not only the guide API.
+	var miyar_open_button := guide_ui.find_child("MiyarOpenButton", true, false) as Button
+	if miyar_open_button == null:
+		_fail("Mayar on-screen guide button is missing.")
+		return
+	miyar_open_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if bool((guide_panel as Control).visible):
+		_fail("Mayar on-screen button did not close her guide panel.")
+		return
+	miyar_open_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if not bool((guide_panel as Control).visible):
+		_fail("Mayar on-screen button did not reopen her guide panel.")
+		return
+
 	var adam_ui := main_scene.get_node_or_null("AdamPowerTowerUI")
 	if adam_ui == null or not adam_ui.has_method("close_guide"):
 		_fail("Adam's independent guide UI is missing.")
