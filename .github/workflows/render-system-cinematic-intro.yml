@@ -9,6 +9,14 @@ on:
       - "SYSTEM-WORLD/assets/characters/**"
       - "tools/generate_system_cinematic_score.py"
       - ".github/workflows/render-system-cinematic-intro.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "SYSTEM-WORLD/tools/render_cinematic_intro.gd"
+      - "SYSTEM-WORLD/assets/characters/**"
+      - "tools/generate_system_cinematic_score.py"
+      - ".github/workflows/render-system-cinematic-intro.yml"
   workflow_dispatch:
 
 permissions:
