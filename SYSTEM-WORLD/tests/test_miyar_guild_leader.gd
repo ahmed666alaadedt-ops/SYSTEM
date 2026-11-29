@@ -149,6 +149,31 @@ func _run_miyar_acceptance() -> void:
 	wrapper.call("clear_visemes")
 	wrapper.queue_free()
 
+	var elder_visual := NPC_FALLBACK_VISUAL.new()
+	add_child(elder_visual)
+	elder_visual.call("configure", {
+		"name": "Elder Visual Acceptance",
+		"gender": "male",
+		"age": 72,
+		"age_group": "elder",
+		"body_type": "average",
+		"skin_tone": "tan",
+		"eye_color": "hazel",
+		"face_shape": "long",
+		"hair_color": "gray",
+		"hair_style": "short",
+		"occupation": "unemployed"
+	}, 4)
+	var elder_status: Dictionary = elder_visual.call("get_skeleton_status")
+	var elder_body: Node3D = elder_visual.get("body_root")
+	if int(elder_status.get("age_detail_mesh_count", 0)) < 5:
+		_fail("Elder NPC fallback did not generate age-appropriate facial details.")
+		return
+	if elder_body == null or elder_body.scale.y >= 1.0:
+		_fail("Elder NPC fallback did not apply age-appropriate stature.")
+		return
+	elder_visual.queue_free()
+
 	var main_scene := MAIN_SCENE.instantiate()
 	get_tree().root.add_child(main_scene)
 
