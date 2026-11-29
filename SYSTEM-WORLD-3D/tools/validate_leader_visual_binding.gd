@@ -49,7 +49,9 @@ func _run() -> void:
 		if str(world_id) == "modern":
 			var same_title := str(miyar_outfit.get("title", "")) == str(adam_outfit.get("title", ""))
 			var same_design := str(miyar_outfit.get("design", "")) == str(adam_outfit.get("design", ""))
-			var same_primary_color := miyar_outfit.get("main_color", Color.BLACK) == adam_outfit.get("main_color", Color.BLACK)
+			var miyar_primary_color: Color = miyar_outfit.get("main_color", Color.BLACK)
+			var adam_primary_color: Color = adam_outfit.get("main_color", Color.BLACK)
+			var same_primary_color: bool = miyar_primary_color.is_equal_approx(adam_primary_color)
 			if same_title or same_design or same_primary_color:
 				_fail("Miyar and Adam must retain distinct modern outfit designs, titles, and primary colors")
 				return
