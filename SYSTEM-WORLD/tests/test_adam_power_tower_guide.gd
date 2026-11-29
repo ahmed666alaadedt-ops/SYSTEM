@@ -61,8 +61,8 @@ func _run_adam_acceptance() -> void:
 	if not bool(character_status.get("idle_blink_enabled", false)):
 		_fail("Adam idle facial animation is not enabled.")
 		return
-	if int(character_status.get("face_detail_mesh_count", 0)) < 4:
-		_fail("Adam's face details were not attached to the live character.")
+	if not bool(character_status.get("uses_cinematic_assistant_asset", false)):
+		_fail("Adam's dedicated cinematic GLB was not selected.")
 		return
 	if int(character_status.get("job_accessory_mesh_count", 0)) < 3:
 		_fail("Adam's Power Tower leader insignia and uniform details are missing.")
