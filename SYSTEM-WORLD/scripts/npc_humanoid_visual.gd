@@ -15,6 +15,7 @@ var outfit_meshes: Array[MeshInstance3D] = []
 var body_root: Node3D
 var walk_time := 0.0
 var walking := false
+var defending := false
 var activity := "rest"
 var outfit_material: StandardMaterial3D
 var hair_attachment: BoneAttachment3D
@@ -288,8 +289,10 @@ func _add_runtime_hair_capsule(piece_name: String, at: Vector3, radius: float, h
 
 func set_activity(value: String) -> void:
 	activity = value
-	walking = value in ["work", "eat", "socialize", "wander", "travel", "walk"]
-	if not walking:
+	var normalized := value.to_lower()
+	walking = normalized in ["work", "eat", "socialize", "wander", "travel", "walk", "run", "running", "sprint", "evade"]
+	defending = normalized in ["defend", "block", "protect", "call_for_help"]
+	if not walking and not defending:
 		_reset_pose()
 
 func _process(delta: float) -> void:
@@ -318,6 +321,11 @@ func _process(delta: float) -> void:
 	_set_bone_rotation("right_forearm", -0.08 if walking else 0.0)
 	_set_bone_rotation("spine", sin(walk_time * 0.5) * 0.018)
 	_set_bone_rotation("head", sin(walk_time * 0.7) * 0.012)
+	if defending:
+		_set_bone_rotation("left_upper_arm", -0.48)
+		_set_bone_rotation("right_upper_arm", -0.48)
+		_set_bone_rotation("left_forearm", -0.72)
+		_set_bone_rotation("right_forearm", -0.72)
 
 func _cache_eye_meshes() -> void:
 	eye_meshes.clear()
