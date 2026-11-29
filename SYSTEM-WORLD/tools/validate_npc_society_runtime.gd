@@ -146,6 +146,12 @@ func _run_validation() -> void:
 		_fail("Child or elder GLB visual was unavailable for locomotion acceptance")
 		return
 	var child_status: Dictionary = child_walk_model.call("get_character_status")
+	if str(child_status.get("age_group", "")) != "child" or float(child_status.get("age", 99.0)) >= 18.0:
+		_fail("Child NPC GLB did not preserve its age-specific visual profile")
+		return
+	if str(child_status.get("gender", "")) not in ["male", "female"] or str(child_status.get("face_shape", "")).is_empty() or str(child_status.get("hair_color", "")).is_empty():
+		_fail("Child NPC GLB is missing gender, face or hair appearance data")
+		return
 	var child_walk_clip := false
 	for clip_name in child_status.get("animation_clips", []):
 		if "walk" in str(clip_name).to_lower():
@@ -165,6 +171,12 @@ func _run_validation() -> void:
 		_fail("Child NPC did not switch into visible walk-cycle evasion when attacked")
 		return
 	var elder_status: Dictionary = elder_walk_model.call("get_character_status")
+	if str(elder_status.get("age_group", "")) != "elder" or float(elder_status.get("age", 0.0)) < 65.0:
+		_fail("Elder NPC GLB did not preserve its age-specific visual profile")
+		return
+	if str(elder_status.get("gender", "")) not in ["male", "female"] or str(elder_status.get("face_shape", "")).is_empty() or str(elder_status.get("hair_color", "")).is_empty():
+		_fail("Elder NPC GLB is missing gender, face or hair appearance data")
+		return
 	var elder_walk_clip := false
 	for clip_name in elder_status.get("animation_clips", []):
 		if "walk" in str(clip_name).to_lower():
