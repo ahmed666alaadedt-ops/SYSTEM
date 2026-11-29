@@ -168,6 +168,15 @@ func _run_adam_acceptance() -> void:
 		_fail("Adam's actual button did not switch panels exclusively.")
 		return
 
+	var adam_close := adam_ui.find_child("AdamHeaderCloseButton", true, false) as Button
+	if adam_close == null:
+		_fail("Adam header close button is missing.")
+		return
+	adam_close.emit_signal("pressed")
+	if adam_panel.visible:
+		_fail("Adam header close button did not close his guide.")
+		return
+
 	print("SYSTEM ADAM ACCEPTANCE: PASS — male GLB preview, facial rig, tower status, floors, ranks, reward preview and exclusive guide panels.")
 	get_tree().quit(0)
 
