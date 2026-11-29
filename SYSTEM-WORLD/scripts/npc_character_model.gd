@@ -237,6 +237,10 @@ func _apply_activity_animation(value: String) -> void:
 	var candidates: Array[String] = ["Idle_Breathing", "Idle"]
 	if requested in ["run", "sprint", "running", "evade"]:
 		candidates = ["Run_Cycle", "Run", "Running"]
+		# Most NPC rigs ship an idle/walk/emote set rather than a dedicated run.
+		# A child fleeing danger must still visibly move instead of idling.
+		if requested == "evade":
+			candidates.append_array(["Walk_Cycle", "Walk", "Walking"])
 	elif requested in ["walk", "work", "eat", "socialize", "wander", "travel"]:
 		candidates = ["Walk_Cycle", "Walk", "Walking"]
 	elif requested in ["defend", "block", "protect"]:
