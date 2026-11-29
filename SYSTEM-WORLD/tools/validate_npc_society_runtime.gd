@@ -127,6 +127,34 @@ func _run_validation() -> void:
 		return
 	adult_walk_model.call("set_eye_direction", Vector2(0.4, -0.2))
 
+	var moving_adult_id := ""
+	for resident in residents:
+		var resident_age := float(resident.get("age_years", 0.0))
+		if resident_age >= 18.0 and resident_age < 65.0:
+			moving_adult_id = str(resident.get("id", ""))
+			break
+	if moving_adult_id.is_empty():
+		_fail("No working-age Baghdad resident was available for pedestrian movement acceptance")
+		return
+	var moving_adult: Dictionary = society.call("get_npc", moving_adult_id)
+	moving_adult["current_action"] = "work"
+	society.npcs[moving_adult_id] = moving_adult
+	population.call("_set_pedestrian_destination", moving_adult_id, moving_adult)
+	var movement_record: Dictionary = population.get("pedestrians").get(moving_adult_id, {})
+	var movement_path: Array = movement_record.get("path", [])
+	if movement_path.is_empty():
+		_fail("Working-age civilian NPC did not receive a pedestrian route to work")
+		return
+	var moving_actor := movement_record.get("actor") as Node3D
+	if not is_instance_valid(moving_actor):
+		_fail("Working-age civilian NPC route has no visible actor")
+		return
+	var start_position := moving_actor.position
+	population.call("_update_pedestrians", 0.25)
+	if moving_actor.position.distance_to(start_position) <= 0.001:
+		_fail("Visible civilian NPC did not advance along its pedestrian route")
+		return
+
 	var child_id := ""
 	for npc in residents:
 		if float(npc.get("age_years", 99.0)) < 18.0:
