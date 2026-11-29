@@ -189,7 +189,8 @@ func _render_world_shot(shot: Dictionary) -> void:
 		camera.position = target + Vector3(cos(angle) * radius,
 			height + sin(progress * PI) * 8.0, sin(angle) * radius)
 		camera.look_at(look_target)
-		if not await _capture_frame():
+		var frame_saved := await _capture_frame()
+		if not frame_saved:
 			return
 	camera.queue_free()
 	await process_frame
@@ -270,7 +271,8 @@ func _render_combat(duration: int) -> void:
 		clash.visible = absf(beat) > 0.62
 		camera.position = Vector3(sin(t * 0.34) * 1.2, 5.2, 12.5 - sin(t * 0.2) * 1.1)
 		camera.look_at(Vector3(0.0, 1.1, 0.0))
-		if not await _capture_frame():
+		var frame_saved := await _capture_frame()
+		if not frame_saved:
 			return
 	arena.queue_free()
 	await process_frame
