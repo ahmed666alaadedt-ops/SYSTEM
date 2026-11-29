@@ -10,6 +10,8 @@ signal dialogue_started(message: String)
 signal dialogue_finished()
 signal emotion_changed(emotion: String)
 signal world_changed(world_id: String)
+signal leader_interaction_requested(leader_id: String, topic: String)
+signal reward_presentation_requested(leader_id: String, reward_id: String)
 
 enum Emotion {
 	NEUTRAL,
@@ -34,6 +36,11 @@ enum MovementState {
 @export var animation_player_path: NodePath
 @export var voice_player_path: NodePath
 @export var follow_target_path: NodePath
+
+@export_group("Leader Identity")
+@export var leader_id: String = "system_miyar"
+@export var leader_title: String = "قائدة نقابة الصيادين"
+@export var is_world_leader: bool = true
 
 @export_group("Movement")
 @export var movement_speed: float = 2.2
@@ -64,6 +71,7 @@ var current_dialogue: String = ""
 
 var is_speaking: bool = false
 var is_following: bool = false
+var leader_is_stationary: bool = true
 
 var dialogue_queue: Array[String] = []
 
@@ -81,6 +89,11 @@ func _ready() -> void:
 		follow_target_path
 	) as Node3D
 
+	# Leaders remain at their assigned world locations; they are not player followers.
+	is_following = false
+	set_meta("system_leader_id", leader_id)
+	set_meta("system_leader_title", leader_title)
+	set_meta("system_is_world_leader", is_world_leader)
 	play_animation(idle_animation)
 
 
@@ -94,6 +107,12 @@ func _process(delta: float) -> void:
 # ==========================================
 
 func start_following(target: Node3D = null) -> void:
+	# Kept as a compatibility no-op for old callers. Miyar and Adam are leaders,
+	# never companions that follow the player.
+	if is_world_leader:
+		is_following = false
+		current_movement = MovementState.IDLE
+		return
 	if target != null:
 		follow_target = target
 
@@ -437,3 +456,30 @@ func get_current_world() -> String:
 
 func get_current_dialogue() -> String:
 	return current_dialogue
+
+
+# ==========================================
+# WORLD LEADER INTERACTIONS
+# ==========================================
+
+func request_leader_interaction(topic: String) -> void:
+	if not is_world_leader or topic.strip_edges().is_empty():
+		return
+	leader_interaction_requested.emit(leader_id, topic)
+
+
+func present_reward(reward_id: String) -> void:
+	if not is_world_leader or reward_id.strip_edges().is_empty():
+		return
+	current_movement = MovementState.PRESENTING
+	play_animation(presenting_animation)
+	reward_presentation_requested.emit(leader_id, reward_id)
+
+
+func get_leader_identity() -> Dictionary:
+	return {
+		"id": leader_id,
+		"title": leader_title,
+		"is_world_leader": is_world_leader,
+		"follows_player": false
+	}
