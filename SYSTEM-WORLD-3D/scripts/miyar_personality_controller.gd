@@ -90,7 +90,7 @@ func _ready() -> void:
 		follow_target_path
 	) as Node3D
 
-	leader_visual_binder = get_node_or_null("CharacterModelRoot/ApprovedVisualBinder")
+	leader_visual_binder = get_node_or_null("CharacterModelRoot/ModelAttachmentPoint/ApprovedVisualBinder")
 
 	# Leaders remain at their assigned world locations; they are not player followers.
 	is_following = false
