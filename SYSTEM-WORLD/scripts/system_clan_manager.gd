@@ -5,11 +5,13 @@ class_name SYSTEMClanManager
 signal clan_created(clan_name: String)
 signal member_added(member_name: String)
 signal announcement_posted(message: String)
+signal clan_message_sent(message: String)
 
 var clan_name := ""
 var clan_leader := "أنت"
 var members: Array[Dictionary] = []
 var announcements: Array[String] = []
+var clan_messages: Array[String] = []
 
 var clan_panel: PanelContainer
 var status_label: Label
@@ -18,6 +20,9 @@ var member_input: LineEdit
 var announcement_input: LineEdit
 var members_list: VBoxContainer
 var announcements_list: VBoxContainer
+var clan_chat_panel: PanelContainer
+var clan_chat_history: RichTextLabel
+var clan_chat_input: LineEdit
 
 
 func _ready() -> void:
@@ -106,6 +111,70 @@ func _build_interface() -> void:
 	layout.add_child(announcements_list)
 
 	clan_panel.hide()
+	_build_clan_chat(root)
+
+
+func _build_clan_chat(root: Control) -> void:
+	clan_chat_panel = PanelContainer.new()
+	clan_chat_panel.name = "ClanChatPanel"
+	clan_chat_panel.position = Vector2(380, 150)
+	clan_chat_panel.size = Vector2(360, 430)
+	clan_chat_panel.custom_minimum_size = Vector2(320, 380)
+	root.add_child(clan_chat_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	clan_chat_panel.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "دردشة الفريق"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_button := Button.new()
+	close_button.text = "إغلاق"
+	close_button.pressed.connect(clan_chat_panel.hide)
+	header.add_child(close_button)
+	var channel_status := Label.new()
+	channel_status.name = "ClanChatStatus"
+	channel_status.text = "قناة الفريق: " + (clan_name if not clan_name.is_empty() else "أنشئ فريقاً أو انضم إلى فريق")
+	column.add_child(channel_status)
+	clan_chat_history = RichTextLabel.new()
+	clan_chat_history.name = "ClanChatHistory"
+	clan_chat_history.bbcode_enabled = true
+	clan_chat_history.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	clan_chat_history.custom_minimum_size = Vector2(300, 250)
+	column.add_child(clan_chat_history)
+	clan_chat_input = LineEdit.new()
+	clan_chat_input.placeholder_text = "اكتب رسالة للفريق..."
+	clan_chat_input.text_submitted.connect(_send_clan_message)
+	column.add_child(clan_chat_input)
+	var send_button := Button.new()
+	send_button.text = "إرسال رسالة"
+	send_button.pressed.connect(func(): _send_clan_message(clan_chat_input.text))
+	column.add_child(send_button)
+	clan_chat_panel.hide()
+
+
+func open_clan_chat() -> void:
+	if clan_chat_panel == null:
+		return
+	clan_chat_panel.show()
+	if clan_name.is_empty():
+		clan_chat_history.append_text("[color=orange]أنشئ فريقاً أو انضم إلى فريق لتفعيل قناة الفريق.[/color]\n")
+
+
+func _send_clan_message(message: String) -> void:
+	var clean_message := message.strip_edges()
+	if clean_message.is_empty():
+		return
+	if clan_name.is_empty():
+		status_label.text = "أنشئ فريقاً أولاً قبل استخدام دردشة الفريق."
+		clan_chat_history.append_text("[color=orange]لا توجد عضوية فريق فعالة حالياً.[/color]\n")
+		return
+	clan_messages.append(clean_message)
+	clan_chat_history.append_text("[color=gold]أنت:[/color] " + clean_message + "\n")
+	clan_message_sent.emit(clean_message)
+	clan_chat_input.clear()
 
 
 func _toggle_panel() -> void:

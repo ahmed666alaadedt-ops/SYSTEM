@@ -91,7 +91,7 @@ jobs:
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
-          grep -q 'system_launcher_icon_3d' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
+          grep -q 'ic_system_foreground' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
           grep -q 'R.raw.system_intro' app/src/main/java/com/system/irtqaa/SystemStartup.kt
 
       - name: Download Godot 4.3 editor for embedded runtime
@@ -132,7 +132,6 @@ jobs:
           test -s "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
-        # Artifact upload is kept as a separate step for a clear CI result.
 
       - name: Upload native SYSTEM APK
         uses: actions/upload-artifact@v4
