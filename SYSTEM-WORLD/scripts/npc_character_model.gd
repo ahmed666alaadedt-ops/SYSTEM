@@ -75,6 +75,15 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
+	var requested_model_path := str(profile.get("model_path", "")).strip_edges()
+	var requested_mobile_path := str(profile.get("model_path_mobile", "")).strip_edges()
+	if OS.has_feature("mobile") and not requested_mobile_path.is_empty():
+		requested_model_path = requested_mobile_path
+	if requested_model_path.begins_with("res://"):
+		if FileAccess.file_exists(requested_model_path):
+			selected_model_path = requested_model_path
+		else:
+			push_warning("SYSTEM NPC: requested cinematic assistant model is missing; using the standard rigged model: " + requested_model_path)
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
 	if _load_imported_model(selected_model_path):
@@ -543,8 +552,74 @@ func _process(delta: float) -> void:
 		_blink_timer = randf_range(3.2, 5.4)
 
 
+const SPEECH_BLEND_SHAPES := [
+	"viseme_PP", "viseme_FF", "viseme_TH", "viseme_DD", "viseme_kk",
+	"viseme_CH", "viseme_SS", "viseme_nn", "viseme_RR", "viseme_aa",
+	"viseme_E", "viseme_I", "viseme_O", "viseme_U"
+]
+
+
+func _set_blend_shape_weights(weights: Dictionary, reset_all: bool = true) -> void:
+	if not is_instance_valid(imported_model):
+		return
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+			if reset_all or weights.has(shape_name):
+				mesh_node.set_blend_shape_value(shape_index, clampf(float(weights.get(shape_name, 0.0)), 0.0, 1.0))
+
+
+func _apply_blend_shape_expression(expression: String) -> void:
+	var weights: Dictionary = {}
+	match expression.to_lower():
+		"happy", "فرح", "سعيد":
+			weights = {"mouthSmile": 0.72, "browInnerUp": 0.12}
+		"angry", "غاضب":
+			weights = {"browDownLeft": 0.65, "browDownRight": 0.65, "mouthPress": 0.22}
+		"surprised", "مندهش":
+			weights = {"eyeWideLeft": 0.62, "eyeWideRight": 0.62, "jawOpen": 0.34, "browInnerUp": 0.7}
+		"sad", "حزين":
+			weights = {"mouthFrown": 0.62, "browInnerUp": 0.34}
+		"talking", "يتكلم":
+			weights = {"jawOpen": 0.16}
+		"fear", "afraid", "خائف":
+			weights = {"eyeWideLeft": 0.55, "eyeWideRight": 0.55, "jawOpen": 0.24, "browInnerUp": 0.62}
+		"confused", "حائر", "محتار":
+			weights = {"browInnerUp": 0.34, "browOuterUpLeft": 0.36}
+		"determined", "مصمم", "عازم", "serious", "جاد":
+			weights = {"browDownLeft": 0.22, "browDownRight": 0.22, "mouthPress": 0.1}
+		"blink", "رمش":
+			weights = {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}
+	_set_blend_shape_weights(weights, true)
+
+
+## Drive the 14 Oculus/Meta visemes from a speech recognizer or lip-sync timeline.
+## Pass "sil" to close the mouth and clear all speech shapes.
+func set_viseme(viseme_id: String, weight: float = 1.0) -> void:
+	var normalized := viseme_id.strip_edges()
+	if not normalized.begins_with("viseme_") and normalized != "sil":
+		normalized = "viseme_" + normalized
+	var weights: Dictionary = {}
+	for shape_name in SPEECH_BLEND_SHAPES:
+		weights[shape_name] = clampf(weight, 0.0, 1.0) if shape_name == normalized else 0.0
+	_set_blend_shape_weights(weights, false)
+
+
+func clear_visemes() -> void:
+	var weights: Dictionary = {}
+	for shape_name in SPEECH_BLEND_SHAPES:
+		weights[shape_name] = 0.0
+	_set_blend_shape_weights(weights, false)
+
+
 func _apply_facial_pose(expression: String) -> void:
-	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if not is_instance_valid(imported_model):
+		return
+	_apply_blend_shape_expression(expression)
+	var skeleton := _find_skeleton(imported_model)
 	if not is_instance_valid(skeleton):
 		return
 	var jaw := skeleton.find_bone("jaw")
@@ -558,52 +633,23 @@ func _apply_facial_pose(expression: String) -> void:
 			skeleton.set_bone_pose_scale(bone_index, Vector3.ONE)
 	match expression.to_lower():
 		"happy", "فرح", "سعيد":
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, -0.08))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, -0.08))
+			for brow_index in [brow_left, brow_right]:
+				if brow_index >= 0:
+					skeleton.set_bone_pose_rotation(brow_index, Quaternion(Vector3.RIGHT, -0.08))
 		"angry", "غاضب":
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, 0.18))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, 0.18))
+			for brow_index in [brow_left, brow_right]:
+				if brow_index >= 0:
+					skeleton.set_bone_pose_rotation(brow_index, Quaternion(Vector3.RIGHT, 0.18))
 		"surprised", "مندهش":
 			if jaw >= 0:
 				skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, -0.22))
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, -0.20))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, -0.20))
-		"sad", "حزين":
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, -0.12))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, 0.12))
 		"talking", "يتكلم":
 			if jaw >= 0:
 				skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, -0.12))
-		"fear", "afraid", "خائف":
-			if jaw >= 0:
-				skeleton.set_bone_pose_rotation(jaw, Quaternion(Vector3.RIGHT, -0.10))
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, -0.24))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, -0.24))
-		"confused", "حائر", "محتار":
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, -0.16))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, 0.08))
-		"determined", "مصمم", "عازم":
-			if brow_left >= 0:
-				skeleton.set_bone_pose_rotation(brow_left, Quaternion(Vector3.RIGHT, 0.12))
-			if brow_right >= 0:
-				skeleton.set_bone_pose_rotation(brow_right, Quaternion(Vector3.RIGHT, 0.12))
 		"blink", "رمش":
-			if eye_left >= 0:
-				skeleton.set_bone_pose_scale(eye_left, Vector3(1.0, 0.12, 1.0))
-			if eye_right >= 0:
-				skeleton.set_bone_pose_scale(eye_right, Vector3(1.0, 0.12, 1.0))
+			for eye_index in [eye_left, eye_right]:
+				if eye_index >= 0:
+					skeleton.set_bone_pose_scale(eye_index, Vector3(1.0, 0.12, 1.0))
 
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
@@ -908,6 +954,9 @@ func _add_hair_capsule(piece_name: String, at: Vector3, radius: float, height: f
 func get_character_status() -> Dictionary:
 	var skeleton_count := 0
 	var mesh_count := 0
+	var blend_shape_count := 0
+	var speech_blend_shape_count := 0
+	var blend_shape_names: Array[String] = []
 	var clip_names: Array[String] = []
 	var facial_control_bones: Array[String] = []
 	if is_instance_valid(imported_model):
@@ -919,15 +968,32 @@ func get_character_status() -> Dictionary:
 					facial_control_bones.append(bone_name)
 		for node in _collect_mesh_nodes(imported_model):
 			mesh_count += 1
+			var mesh_node := node as MeshInstance3D
+			if mesh_node.mesh == null:
+				continue
+			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+				blend_shape_count += 1
+				var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+				if not blend_shape_names.has(shape_name):
+					blend_shape_names.append(shape_name)
+				if shape_name.begins_with("viseme_"):
+					speech_blend_shape_count += 1
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
+	var has_face_morphs := blend_shape_names.has("eyeBlinkLeft") and blend_shape_names.has("jawOpen")
+	var has_speech_morphs := speech_blend_shape_count >= 14
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
 		"mesh_instance_count": mesh_count,
+		"blend_shape_count": blend_shape_count,
+		"blend_shape_names": blend_shape_names,
+		"speech_blend_shape_count": speech_blend_shape_count,
+		"has_speech_blend_shapes": has_speech_morphs,
+		"facial_animation_ready": has_face_morphs and has_speech_morphs,
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.size() == 6,
