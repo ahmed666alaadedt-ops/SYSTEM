@@ -26,6 +26,12 @@ var blink_timer := 3.8
 var blink_remaining := 0.0
 var eye_meshes: Dictionary = {}
 var eye_mesh_original_scales: Dictionary = {}
+var eye_mesh_original_positions: Dictionary = {}
+var current_expression := "neutral"
+var mouth_mesh: MeshInstance3D
+var left_brow_mesh: MeshInstance3D
+var right_brow_mesh: MeshInstance3D
+var mouth_base_scale := Vector3.ONE
 
 func _ready() -> void:
 	_ensure_rig_initialized()
@@ -80,6 +86,12 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	set_hair_color(str(profile.get("hair_color", "black")))
 	set_hair_style(str(profile.get("hair_style", "short")))
 	_cache_eye_meshes()
+	mouth_mesh = _find_mesh_by_name(self, "Mouth")
+	left_brow_mesh = _find_mesh_by_name(self, "LeftEyebrow")
+	right_brow_mesh = _find_mesh_by_name(self, "RightEyebrow")
+	if is_instance_valid(mouth_mesh):
+		mouth_base_scale = mouth_mesh.scale
+	set_facial_expression("neutral")
 
 func set_hair_color(color_id: String) -> void:
 	_ensure_rig_initialized()
@@ -308,11 +320,56 @@ func _process(delta: float) -> void:
 func _cache_eye_meshes() -> void:
 	eye_meshes.clear()
 	eye_mesh_original_scales.clear()
+	eye_mesh_original_positions.clear()
 	for eye_name in ["LeftEyeWhite", "RightEyeWhite", "LeftIris", "RightIris", "LeftPupil", "RightPupil"]:
 		var eye := _find_mesh_by_name(self, eye_name)
 		if eye != null:
 			eye_meshes[eye_name] = eye
 			eye_mesh_original_scales[eye_name] = eye.scale
+			eye_mesh_original_positions[eye_name] = eye.position
+
+
+func set_facial_expression(expression: String) -> void:
+	current_expression = expression.to_lower()
+	if not is_instance_valid(mouth_mesh):
+		return
+	mouth_mesh.scale = mouth_base_scale
+	mouth_mesh.rotation.z = 0.0
+	if is_instance_valid(left_brow_mesh):
+		left_brow_mesh.rotation.z = 0.0
+	if is_instance_valid(right_brow_mesh):
+		right_brow_mesh.rotation.z = 0.0
+	match current_expression:
+		"happy", "فرح", "سعيد":
+			mouth_mesh.scale = mouth_base_scale * Vector3(1.12, 1.65, 1.0)
+			if is_instance_valid(left_brow_mesh):
+				left_brow_mesh.rotation.z = -0.08
+			if is_instance_valid(right_brow_mesh):
+				right_brow_mesh.rotation.z = 0.08
+		"sad", "حزين":
+			mouth_mesh.scale = mouth_base_scale * Vector3(1.08, 0.65, 1.0)
+			mouth_mesh.rotation.z = PI
+		"angry", "غاضب", "serious", "جاد":
+			mouth_mesh.scale = mouth_base_scale * Vector3(1.12, 0.72, 1.0)
+			if is_instance_valid(left_brow_mesh):
+				left_brow_mesh.rotation.z = 0.18
+			if is_instance_valid(right_brow_mesh):
+				right_brow_mesh.rotation.z = -0.18
+		"surprised", "مندهش":
+			mouth_mesh.scale = mouth_base_scale * Vector3(0.9, 2.2, 1.0)
+
+
+func set_eye_direction(direction: Vector2) -> void:
+	var horizontal := clampf(direction.x, -1.0, 1.0) * 0.025
+	var vertical := clampf(direction.y, -1.0, 1.0) * 0.018
+	for eye_name in ["LeftIris", "RightIris", "LeftPupil", "RightPupil"]:
+		if not eye_meshes.has(eye_name):
+			continue
+		var eye := eye_meshes[eye_name] as MeshInstance3D
+		var origin: Vector3 = eye_mesh_original_positions.get(eye_name, eye.position)
+		eye.position = origin + Vector3(horizontal, vertical, 0.0)
+
+
 
 
 func _set_eyes_closed(closed: bool) -> void:
@@ -410,6 +467,8 @@ func _create_body_parts() -> void:
 	_add_sphere("head", "LeftPupil", Vector3(-0.075, 0.075, -0.191), Vector3(0.011, 0.016, 0.008), pupil)
 	_add_sphere("head", "RightPupil", Vector3(0.075, 0.075, -0.191), Vector3(0.011, 0.016, 0.008), pupil)
 	_add_box("head", "Nose", Vector3(0, 0.025, -0.184), Vector3(0.045, 0.075, 0.055), skin)
+	_add_box("head", "LeftEyebrow", Vector3(-0.075, 0.135, -0.17), Vector3(0.075, 0.012, 0.018), hair)
+	_add_box("head", "RightEyebrow", Vector3(0.075, 0.135, -0.17), Vector3(0.075, 0.012, 0.018), hair)
 	_add_box("head", "Mouth", Vector3(0, -0.045, -0.174), Vector3(0.075, 0.014, 0.012), mouth)
 	_add_sphere("head", "LeftEar", Vector3(-0.195, 0.055, 0), Vector3(0.075, 0.11, 0.075), skin)
 	_add_sphere("head", "RightEar", Vector3(0.195, 0.055, 0), Vector3(0.075, 0.11, 0.075), skin)
@@ -480,7 +539,14 @@ func get_skeleton_status() -> Dictionary:
 		"bone_count": skeleton.get_bone_count() if is_instance_valid(skeleton) else 0,
 		"bones": bone_ids.keys(),
 		"rig_type": "procedural_hierarchical_bone_attachments",
-		"skinned_mesh_deformation": false
+		"skinned_mesh_deformation": false,
+		"eye_detail_count": eye_meshes.size(),
+		"idle_blink_enabled": idle_blink_enabled,
+		"hair_style": hair_style,
+		"hair_mesh_count": hair_nodes.size(),
+		"outfit_mesh_count": outfit_meshes.size(),
+		"current_expression": current_expression,
+		"face_shape_scale": _find_mesh_by_name(self, "Face").scale if _find_mesh_by_name(self, "Face") != null else Vector3.ONE
 	}
 
 func _outfit_color(index: int, occupation: String) -> Color:
