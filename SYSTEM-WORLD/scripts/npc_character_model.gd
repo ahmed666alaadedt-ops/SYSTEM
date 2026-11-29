@@ -560,7 +560,7 @@ func set_facial_expression(expression: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not idle_blink_enabled or not is_visible_in_tree() or not is_instance_valid(imported_model):
+	if not idle_blink_enabled or uses_cinematic_assistant_asset or not is_visible_in_tree() or not is_instance_valid(imported_model):
 		return
 	if _blink_remaining > 0.0:
 		_blink_remaining = maxf(0.0, _blink_remaining - delta)
@@ -652,6 +652,8 @@ func _apply_facial_pose(expression: String) -> void:
 	if not is_instance_valid(imported_model):
 		return
 	_apply_blend_shape_expression(expression)
+	if uses_cinematic_assistant_asset:
+		return
 	var skeleton := _find_skeleton(imported_model)
 	if not is_instance_valid(skeleton):
 		return
@@ -1033,7 +1035,8 @@ func get_character_status() -> Dictionary:
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.size() == 6,
-		"idle_blink_enabled": idle_blink_enabled,
+		"idle_blink_enabled": idle_blink_enabled or uses_cinematic_assistant_asset,
+		"embedded_blink_animation": uses_cinematic_assistant_asset,
 		"current_expression": _current_expression,
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
