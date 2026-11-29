@@ -46,6 +46,18 @@ func _run() -> void:
 			_fail(str(spec.name) + " must clearly report that its approved model is still pending")
 			return
 
+		var generic_path := "res://assets/characters/SYSTEM_Humanoid_Female.glb" if str(spec.id) == "system_miyar" else "res://assets/characters/SYSTEM_Humanoid_Male.glb"
+		var generic_loaded := bool(binder.call("attach_approved_model", generic_path))
+		if generic_loaded:
+			_fail(str(spec.name) + " accepted a generic NPC humanoid as its approved identity")
+			return
+		if str(binder.call("get_visual_status")) != "generic_substitute_rejected":
+			_fail(str(spec.name) + " did not clearly reject the generic NPC substitute")
+			return
+		if bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " mounted a generic NPC model as its approved identity")
+			return
+
 		if bool(leader.call("has_animation", &"idle")):
 			_fail(str(spec.name) + " reported a model animation before its approved asset was attached")
 			return
@@ -54,7 +66,7 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false approved_models_pending=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true")
 	quit(0)
 
 
