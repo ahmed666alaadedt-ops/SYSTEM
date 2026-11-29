@@ -38,13 +38,13 @@ jobs:
       - name: Cache Ara 3D Gen CC0 character data
         uses: actions/cache@v4
         with:
-          path: .ara3d-cache
+          path: SYSTEM-WORLD/.ara3d-cache
           key: ara3d-data-0.9.0
 
       - name: Generate high and mobile Mayar and Adam GLB assets
         env:
           ARA3D_VERSION: 0.9.0
-          ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+          ARA3D_CACHE: ${{ github.workspace }}/SYSTEM-WORLD/.ara3d-cache
         run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
 
       - name: Download Godot 4.3 stable
