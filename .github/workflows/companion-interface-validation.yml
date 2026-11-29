@@ -6,6 +6,7 @@ on:
       - work/miyar-adam-interface-restoration-20261129
     paths:
       - "SYSTEM-WORLD/**"
+      - "SYSTEM-WORLD-3D/**"
       - ".github/workflows/companion-interface-validation.yml"
 
 permissions:
@@ -43,3 +44,16 @@ jobs:
           set -o pipefail
           timeout 90s "$GODOT" --headless --path SYSTEM-WORLD \
             --script res://tools/validate_companion_runtime.gd
+
+      - name: Import character and wardrobe project
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --editor --path SYSTEM-WORLD-3D --import
+
+      - name: Validate shared wardrobe catalogue across four worlds
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
+            --script res://tools/validate_wardrobe_catalog.gd
