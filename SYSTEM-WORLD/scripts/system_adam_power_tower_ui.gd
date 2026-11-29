@@ -352,13 +352,14 @@ func _next_floor_reward_text(status: Dictionary) -> String:
 	if floor_data.is_empty():
 		return "تعذر قراءة بيانات الطابق القادم."
 	var items: Array = floor_data.get("reward_items", [])
-	var item_names: Array[String] = []
+	var item_names := PackedStringArray()
 	for item in items:
 		item_names.append(str(item))
+	var item_names_text := ", ".join(item_names) if not item_names.is_empty() else "لا توجد عناصر إضافية"
 	return "[b]الطابق %s[/b]\nالرتبة المرتبطة: %s\nالخبرة: %s XP\nرصيد SYSTEM: %s\nالعناصر: %s\n\nهذه معاينة للمكافآت؛ لا يتم صرفها من لوحة آدم." % [
 		str(next_floor),
-		str(floor_data.get("rank", "-")),
+		str(floor_data.get("rank", "F")),
 		str(floor_data.get("reward_xp", 0)),
 		str(floor_data.get("reward_credits", 0)),
-		item_names.join(", ")
+		item_names_text
 	]
