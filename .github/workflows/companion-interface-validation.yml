@@ -57,3 +57,10 @@ jobs:
           set -o pipefail
           timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
             --script res://tools/validate_wardrobe_catalog.gd
+
+      - name: Validate independent Miyar and Adam world leaders
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
+            --script res://tools/validate_world_leaders.gd
