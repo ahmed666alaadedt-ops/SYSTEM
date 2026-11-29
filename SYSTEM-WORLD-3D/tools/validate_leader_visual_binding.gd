@@ -173,6 +173,11 @@ func _run() -> void:
 		# through the otherwise-valid dedicated identity directory.
 		var generic_wrapper_path := "res://assets/leaders/" + expected_leader_folder + "/.system_generic_wrapper_fixture.tscn"
 		var generic_model_path := "res://assets/characters/SYSTEM_Humanoid_Female.glb" if str(spec.id) == "system_miyar" else "res://assets/characters/SYSTEM_Humanoid_Male.glb"
+		var generic_fixture_directory := ProjectSettings.globalize_path("res://assets/leaders/" + expected_leader_folder)
+		var generic_mkdir_error := DirAccess.make_dir_recursive_absolute(generic_fixture_directory)
+		if generic_mkdir_error != OK:
+			_fail(str(spec.name) + " could not create the temporary nested-generic QA directory")
+			return
 		if not _create_test_generic_wrapper(generic_wrapper_path, generic_model_path):
 			_fail(str(spec.name) + " could not create the temporary nested-generic QA wrapper")
 			return
