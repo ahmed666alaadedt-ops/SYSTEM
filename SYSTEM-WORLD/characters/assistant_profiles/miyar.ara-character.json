@@ -1,0 +1,42 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Female Executive",
+  "params": {
+    "name": "SYSTEM_Miyar_Cinematic",
+    "seed": 20261129,
+    "gender": 0,
+    "ageYears": 32,
+    "muscle": 0.38,
+    "weight": 0.48,
+    "height": 0.56,
+    "proportions": 0.54,
+    "skin": "auto",
+    "skinTint": "#C49A79",
+    "eyes": "brownlight",
+    "eyebrows": "eyebrow006",
+    "eyelashes": "eyelashes02",
+    "hair": "long01",
+    "hairColor": "#3B241C",
+    "facialHair": "none",
+    "earrings": "studs",
+    "earringMetal": "gold",
+    "outfit": "female_elegantsuit01",
+    "accessories": [
+      "watch_gold",
+      "fine_pendant"
+    ],
+    "outfitTint": "#E5D8C4",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "restPose": "A",
+    "animations": true,
+    "expression": "neutral",
+    "faceShapes": true,
+    "speechShapes": true,
+    "teeth": "teeth_shape01",
+    "tongue": true
+  }
+}
