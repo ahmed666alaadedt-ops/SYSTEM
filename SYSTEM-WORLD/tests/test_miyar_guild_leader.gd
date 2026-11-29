@@ -256,6 +256,15 @@ func _run_miyar_acceptance() -> void:
 		_fail("Interacting with Mayar did not open the existing guide panel.")
 		return
 
+	guide_ui.call("_apply_responsive_panel_layout", 480.0)
+	if absf((guide_panel as Control).anchor_left - 0.03) > 0.001 or absf((guide_panel as Control).anchor_right - 0.97) > 0.001:
+		_fail("Mayar guide panel did not expand to a phone-friendly width.")
+		return
+	guide_ui.call("_apply_responsive_panel_layout", 1200.0)
+	if absf((guide_panel as Control).anchor_left - 0.48) > 0.001 or absf((guide_panel as Control).anchor_right - 0.98) > 0.001:
+		_fail("Mayar guide desktop panel layout was not preserved.")
+		return
+
 	var miyar_preview: Node3D = guide_ui.get("miyar_preview_model") as Node3D
 	if miyar_preview == null:
 		_fail("Mayar 3D guide preview is missing.")
