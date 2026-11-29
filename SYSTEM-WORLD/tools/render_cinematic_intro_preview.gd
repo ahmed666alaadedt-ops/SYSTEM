@@ -1,6 +1,6 @@
 extends SceneTree
 
-const FPS := 24
+const FPS := 30
 const WORLD_MANAGER_SCRIPT = preload("res://tools/cinematic_preview_world_manager.gd")
 const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 const TOTAL_SEGMENTS := [
@@ -34,8 +34,8 @@ func _initialize() -> void:
 
 func _render() -> void:
 	print("SYSTEM INTRO RENDER: boot — 56 second live-world cinematic preview")
-	root.size = Vector2i(960, 540)
-	print("SYSTEM INTRO RENDER: source 960x540, delivery 1280x720")
+	root.size = Vector2i(1920, 1080)
+	print("SYSTEM INTRO RENDER: native 1920x1080 at 30 FPS")
 	Engine.max_fps = FPS
 	_output_dir = OS.get_environment("SYSTEM_INTRO_RENDER_DIR")
 	if _output_dir.is_empty():
@@ -170,31 +170,31 @@ func _build_overlay() -> void:
 
 	_title = Label.new()
 	_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_title.position = Vector2(-520, 82)
-	_title.size = Vector2(1040, 72)
+	_title.position = Vector2(-780, 123)
+	_title.size = Vector2(1560, 108)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 42)
+	_title.add_theme_font_size_override("font_size", 63)
 	_title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.64))
 	root_control.add_child(_title)
 
 	_caption = Label.new()
 	_caption.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_caption.position = Vector2(-520, 150)
-	_caption.size = Vector2(1040, 54)
+	_caption.position = Vector2(-780, 225)
+	_caption.size = Vector2(1560, 81)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_caption.add_theme_font_size_override("font_size", 24)
+	_caption.add_theme_font_size_override("font_size", 36)
 	_caption.add_theme_color_override("font_color", Color(0.9, 0.88, 0.82))
 	root_control.add_child(_caption)
 
 	_logo = Label.new()
 	_logo.set_anchors_preset(Control.PRESET_CENTER)
-	_logo.position = Vector2(-420, -140)
-	_logo.size = Vector2(840, 280)
+	_logo.position = Vector2(-630, -210)
+	_logo.size = Vector2(1260, 420)
 	_logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_logo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_logo.add_theme_font_size_override("font_size", 112)
+	_logo.add_theme_font_size_override("font_size", 168)
 	_logo.add_theme_color_override("font_color", Color(0.92, 0.72, 0.38))
 	_logo.add_theme_color_override("font_shadow_color", Color(0.62, 0.12, 0.06, 0.85))
 	_logo.add_theme_constant_override("shadow_offset_y", 7)
@@ -204,8 +204,8 @@ func _build_overlay() -> void:
 	_crest.name = "ApprovedXSXCrest"
 	_crest.texture = load("res://assets/system_world_icon.svg") as Texture2D
 	_crest.set_anchors_preset(Control.PRESET_CENTER)
-	_crest.position = Vector2(-190, -190)
-	_crest.size = Vector2(380, 380)
+	_crest.position = Vector2(-285, -285)
+	_crest.size = Vector2(570, 570)
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_crest.hide()
@@ -214,7 +214,7 @@ func _build_overlay() -> void:
 	var frame_top := ColorRect.new()
 	frame_top.color = Color(0.006, 0.006, 0.009, 0.98)
 	frame_top.anchor_right = 1.0
-	frame_top.offset_bottom = 54
+	frame_top.offset_bottom = 81
 	frame_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(frame_top)
 
@@ -222,7 +222,7 @@ func _build_overlay() -> void:
 	frame_bottom.color = Color(0.006, 0.006, 0.009, 0.98)
 	frame_bottom.anchor_top = 1.0
 	frame_bottom.anchor_right = 1.0
-	frame_bottom.offset_top = -54
+	frame_bottom.offset_top = -81
 	frame_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(frame_bottom)
 
@@ -350,8 +350,9 @@ func _capture_frame() -> void:
 	if image.is_empty():
 		_fail("The render viewport returned an empty frame.")
 		return
-	if image.get_width() != 1280 or image.get_height() != 720:
-		image.resize(1280, 720, Image.INTERPOLATE_LANCZOS)
+	if image.get_width() != 1920 or image.get_height() != 1080:
+		_fail("The cinematic capture is not native 1920x1080.")
+		return
 	var frame_path := _output_dir.path_join("frame_%05d.png" % _frame_index)
 	var error := image.save_png(frame_path)
 	if error != OK:
