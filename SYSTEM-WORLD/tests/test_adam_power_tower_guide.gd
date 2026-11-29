@@ -55,7 +55,7 @@ func _run_adam_acceptance() -> void:
 		_fail("Adam's speech viseme driver did not apply the requested blend weight.")
 		return
 	preview.call("set_facial_expression", "happy")
-	if _find_blend_shape_weight(preview, "mouthSmileLeft") < 0.5:
+	if _find_blend_shape_weight(preview, "mouthSmile") < 0.5:
 		_fail("Adam's happy facial expression did not drive the mouth blend shape.")
 		return
 	if not bool(character_status.get("idle_blink_enabled", false)):
