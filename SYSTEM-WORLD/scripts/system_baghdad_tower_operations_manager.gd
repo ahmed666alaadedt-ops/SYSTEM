@@ -366,7 +366,7 @@ func _create_staff_for_all_towers() -> void:
 
 func _create_miyar_guild_leader() -> void:
 	# Mayar is a fixed, independent Association leader in the Hunter Tower lobby.
-	# This is deliberately separate from tower staff, the tunnel guide, and player companions.
+	# Repair an existing placeholder instead of returning before its 3D model is attached.
 	const HUNTER_TOWER_ID := "hunter_association_tower_baghdad"
 	var tower := tower_nodes.get(HUNTER_TOWER_ID) as Node3D
 	if tower == null:
@@ -376,73 +376,74 @@ func _create_miyar_guild_leader() -> void:
 	if lobby == null:
 		push_warning("SYSTEM MIYAR: Hunter Association public lobby is unavailable.")
 		return
-	var existing := lobby.get_node_or_null("MiyarGuildLeader") as Node3D
-	if existing != null:
-		var main_controller := get_parent()
-		if is_instance_valid(main_controller) and main_controller.has_method("register_miyar_guild_leader"):
-			main_controller.call("register_miyar_guild_leader", existing)
-		return
 
-	var miyar := Node3D.new()
-	miyar.name = "MiyarGuildLeader"
+	var miyar := lobby.get_node_or_null("MiyarGuildLeader") as Node3D
+	if miyar == null:
+		miyar = Node3D.new()
+		miyar.name = "MiyarGuildLeader"
+		lobby.add_child(miyar)
 	miyar.position = Vector3(-25.5, 0.0, float(BAGHDAD_TOWER_CONFIG[HUNTER_TOWER_ID]["radius"]) * 1.48 + 14.0)
 	miyar.set_meta("system_npc_identity", "miyar_hunter_association_leader")
 	miyar.set_meta("system_npc_role", "hunter_association_leader")
 	miyar.set_meta("system_tower_id", HUNTER_TOWER_ID)
-	lobby.add_child(miyar)
 
-	var model := NPCCharacterModelScript.new()
-	model.name = "MiyarCharacterModel"
-	model.configure({
-		"name": "ميار",
-		"gender": "female",
-		"age": 32,
-		"age_group": "adult",
-		"skin_tone": "olive",
-		"hair_style": "long",
-		"hair_color": "brown",
-		"eye_color": "hazel",
-		"face_shape": "soft",
-		"body_type": "average",
-		"job": "hunter_guild_leader",
-		"enable_idle_blink": true,
-		"model_path": "res://assets/characters/assistants/desktop/SYSTEM_Miyar_Cinematic.glb",
-		"model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Miyar_Mobile.glb",
-		"occupation": "association_director",
-		"world_id": "modern",
-		"is_player_character": false
-	}, 4)
-	var model_status: Dictionary = model.call("get_character_status") if model.has_method("get_character_status") else {}
-	if model.has_method("set_outfit") and not bool(model_status.get("uses_cinematic_assistant_asset", false)):
-		model.call("set_outfit", "hunter_staff", 4)
-	if model.has_method("set_activity"):
-		model.call("set_activity", "idle")
-	if model.has_method("set_facial_expression"):
-		model.call("set_facial_expression", "happy")
-	model.scale = Vector3.ONE * 0.82
-	miyar.add_child(model)
+	if miyar.get_node_or_null("MiyarCharacterModel") == null:
+		var model := NPCCharacterModelScript.new()
+		model.name = "MiyarCharacterModel"
+		model.configure({
+			"name": "ميار",
+			"gender": "female",
+			"age": 32,
+			"age_group": "adult",
+			"skin_tone": "olive",
+			"hair_style": "long",
+			"hair_color": "brown",
+			"eye_color": "hazel",
+			"face_shape": "soft",
+			"body_type": "average",
+			"job": "hunter_guild_leader",
+			"enable_idle_blink": true,
+			"model_path": "res://assets/characters/assistants/desktop/SYSTEM_Miyar_Cinematic.glb",
+			"model_path_mobile": "res://assets/characters/assistants/mobile/SYSTEM_Miyar_Mobile.glb",
+			"occupation": "association_director",
+			"world_id": "modern",
+			"is_player_character": false
+		}, 4)
+		var model_status: Dictionary = model.call("get_character_status") if model.has_method("get_character_status") else {}
+		if model.has_method("set_outfit") and not bool(model_status.get("uses_cinematic_assistant_asset", false)):
+			model.call("set_outfit", "hunter_staff", 4)
+		if model.has_method("set_activity"):
+			model.call("set_activity", "idle")
+		if model.has_method("set_facial_expression"):
+			model.call("set_facial_expression", "happy")
+		model.scale = Vector3.ONE * 0.82
+		miyar.add_child(model)
 
-	var name_label := Label3D.new()
-	name_label.name = "MiyarIdentityLabel"
-	name_label.text = "ميار\nقائدة جمعية الصيادين"
-	name_label.position = Vector3(0.0, 2.55, 0.0)
-	name_label.font_size = 24
-	name_label.pixel_size = 0.012
-	name_label.modulate = Color(0.96, 0.82, 0.52)
-	miyar.add_child(name_label)
+	if miyar.get_node_or_null("MiyarIdentityLabel") == null:
+		var name_label := Label3D.new()
+		name_label.name = "MiyarIdentityLabel"
+		name_label.text = "ميار\nقائدة جمعية الصيادين"
+		name_label.position = Vector3(0.0, 2.55, 0.0)
+		name_label.font_size = 24
+		name_label.pixel_size = 0.012
+		name_label.modulate = Color(0.96, 0.82, 0.52)
+		miyar.add_child(name_label)
 
-	var interaction_area := Area3D.new()
-	interaction_area.name = "MiyarInteractionArea"
-	interaction_area.collision_layer = 1
-	interaction_area.collision_mask = 0
-	miyar.add_child(interaction_area)
-	var interaction_shape := CollisionShape3D.new()
-	interaction_shape.name = "MiyarInteractionShape"
-	var interaction_sphere := SphereShape3D.new()
-	interaction_sphere.radius = 1.55
-	interaction_shape.shape = interaction_sphere
-	interaction_shape.position.y = 1.05
-	interaction_area.add_child(interaction_shape)
+	var interaction_area := miyar.get_node_or_null("MiyarInteractionArea") as Area3D
+	if interaction_area == null:
+		interaction_area = Area3D.new()
+		interaction_area.name = "MiyarInteractionArea"
+		interaction_area.collision_layer = 1
+		interaction_area.collision_mask = 0
+		miyar.add_child(interaction_area)
+	if interaction_area.get_node_or_null("MiyarInteractionShape") == null:
+		var interaction_shape := CollisionShape3D.new()
+		interaction_shape.name = "MiyarInteractionShape"
+		var interaction_sphere := SphereShape3D.new()
+		interaction_sphere.radius = 1.55
+		interaction_shape.shape = interaction_sphere
+		interaction_shape.position.y = 1.05
+		interaction_area.add_child(interaction_shape)
 
 	var main_controller := get_parent()
 	if is_instance_valid(main_controller) and main_controller.has_method("register_miyar_guild_leader"):
@@ -452,7 +453,7 @@ func _create_miyar_guild_leader() -> void:
 		miyar.set_meta("system_miyar_guild_leader", true)
 		miyar.set_meta("system_interaction_prompt", "تحدث إلى ميار — قائدة جمعية الصيادين")
 		miyar.set_meta("system_display_name", "ميار — قائدة جمعية الصيادين")
-	print("SYSTEM MIYAR: independent Hunter Association leader placed in the Hunter Tower public lobby.")
+	print("SYSTEM MIYAR: independent Hunter Association leader repaired/placed in the Hunter Tower public lobby.")
 
 
 func _get_or_create_staff(tower_id: String, index: int, config: Dictionary) -> String:
