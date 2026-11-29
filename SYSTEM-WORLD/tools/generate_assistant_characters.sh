@@ -5,9 +5,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_DIR="$ROOT_DIR/SYSTEM-WORLD"
 PROFILE_DIR="$PROJECT_DIR/characters/assistant_profiles"
 OUTPUT_DIR="$PROJECT_DIR/assets/characters/assistants"
-TEMP_DIR="$ROOT_DIR/.assistant-character-build"
+TEMP_DIR="$PROJECT_DIR/.assistant-character-build"
 ARA3D_VERSION="${ARA3D_VERSION:-0.9.0}"
-ARA3D_CACHE="${ARA3D_CACHE:-$ROOT_DIR/.ara3d-cache}"
+ARA3D_CACHE="${ARA3D_CACHE:-$PROJECT_DIR/.ara3d-cache}"
 export ARA3D_CACHE
 
 mkdir -p "$OUTPUT_DIR/desktop" "$OUTPUT_DIR/mobile" "$TEMP_DIR"
