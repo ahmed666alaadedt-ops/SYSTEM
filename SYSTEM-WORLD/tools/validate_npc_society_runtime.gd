@@ -226,6 +226,14 @@ func _run_validation() -> void:
 		return
 	adult_walk_model.call("set_eye_direction", Vector2(0.4, -0.2))
 
+	var saved_navigation: Variant = population.get("navigation_manager")
+	population.set("navigation_manager", null)
+	var fallback_route: Array = population.call("_find_pedestrian_route", "Baghdad", Vector3.ZERO, Vector3(8.0, 0.0, 6.0))
+	population.set("navigation_manager", saved_navigation)
+	if fallback_route.size() != 2 or (fallback_route.back() as Vector3).distance_to(Vector3(8.0, 0.0, 6.0)) > 0.01:
+		_fail("Pedestrian manager did not build a safe block-route fallback when navigation returned no route")
+		return
+
 	var moving_adult_id := ""
 	for resident in residents:
 		var resident_age := float(resident.get("age_years", 0.0))
