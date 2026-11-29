@@ -177,6 +177,19 @@ func _run_validation() -> void:
 	if bool(society.call("set_activity", child_id, "work")):
 		_fail("A minor was incorrectly allowed to enter the work activity")
 
+	var linked_child_id := ""
+	for resident in residents:
+		if float(resident.get("age_years", 99.0)) < 18.0 and resident.get("parent_ids", []).size() >= 2:
+			linked_child_id = str(resident.get("id", ""))
+			break
+	if linked_child_id.is_empty():
+		_fail("Seeded Baghdad children were not linked to their married NPC parents")
+		return
+	var family_tree: Dictionary = society.call("get_family_tree", linked_child_id)
+	if family_tree.get("parents", []).size() < 2:
+		_fail("NPC family-tree lookup did not return both parents for a seeded child")
+		return
+
 	var social_status: Dictionary = social.call("get_social_status")
 	if not bool(social_status.get("active", false)):
 		_fail("NPC social interaction manager is not processing")
