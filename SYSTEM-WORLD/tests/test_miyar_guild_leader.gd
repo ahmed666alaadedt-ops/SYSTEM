@@ -173,6 +173,16 @@ func _run_miyar_acceptance() -> void:
 		_fail("Mayar's guild button did not open the existing Hunter Guild panel.")
 		return
 
+	guide_ui.call("open_guide", "welcome")
+	var miyar_close := guide_ui.find_child("MiyarHeaderCloseButton", true, false) as Button
+	if miyar_close == null:
+		_fail("Mayar header close button is missing.")
+		return
+	miyar_close.emit_signal("pressed")
+	if bool((guide_panel as Control).visible):
+		_fail("Mayar header close button did not close her guide.")
+		return
+
 	if miyar.get_parent() == main_scene.get("player"):
 		_fail("Mayar was incorrectly parented to the player.")
 		return
