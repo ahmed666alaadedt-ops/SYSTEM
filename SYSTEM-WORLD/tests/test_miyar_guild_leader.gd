@@ -38,6 +38,15 @@ func _run_miyar_acceptance() -> void:
 	if str(miyar_character_status.get("model_source", "")) != "glb":
 		_fail("Mayar did not load the rigged female GLB model.")
 		return
+	if not str(miyar_character_status.get("model_path", "")).ends_with("SYSTEM_Miyar_Cinematic.glb"):
+		_fail("Mayar did not load her dedicated cinematic GLB model.")
+		return
+	if not bool(miyar_character_status.get("facial_animation_ready", false)):
+		_fail("Mayar's facial expression and speech blend shapes are incomplete.")
+		return
+	if int(miyar_character_status.get("blend_shape_count", 0)) < 20 or int(miyar_character_status.get("speech_blend_shape_count", 0)) < 14:
+		_fail("Mayar's facial morph or speech viseme count is too low.")
+		return
 	if not bool(miyar_character_status.get("idle_blink_enabled", false)):
 		_fail("Mayar idle facial animation is not enabled.")
 		return
