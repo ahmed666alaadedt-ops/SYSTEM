@@ -427,9 +427,18 @@ func _apply_profession_accessories(skeleton: Skeleton3D) -> void:
 		if skeleton.find_bone(candidate) >= 0:
 			torso_bone = candidate
 			break
-	if torso_bone.is_empty():
-		return
-	outfit_attachment = _make_bone_attachment(skeleton, torso_bone, "ProfessionAccessories")
+	if not torso_bone.is_empty():
+		outfit_attachment = _make_bone_attachment(skeleton, torso_bone, "ProfessionAccessories")
+	else:
+		# Some cinematic Ara3D exports expose facial bones but omit conventional
+		# chest/spine names. Keep the leader insignia visible by attaching it to
+		# the imported model root rather than silently dropping all profession marks.
+		outfit_attachment = Node3D.new()
+		outfit_attachment.name = "ProfessionAccessories"
+		if is_instance_valid(imported_model):
+			imported_model.add_child(outfit_attachment)
+		else:
+			return
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color8(188, 145, 65)
 	gold.metallic = 0.42
