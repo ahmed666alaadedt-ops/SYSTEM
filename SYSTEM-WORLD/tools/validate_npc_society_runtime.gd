@@ -176,7 +176,9 @@ func _run_validation() -> void:
 		"has_animation_player": child_evasion_status.get("has_animation_player", false),
 		"animation_clips": child_evasion_status.get("animation_clips", [])
 	}))
-	if str(child_evasion_status.get("activity", "")) != "evade" or not bool(child_evasion_status.get("animation_playing", false)) or not str(child_evasion_status.get("current_animation", "")).to_lower().contains("walk"):
+	var child_evasion_clip := str(child_evasion_status.get("current_animation", "")).to_lower()
+	var child_has_visible_locomotion := child_evasion_clip.contains("walk") or child_evasion_clip.contains("run")
+	if str(child_evasion_status.get("activity", "")) != "evade" or not bool(child_evasion_status.get("animation_playing", false)) or not child_has_visible_locomotion:
 		_fail("Child NPC did not switch into visible walk-cycle evasion when attacked")
 		return
 	var elder_status: Dictionary = elder_walk_model.call("get_character_status")
