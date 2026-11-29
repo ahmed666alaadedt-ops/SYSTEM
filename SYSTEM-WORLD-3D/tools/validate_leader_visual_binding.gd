@@ -56,7 +56,7 @@ func _run() -> void:
 		get_root().add_child(leader)
 		await process_frame
 
-		var binder := leader.get_node_or_null("CharacterModelRoot/ApprovedVisualBinder")
+		var binder := leader.get_node_or_null("CharacterModelRoot/ModelAttachmentPoint/ApprovedVisualBinder")
 		if binder == null:
 			_fail(str(spec.name) + " has no dedicated approved visual binder")
 			return
