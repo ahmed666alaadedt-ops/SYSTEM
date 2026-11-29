@@ -154,6 +154,11 @@ func _run_validation() -> void:
 	if not child_walk_clip:
 		_fail("Child NPC GLB has no walk clip for safe evasion fallback")
 		return
+	child_walk_model.call("set_activity", "attack")
+	var child_attack_status: Dictionary = child_walk_model.call("get_character_status")
+	if str(child_attack_status.get("activity", "")) != "idle":
+		_fail("Child civilian NPC was allowed to initiate an offensive attack")
+		return
 	child_walk_model.call("respond_to_attack")
 	var child_evasion_status: Dictionary = child_walk_model.call("get_character_status")
 	if str(child_evasion_status.get("activity", "")) != "evade" or not bool(child_evasion_status.get("animation_playing", false)) or not str(child_evasion_status.get("current_animation", "")).to_lower().contains("walk"):
@@ -189,6 +194,17 @@ func _run_validation() -> void:
 	var walking_status: Dictionary = adult_walk_model.call("get_character_status")
 	if not bool(walking_status.get("animation_playing", false)) or not str(walking_status.get("current_animation", "")).to_lower().contains("walk"):
 		_fail("Adult NPC walk activity did not start its imported walk animation")
+		return
+	adult_walk_model.call("set_activity", "idle")
+	adult_walk_model.call("respond_to_attack")
+	var adult_defense_status: Dictionary = adult_walk_model.call("get_character_status")
+	if str(adult_defense_status.get("activity", "")) != "defend":
+		_fail("Adult civilian NPC did not enter a defensive response when attacked")
+		return
+	adult_walk_model.call("set_activity", "attack")
+	var adult_attack_status: Dictionary = adult_walk_model.call("get_character_status")
+	if str(adult_attack_status.get("activity", "")) != "idle":
+		_fail("Adult civilian NPC was allowed to initiate an offensive attack")
 		return
 	adult_walk_model.call("set_activity", "idle")
 	adult_walk_model.call("set_facial_expression", "happy")
