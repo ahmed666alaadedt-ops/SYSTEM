@@ -3,6 +3,10 @@ extends SceneTree
 const LeaderProfiles = preload("res://scripts/system_leader_character_profiles.gd")
 const Wardrobe = preload("res://scripts/system_character_wardrobe.gd")
 
+var missing_signal_count := 0
+var rejected_signal_count := 0
+
+
 const LEADERS := [
 	{
 		"scene": "res://scenes/miyar_character.tscn",
@@ -72,6 +76,10 @@ func _run() -> void:
 		if not binder.has_signal("approved_model_attached") or not binder.has_signal("approved_model_missing") or not binder.has_signal("approved_model_rejected"):
 			_fail(str(spec.name) + " visual binder lifecycle signals are incomplete")
 			return
+		missing_signal_count = 0
+		rejected_signal_count = 0
+		binder.approved_model_missing.connect(_on_approved_model_missing)
+		binder.approved_model_rejected.connect(_on_approved_model_rejected)
 		if bool(binder.call("attach_approved_model", "res://assets/leaders/missing_test_asset.glb")):
 			_fail(str(spec.name) + " accepted a nonexistent approved visual asset")
 			return
@@ -82,6 +90,9 @@ func _run() -> void:
 			_fail(str(spec.name) + " unexpectedly loaded an unverified visual asset")
 			return
 		# A failed explicit load attempt must retain the diagnostic missing-asset state.
+		if missing_signal_count != 1:
+			_fail(str(spec.name) + " did not emit exactly one missing-asset signal")
+			return
 		if str(binder.call("get_visual_status")) != "approved_asset_missing":
 			_fail(str(spec.name) + " must retain the missing-asset diagnostic after a failed load")
 			return
@@ -90,6 +101,9 @@ func _run() -> void:
 		var generic_loaded := bool(binder.call("attach_approved_model", generic_path))
 		if generic_loaded:
 			_fail(str(spec.name) + " accepted a generic NPC humanoid as its approved identity")
+			return
+		if rejected_signal_count != 1:
+			_fail(str(spec.name) + " did not emit exactly one generic-substitute rejection signal")
 			return
 		if str(binder.call("get_visual_status")) != "generic_substitute_rejected":
 			_fail(str(spec.name) + " did not clearly reject the generic NPC substitute")
@@ -124,8 +138,16 @@ func _run() -> void:
 		leader.queue_free()
 		await process_frame
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_guard=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true missing_asset_guard=true")
 	quit(0)
+
+
+func _on_approved_model_missing(_leader_id: String, _expected_path: String) -> void:
+	missing_signal_count += 1
+
+
+func _on_approved_model_rejected(_leader_id: String, _rejected_path: String, _reason: String) -> void:
+	rejected_signal_count += 1
 
 
 func _fail(message: String) -> void:
