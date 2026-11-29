@@ -39,6 +39,17 @@ func _run() -> void:
 		var tags: Dictionary = feature.get("tags", {})
 		streamer.call("_build_line_feature", road_parent, feature, streamer.call("_road_width", tags), streamer.get("road_material"), 0.16, "OSMRoad")
 
+	streamer.call("_flush_road_collision", road_parent)
+	var road_collision := road_parent.get_node_or_null("BaghdadCellRoadCollision") as StaticBody3D
+	var road_collision_shape := road_parent.get_node_or_null("BaghdadCellRoadCollision/BaghdadCellRoadCollisionShape") as CollisionShape3D
+	if road_collision == null or road_collision_shape == null or not (road_collision_shape.shape is ConcavePolygonShape3D):
+		_fail("Detailed OSM road surfaces must produce one cell-batched static collision body.")
+		return
+	var road_collision_faces := (road_collision_shape.shape as ConcavePolygonShape3D).get_faces()
+	if road_collision_faces.size() < 18 or int(road_collision.get_meta("system_road_collision_face_count", 0)) != road_collision_faces.size():
+		_fail("Cell-batched OSM road collision does not cover the generated road triangles.")
+		return
+
 	var records: Array = road_parent.get_meta("system_road_sign_records", [])
 	if records.size() != 2:
 		_fail("Only explicit maxspeed/oneway OSM tags should create signs; expected 2, found %d." % records.size())
