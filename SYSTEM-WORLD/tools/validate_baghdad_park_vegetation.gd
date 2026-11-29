@@ -54,6 +54,34 @@ func _run() -> void:
 	if str(canopies.get_meta("system_vegetation_source", "")) != "OSM mapped leisure/landuse/natural/landcover polygon":
 		_fail("Vegetation nodes are missing their source attribution.")
 		return
+	var scale_variants := {}
+	for record in records:
+		scale_variants[str(snappedf(float(record.get("scale", 1.0)), 0.01))] = true
+	if scale_variants.size() < 3:
+		_fail("Park tree instances do not provide enough deterministic height/scale variation.")
+		return
+	var canopy_colour_variants := {}
+	for index in range(canopies.multimesh.instance_count):
+		canopy_colour_variants[canopies.multimesh.get_instance_color(index).to_html(false)] = true
+	if canopy_colour_variants.size() < 3:
+		_fail("Park canopy instances do not provide enough visual colour variation.")
+		return
+	var repeat_cell := Node3D.new()
+	repeat_cell.name = "ParkVegetationDeterminismValidationCell"
+	root.add_child(repeat_cell)
+	streamer.call("_collect_park_tree_transforms", repeat_cell, park)
+	var repeat_records: Array = repeat_cell.get_meta("system_park_tree_transforms", [])
+	if repeat_records.size() != records.size():
+		_fail("Repeated park sampling changed the vegetation instance count.")
+		return
+	for index in range(records.size()):
+		var first: Dictionary = records[index]
+		var repeated: Dictionary = repeat_records[index]
+		if first.get("position", Vector3.ZERO) != repeated.get("position", Vector3.ZERO) or not is_equal_approx(float(first.get("scale", 1.0)), float(repeated.get("scale", 1.0))):
+			_fail("Park vegetation placement is not deterministic for identical OSM source geometry.")
+			return
+	print("Baghdad park vegetation variation QA passed: %d scale variants and %d canopy colour variants." % [scale_variants.size(), canopy_colour_variants.size()])
+	repeat_cell.queue_free()
 	var residential := {
 		"id": "baghdad_residential_negative_test",
 		"geometry": {"type": "Polygon", "coordinates": [polygon]},
