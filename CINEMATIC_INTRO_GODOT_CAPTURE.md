@@ -21,7 +21,7 @@ This is a first real-time camera pass, not an approved final trailer. It reuses 
 2. Run the standalone scene using Godot Movie Maker mode at a fixed 30 FPS. Example command (adjust executable and output path):
 
 ```sh
-godot --path SYSTEM-WORLD res://scenes/system_cinematic_intro.tscn --write-movie /tmp/system_intro_pass.avi --fixed-fps 30
+godot --path SYSTEM-WORLD --fixed-fps 30 --write-movie /tmp/system_intro_pass.avi res://scenes/system_cinematic_intro.tscn
 ```
 
 3. Confirm the AVI exists and inspect the entire moving sequence. This pass uses the real procedural worlds; it is not a slideshow.
