@@ -416,8 +416,38 @@ func _update_service_units(delta: float) -> void:
 		service_units[index] = unit
 
 func get_visible_population_status() -> Dictionary:
+	var visible_children := 0
+	var visible_adults := 0
+	var visible_elders := 0
+	var imported_glb_models := 0
+	var procedural_fallback_models := 0
+	var walking_civilians := 0
+	for npc_id in pedestrians.keys():
+		var record: Dictionary = pedestrians[npc_id]
+		var visual := record.get("visual") as Node
+		if not is_instance_valid(visual):
+			continue
+		match str(visual.get("age_group", "adult")):
+			"child":
+				visible_children += 1
+			"elder":
+				visible_elders += 1
+			_:
+				visible_adults += 1
+		if is_instance_valid(visual.get("imported_model")):
+			imported_glb_models += 1
+		else:
+			procedural_fallback_models += 1
+		if not record.get("path", []).is_empty():
+			walking_civilians += 1
 	return {
 		"visible_civilians": pedestrians.size(),
+		"visible_children": visible_children,
+		"visible_adults": visible_adults,
+		"visible_elders": visible_elders,
+		"imported_glb_models": imported_glb_models,
+		"procedural_fallback_models": procedural_fallback_models,
+		"walking_civilians": walking_civilians,
 		"active_emergency_units": service_units.size(),
 		"movement_model": "lightweight_city_block_waypoints",
 		"navigation_mesh_connected": false,
