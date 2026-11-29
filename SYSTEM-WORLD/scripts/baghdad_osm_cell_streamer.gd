@@ -259,6 +259,7 @@ func _load_cell(cell: Vector2i) -> void:
 		if not _is_hidden_restricted_map_feature(road_tags):
 			road_count += _build_line_feature(cell_root, feature, _road_width(road_tags), _road_surface_material(road_tags), 0.16, "OSMRoad")
 	if not overview_mode:
+		_flush_road_collision(cell_root)
 		_flush_road_marking_multimesh(cell_root)
 		_flush_sidewalk_multimesh(cell_root)
 		_flush_streetlight_multimeshes(cell_root)
@@ -1554,8 +1555,35 @@ func _build_line_feature(parent: Node3D, feature: Dictionary, width: float, mate
 		if republic_bridge_centerline:
 			instance.set_meta("system_bridge_deck_height_override_m", 18.08)
 		parent.add_child(instance)
+		if not overview_mode and prefix == "OSMRoad":
+			var road_faces := PackedVector3Array(parent.get_meta("system_road_collision_faces", PackedVector3Array()))
+			road_faces.append_array(mesh.get_faces())
+			parent.set_meta("system_road_collision_faces", road_faces)
 		built += 1
 	return built
+
+
+func _flush_road_collision(parent: Node3D) -> void:
+	var faces := PackedVector3Array(parent.get_meta("system_road_collision_faces", PackedVector3Array()))
+	if faces.size() < 3:
+		parent.set_meta("system_road_collision_face_count", 0)
+		return
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "BaghdadCellRoadCollision"
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+	collision_body.set_meta("system_collision_source", "osm_mapped_road_surface")
+	collision_body.set_meta("system_road_collision_face_count", faces.size())
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.name = "BaghdadCellRoadCollisionShape"
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
+	collision_shape.shape = shape
+	collision_body.add_child(collision_shape)
+	parent.add_child(collision_body)
+	parent.set_meta("system_road_collision_face_count", faces.size())
+	parent.set_meta("system_road_collision_body_count", 1)
+	parent.set_meta("system_road_collision_faces", PackedVector3Array())
 
 
 func _build_area_feature(parent: Node3D, feature: Dictionary, material: Material, lift: float, prefix: String) -> void:
