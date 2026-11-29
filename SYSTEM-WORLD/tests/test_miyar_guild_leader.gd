@@ -71,8 +71,8 @@ func _run_miyar_acceptance() -> void:
 		_fail("Generic NPC fallback did not animate mouth movement from speech visemes.")
 		return
 	fallback_npc.call("clear_visemes")
-	if not is_equal_approx(fallback_mouth.scale.y, neutral_mouth_scale.y * 1.0):
-		_fail("Generic NPC fallback did not clear speech mouth movement after silence.")
+	if not is_equal_approx(fallback_mouth.scale.y, serious_mouth_scale.y):
+		_fail("Generic NPC fallback did not restore the active serious expression after speech silence.")
 		return
 	var iris_before_gaze := left_iris.position
 	fallback_npc.call("set_eye_direction", Vector2(1.0, -1.0))
