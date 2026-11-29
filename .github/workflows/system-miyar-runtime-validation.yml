@@ -20,10 +20,27 @@ jobs:
   miyar-runtime-acceptance:
     name: Godot 4.3 Miyar spawn and interaction acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Checkout SYSTEM
         uses: actions/checkout@v4
+
+      - name: Set up Node.js for Ara 3D Gen
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache CC0 MakeHuman character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate cinematic Mayar and Adam characters
+        env:
+          ARA3D_VERSION: 0.9.0
+          ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+        run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
 
       - name: Download Godot 4.3 stable
         run: |
@@ -40,3 +57,12 @@ jobs:
 
       - name: Verify Adam Power Tower guide, live character and manager integration
         run: godot --headless --path SYSTEM-WORLD res://tests/AdamPowerTowerGuideAcceptance.tscn
+
+      - name: Upload validated cinematic assistant character models
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-world-mayar-adam-cinematic-characters
+          path: SYSTEM-WORLD/assets/characters/assistants/
+          if-no-files-found: warn
+          retention-days: 30
