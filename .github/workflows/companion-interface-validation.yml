@@ -1,0 +1,45 @@
+name: Validate Miyar and Adam Assistant Interface
+
+on:
+  push:
+    branches:
+      - work/miyar-adam-interface-restoration-20261129
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/companion-interface-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-companion-interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated implementation branch
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import canonical Godot project
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --editor --path SYSTEM-WORLD --import
+
+      - name: Validate Miyar and Adam UI, dialogue, and leader-only behavior
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s "$GODOT" --headless --path SYSTEM-WORLD \
+            --script res://tools/validate_companion_runtime.gd
