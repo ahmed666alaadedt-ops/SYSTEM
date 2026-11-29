@@ -47,6 +47,17 @@ func _run_adam_acceptance() -> void:
 	if int(character_status.get("blend_shape_count", 0)) < 20 or int(character_status.get("speech_blend_shape_count", 0)) < 14:
 		_fail("Adam's facial morph or speech viseme count is too low.")
 		return
+	if not bool(character_status.get("has_animation_player", false)) or character_status.get("animation_clips", []).is_empty():
+		_fail("Adam's cinematic character has no imported animation clips.")
+		return
+	preview.call("set_viseme_weights", {"aa": 0.45, "O": 0.3})
+	if absf(_find_blend_shape_weight(preview, "viseme_aa") - 0.45) > 0.03:
+		_fail("Adam's speech viseme driver did not apply the requested blend weight.")
+		return
+	preview.call("set_facial_expression", "happy")
+	if _find_blend_shape_weight(preview, "mouthSmile") < 0.5:
+		_fail("Adam's happy facial expression did not drive the mouth blend shape.")
+		return
 	if not bool(character_status.get("idle_blink_enabled", false)):
 		_fail("Adam idle facial animation is not enabled.")
 		return
@@ -105,6 +116,21 @@ func _run_adam_acceptance() -> void:
 
 	print("SYSTEM ADAM ACCEPTANCE: PASS — male GLB preview, facial rig, tower status, floors, ranks, reward preview and exclusive guide panels.")
 	get_tree().quit(0)
+
+
+
+func _find_blend_shape_weight(root: Node, shape_name: String) -> float:
+	if root is MeshInstance3D:
+		var mesh_node := root as MeshInstance3D
+		if mesh_node.mesh != null:
+			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+				if str(mesh_node.mesh.get_blend_shape_name(shape_index)) == shape_name:
+					return mesh_node.get_blend_shape_value(shape_index)
+	for child in root.get_children():
+		var result := _find_blend_shape_weight(child, shape_name)
+		if result >= 0.0:
+			return result
+	return -1.0
 
 
 func _fail(reason: String) -> void:
