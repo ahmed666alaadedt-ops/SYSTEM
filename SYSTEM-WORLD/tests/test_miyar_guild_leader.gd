@@ -77,6 +77,8 @@ func _run_miyar_acceptance() -> void:
 		return
 	var iris_before_gaze := left_iris.position
 	fallback_npc.call("set_eye_direction", Vector2(1.0, -1.0))
+	# Gaze is intentionally smoothed; advance one runtime frame before asserting.
+	fallback_npc.call("_process", 0.2)
 	if left_iris.position.is_equal_approx(iris_before_gaze):
 		_fail("Generic NPC fallback gaze controller did not move the iris meshes.")
 		return
@@ -400,9 +402,10 @@ func _fail(reason: String) -> void:
 func _find_blend_shape_weight(root: Node, shape_name: String) -> float:
 	if root is MeshInstance3D:
 		var mesh_node := root as MeshInstance3D
-		if mesh_node.mesh != null:
-			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-				if str(mesh_node.mesh.get_blend_shape_name(shape_index)) == shape_name:
+		var blend_mesh := mesh_node.mesh as ArrayMesh
+		if blend_mesh != null:
+			for shape_index in range(blend_mesh.get_blend_shape_count()):
+				if str(blend_mesh.get_blend_shape_name(shape_index)) == shape_name:
 					return mesh_node.get_blend_shape_value(shape_index)
 	for child in root.get_children():
 		var result := _find_blend_shape_weight(child, shape_name)
