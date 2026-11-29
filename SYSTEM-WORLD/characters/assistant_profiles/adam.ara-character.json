@@ -48,12 +48,12 @@
     "shoes": "oxfords",
     "garmentStyles": {
       "suit_jacket": {
-        "pattern": "suiting",
+        "pattern": "solid",
         "color": "#101827",
         "color2": "#176BC1"
       },
       "suit_trousers": {
-        "pattern": "suiting",
+        "pattern": "solid",
         "color": "#111827"
       },
       "suit_shirt_tie": {
