@@ -136,6 +136,14 @@ func _run_miyar_acceptance() -> void:
 	if not (guide_panel as Control).visible or bool(adam_ui.get("guide_panel").visible):
 		_fail("Opening Mayar's guide did not close Adam's panel exclusively.")
 		return
+	var exam_tab := guide_ui.find_child("MiyarTab_exam", true, false) as Button
+	if exam_tab == null:
+		_fail("Mayar exam tab button is missing.")
+		return
+	exam_tab.emit_signal("pressed")
+	if str(guide_ui.get("section_title").text) != "اختبار الصيادين":
+		_fail("Mayar exam tab button did not open the exam section.")
+		return
 	if str(guide_ui.get("section_title").text) != "اختبار الصيادين" or not str(guide_ui.get("body_text").text).contains("رقم متسابق ثابت"):
 		_fail("Mayar's Hunter Exam section omitted the stable competitor serial guidance.")
 		return
