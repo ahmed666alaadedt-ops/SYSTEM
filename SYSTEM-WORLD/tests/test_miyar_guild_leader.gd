@@ -2,6 +2,7 @@ extends Node
 
 const MAIN_SCENE := preload("res://MainScene.tscn")
 const NPC_FALLBACK_VISUAL := preload("res://scripts/npc_humanoid_visual.gd")
+const NPC_CHARACTER_MODEL := preload("res://scripts/npc_character_model.gd")
 
 
 func _ready() -> void:
@@ -103,6 +104,39 @@ func _run_miyar_acceptance() -> void:
 		_fail("Generic NPC fallback walk activity did not animate its leg rig.")
 		return
 	fallback_npc.queue_free()
+
+	# Verify the shared character wrapper forwards face, speech and gaze controls
+	# to its fallback visual and reports that fallback capability accurately.
+	var wrapper := NPC_CHARACTER_MODEL.new()
+	add_child(wrapper)
+	var wrapper_profile := {
+		"name": "NPC Wrapper Acceptance",
+		"gender": "male",
+		"age": 42,
+		"body_type": "average",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "balanced",
+		"hair_color": "black",
+		"hair_style": "short",
+		"enable_idle_blink": true,
+		"occupation": "teacher"
+	}
+	wrapper.set("appearance_profile", wrapper_profile)
+	wrapper.set("idle_blink_enabled", true)
+	wrapper.call("_build_fallback", wrapper_profile, 2)
+	wrapper.call("set_facial_expression", "happy")
+	wrapper.call("set_viseme_weights", {"aa": 0.6})
+	wrapper.call("set_eye_direction", Vector2(0.3, -0.2))
+	var wrapper_status: Dictionary = wrapper.call("get_character_status")
+	if str(wrapper_status.get("model_source", "")) != "procedural_fallback" or not bool(wrapper_status.get("has_visual_rig", false)):
+		_fail("Shared NPC character wrapper did not expose its fallback visual rig.")
+		return
+	if not bool(wrapper_status.get("fallback_facial_animation_ready", false)) or not bool(wrapper_status.get("fallback_speech_animation_ready", false)) or not bool(wrapper_status.get("facial_animation_ready", false)):
+		_fail("Shared NPC character wrapper did not report its fallback face and speech controls as ready.")
+		return
+	wrapper.call("clear_visemes")
+	wrapper.queue_free()
 
 	var main_scene := MAIN_SCENE.instantiate()
 	get_tree().root.add_child(main_scene)
