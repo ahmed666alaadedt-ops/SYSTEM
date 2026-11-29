@@ -318,6 +318,8 @@ func _prepare_segment(segment: Dictionary) -> void:
 	_camera.current = true
 	_background.modulate.a = 0.0
 	_logo.hide()
+	if is_instance_valid(_crest):
+		_crest.hide()
 	_title.text = str(segment.title)
 	_caption.text = str(segment.caption)
 	_title.show()
