@@ -46,7 +46,8 @@ var spectator_wallet_provider: Node
 var spectator_npc_ticket_balances: Dictionary = {}
 
 func _ready() -> void:
-	name = "SYSTEMPowerTowerManager"
+	# Keep the canonical scene-instance name assigned by main.gd (PowerTowerManager).
+	# Renaming here breaks the guide UI and runtime acceptance lookup after add_child().
 	_load_progress()
 	_load_duel_records()
 	_load_spectator_data()
