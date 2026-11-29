@@ -178,7 +178,7 @@ func _build_miyar_3d_preview(parent: HBoxContainer) -> void:
     viewport.size = Vector2i(256, 320)
     viewport.transparent_bg = true
     viewport.own_world_3d = true
-    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
     preview_container.add_child(viewport)
 
     var stage := Node3D.new()
@@ -262,6 +262,9 @@ func toggle_panel() -> void:
         return
     guide_panel.visible = not guide_panel.visible
     if guide_panel.visible:
+        var adam_ui := get_parent().get_node_or_null("AdamPowerTowerUI")
+        if is_instance_valid(adam_ui) and adam_ui.has_method("close_guide"):
+            adam_ui.call("close_guide")
         _show_section(active_section)
 
 func open_guide(section_id: String = "welcome") -> void:
