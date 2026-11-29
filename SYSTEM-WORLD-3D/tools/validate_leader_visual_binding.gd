@@ -225,6 +225,12 @@ func _run() -> void:
 		if str(attached_model.get_meta("system_selected_outfit_id", "")) != "formal_suit":
 			_fail(str(spec.name) + " attached visual did not receive the selected wardrobe item")
 			return
+		if str(binder.call("get_visual_status")) != "metadata_only_visual_adapter_missing":
+			_fail(str(spec.name) + " claimed a visible outfit change without a model visual adapter")
+			return
+		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "metadata_only_visual_adapter_missing":
+			_fail(str(spec.name) + " did not expose the metadata-only outfit visual limitation")
+			return
 		wardrobe_manager.change_world("history")
 		if str(attached_model.get_meta("system_outfit_world", "")) != "history":
 			_fail(str(spec.name) + " attached visual did not receive the updated world outfit")
@@ -254,7 +260,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true metadata_only_without_adapter=true")
 	quit(0)
 
 
