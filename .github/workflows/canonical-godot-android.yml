@@ -337,9 +337,18 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           mkdir -p "$RUNNER_TEMP/system-world-export"
+          EXPORT_LOG="$RUNNER_TEMP/system-world-export/export.log"
+          set +e
           "$GODOT" --headless --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" \
-            "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+            "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk" 2>&1 | tee "$EXPORT_LOG"
+          godot_status="${PIPESTATUS[0]}"
+          set -e
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$EXPORT_LOG"; then
+            echo "Godot export reported script parse/load errors."
+            exit 1
+          fi
+          if [ "$godot_status" -ne 0 ]; then exit "$godot_status"; fi
           test -s "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
           ls -lh "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
           sha256sum "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
@@ -360,6 +369,7 @@ jobs:
           path: |
             ${{ runner.temp }}/system-world-import.log
             ${{ runner.temp }}/system-world-runtime.log
+            ${{ runner.temp }}/system-world-export/export.log
             ${{ runner.temp }}/system-companion-runtime.log
             ${{ runner.temp }}/system-npc-society-runtime.log
             ${{ runner.temp }}/hunter-tower-recruitment.log
