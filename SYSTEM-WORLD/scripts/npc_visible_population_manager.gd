@@ -342,7 +342,7 @@ func _update_pedestrians(delta: float) -> void:
 				if step.length() > 0.01 and current_speed > 0.01:
 					actor.position = candidate
 					var target_yaw := atan2(step.x, step.z)
-					actor.rotation.y = lerp_angle(actor.rotation.y, target_yaw, minf(1.0, TURN_SPEED * delta))
+					actor.rotation.y = lerp_angle(actor.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
 		else:
 			current_speed = move_toward(current_speed, 0.0, WALK_ACCELERATION * delta)
 		record["current_speed"] = current_speed
