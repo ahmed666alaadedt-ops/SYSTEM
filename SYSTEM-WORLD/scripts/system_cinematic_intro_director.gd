@@ -107,6 +107,8 @@ func _run_intro() -> void:
 	await _show_title("SYSTEM", 4.0)
 	await _fade_to_black()
 	print("SYSTEM CINEMATIC: four-world camera pass finished; inspect the captured video before approval.")
+	await get_tree().create_timer(0.5).timeout
+	get_tree().quit()
 	_is_running = false
 
 
