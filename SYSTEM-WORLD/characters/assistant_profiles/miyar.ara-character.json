@@ -25,7 +25,8 @@
     "outfit": "female_elegantsuit01",
     "accessories": [
       "watch_gold",
-      "fine_pendant"
+      "fine_pendant",
+      "epaulette_accent"
     ],
     "outfitTint": "#E5D8C4",
     "detail": "high",
