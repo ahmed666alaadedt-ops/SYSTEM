@@ -95,8 +95,8 @@ func _run_adam_acceptance() -> void:
 		_fail("Adam floor information omitted the official one-versus-one rule.")
 		return
 	adam_ui.call("open_guide", "ranks")
-	if not str(adam_ui.get("body_text").text).contains("الانتصارات"):
-		_fail("Adam rank and duel record section did not load.")
+	if not str(adam_ui.get("body_text").text).contains("الانتصارات") or not str(adam_ui.get("body_text").text).contains("SSS"):
+		_fail("Adam rank ladder F-to-SSS and duel record section did not load.")
 		return
 
 	var before_status: Dictionary = tower_manager.call("get_tower_status")
