@@ -1222,7 +1222,7 @@ func get_character_status() -> Dictionary:
 		"facial_animation_ready": (has_face_morphs and has_speech_morphs) or (fallback_face_ready and fallback_speech_ready) or (facial_control_bones.size() == 6 and has_jaw_speech_control),
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
-		"facial_controls_complete": facial_control_bones.size() == 6,
+		"facial_controls_complete": facial_control_bones.size() == 6 or (has_face_morphs and has_speech_morphs),
 		"idle_blink_enabled": idle_blink_enabled,
 		"current_animation": animation_player.current_animation if is_instance_valid(animation_player) else "",
 		"animation_playing": animation_player.is_playing() if is_instance_valid(animation_player) else false,
