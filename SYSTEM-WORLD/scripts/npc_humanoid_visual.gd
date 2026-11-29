@@ -35,10 +35,40 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	name = "NPCVisual_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	activity = str(profile.get("state", "rest"))
 	set_activity(activity)
-	outfit_material = _material(_outfit_color(palette_index, str(profile.get("job", ""))))
+
+	var age := float(profile.get("age", profile.get("age_years", 30.0)))
+	var age_group := str(profile.get("age_group", ""))
+	if age_group.is_empty():
+		age_group = "child" if age < 18.0 else ("elder" if age >= 60.0 else "adult")
+	var gender := str(profile.get("gender", "male")).to_lower()
+	var width_scale := 1.0
+	var height_scale := 1.0
+	if gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
+		width_scale = 0.96
+	if age_group in ["child", "children", "طفل", "طفلة"]:
+		width_scale *= 0.88
+		height_scale = 0.76
+	elif age_group in ["elder", "elderly", "senior", "مسن", "مسنة"]:
+		height_scale = 0.94
+	var body_type := str(profile.get("body_type", "average")).to_lower()
+	match body_type:
+		"slim", "thin", "نحيف":
+			width_scale *= 0.88
+		"athletic", "رياضي":
+			width_scale *= 1.04
+		"heavy", "overweight", "بدين", "سمين":
+			width_scale *= 1.16
+		"muscular", "strong", "قوي":
+			width_scale *= 1.12
+	body_root.scale = Vector3(width_scale, height_scale, width_scale)
+
+	outfit_material = _material(_outfit_color(palette_index, str(profile.get("job", profile.get("occupation", "")))))
 	for part in outfit_meshes:
 		if is_instance_valid(part):
 			part.material_override = outfit_material
+	set_skin_tone(str(profile.get("skin_tone", "olive")))
+	set_eye_color(str(profile.get("eye_color", "brown")))
+	set_face_shape(str(profile.get("face_shape", "balanced")))
 	set_hair_color(str(profile.get("hair_color", "black")))
 	set_hair_style(str(profile.get("hair_style", "short")))
 
@@ -51,6 +81,81 @@ func set_hair_color(color_id: String) -> void:
 		for child in head_attachment.get_children():
 			if child is MeshInstance3D and ("HairCap" in child.name or child.name.begins_with("RuntimeHair")):
 				child.material_override = hair_material
+
+func set_skin_tone(tone_id: String) -> void:
+	_ensure_rig_initialized()
+	var color := Color8(190, 143, 105)
+	match tone_id.to_lower().strip_edges():
+		"fair", "فاتح", "بيضاء":
+			color = Color8(238, 205, 178)
+		"olive", "قمحي", "حنطي":
+			color = Color8(190, 143, 105)
+		"tan", "أسمر", "برونزي":
+			color = Color8(151, 101, 72)
+		"dark", "داكن", "غامق":
+			color = Color8(91, 59, 45)
+	var material := _material(color)
+	for bone_name in attachments.keys():
+		var attachment := attachments[bone_name] as BoneAttachment3D
+		for child in attachment.get_children():
+			if child is MeshInstance3D:
+				var part_name := str(child.name).to_lower()
+				if part_name in ["face", "neck", "nose", "leftear", "rightear", "leftforearm", "rightforearm", "lefthand", "righthand"]:
+					(child as MeshInstance3D).material_override = material
+
+
+func set_eye_color(color_id: String) -> void:
+	_ensure_rig_initialized()
+	var color := Color8(104, 64, 35)
+	match color_id.to_lower().strip_edges():
+		"green", "أخضر":
+			color = Color8(55, 125, 76)
+		"gray", "رمادي":
+			color = Color8(116, 132, 145)
+		"hazel", "عسلي":
+			color = Color8(151, 111, 54)
+		"blue", "أزرق":
+			color = Color8(45, 112, 174)
+	var material := _material(color)
+	var head := attachments.get("head") as BoneAttachment3D
+	if not is_instance_valid(head):
+		return
+	for child in head.get_children():
+		if child is MeshInstance3D and str(child.name).to_lower() in ["leftiris", "rightiris"]:
+			(child as MeshInstance3D).material_override = material
+
+
+func set_face_shape(shape_id: String) -> void:
+	_ensure_rig_initialized()
+	var face := _find_mesh_by_name(self, "Face")
+	if face == null:
+		return
+	var dimensions := Vector3(0.38, 0.46, 0.35)
+	match shape_id.to_lower():
+		"sharp", "حاد":
+			dimensions = Vector3(0.35, 0.48, 0.34)
+		"soft", "ناعم":
+			dimensions = Vector3(0.40, 0.46, 0.37)
+		"wide", "عريض":
+			dimensions = Vector3(0.43, 0.44, 0.35)
+		"long", "طويل":
+			dimensions = Vector3(0.36, 0.50, 0.35)
+		"round", "مستدير":
+			dimensions = Vector3(0.41, 0.44, 0.38)
+		"heart", "قلبي":
+			dimensions = Vector3(0.39, 0.47, 0.35)
+	face.scale = dimensions
+
+
+func _find_mesh_by_name(root: Node, target_name: String) -> MeshInstance3D:
+	for child in root.get_children():
+		if child is MeshInstance3D and str(child.name) == target_name:
+			return child as MeshInstance3D
+		var nested := _find_mesh_by_name(child, target_name)
+		if nested != null:
+			return nested
+	return null
+
 
 func _hair_color_from_id(color_id: String) -> Color:
 	match color_id.to_lower().strip_edges():
@@ -244,7 +349,9 @@ func _create_body_parts() -> void:
 	var trim := _material(Color(0.72, 0.52, 0.22))
 	var pants := _material(Color(0.075, 0.095, 0.13))
 	var shoes := _material(Color(0.035, 0.04, 0.05))
-	var eyes := _material(Color(0.025, 0.02, 0.018))
+	var eye_white := _material(Color8(238, 232, 218))
+	var iris := _material(Color8(104, 64, 35))
+	var pupil := _material(Color8(8, 7, 8))
 	var mouth := _material(Color(0.25, 0.075, 0.065))
 
 	_add_box("pelvis", "PelvisClothing", Vector3.ZERO, Vector3(0.39, 0.27, 0.25), pants, true)
@@ -254,8 +361,12 @@ func _create_body_parts() -> void:
 	_add_capsule("neck", "Neck", Vector3(0, 0.015, 0), 0.075, 0.19, skin)
 	_add_sphere("head", "Face", Vector3(0, 0.065, 0), Vector3(0.38, 0.46, 0.35), skin)
 	_add_sphere("head", "HairCap", Vector3(0, 0.19, 0.018), Vector3(0.395, 0.20, 0.37), hair)
-	_add_sphere("head", "LeftEye", Vector3(-0.075, 0.075, -0.166), Vector3(0.035, 0.035, 0.018), eyes)
-	_add_sphere("head", "RightEye", Vector3(0.075, 0.075, -0.166), Vector3(0.035, 0.035, 0.018), eyes)
+	_add_sphere("head", "LeftEyeWhite", Vector3(-0.075, 0.075, -0.166), Vector3(0.047, 0.036, 0.018), eye_white)
+	_add_sphere("head", "RightEyeWhite", Vector3(0.075, 0.075, -0.166), Vector3(0.047, 0.036, 0.018), eye_white)
+	_add_sphere("head", "LeftIris", Vector3(-0.075, 0.075, -0.181), Vector3(0.022, 0.026, 0.012), iris)
+	_add_sphere("head", "RightIris", Vector3(0.075, 0.075, -0.181), Vector3(0.022, 0.026, 0.012), iris)
+	_add_sphere("head", "LeftPupil", Vector3(-0.075, 0.075, -0.191), Vector3(0.011, 0.016, 0.008), pupil)
+	_add_sphere("head", "RightPupil", Vector3(0.075, 0.075, -0.191), Vector3(0.011, 0.016, 0.008), pupil)
 	_add_box("head", "Nose", Vector3(0, 0.025, -0.184), Vector3(0.045, 0.075, 0.055), skin)
 	_add_box("head", "Mouth", Vector3(0, -0.045, -0.174), Vector3(0.075, 0.014, 0.012), mouth)
 	_add_sphere("head", "LeftEar", Vector3(-0.195, 0.055, 0), Vector3(0.075, 0.11, 0.075), skin)
@@ -331,11 +442,13 @@ func get_skeleton_status() -> Dictionary:
 	}
 
 func _outfit_color(index: int, occupation: String) -> Color:
-	match occupation:
-		"طبيبة", "طبيب": return Color(0.78, 0.82, 0.86)
-		"حارس": return Color(0.12, 0.18, 0.27)
-		"مزارعة": return Color(0.20, 0.34, 0.18)
-		"خباز": return Color(0.48, 0.29, 0.15)
-		"تاجرة": return Color(0.34, 0.16, 0.28)
-		"نجار": return Color(0.38, 0.25, 0.13)
+	match occupation.to_lower():
+		"doctor", "nurse", "طبيبة", "طبيب": return Color(0.78, 0.82, 0.86)
+		"guard", "حارس": return Color(0.12, 0.18, 0.27)
+		"farmer", "مزارعة": return Color(0.20, 0.34, 0.18)
+		"cook", "خباز": return Color(0.48, 0.29, 0.15)
+		"shopkeeper", "تاجرة": return Color(0.34, 0.16, 0.28)
+		"builder", "mechanic", "نجار": return Color(0.38, 0.25, 0.13)
+		"teacher", "accountant", "engineer": return Color(0.16, 0.25, 0.38)
+		"driver": return Color(0.18, 0.32, 0.34)
 		_: return Color.from_hsv(fposmod(float(index) * 0.137, 1.0), 0.48, 0.68)
