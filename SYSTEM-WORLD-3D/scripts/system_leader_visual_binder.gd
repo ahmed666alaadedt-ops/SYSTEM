@@ -82,6 +82,18 @@ func attach_approved_model(path: String) -> bool:
 		push_error("SYSTEM leader visual: approved model root must be Node3D: " + normalized_path)
 		return false
 
+	if _contains_generic_humanoid_subscene(model):
+		instance.free()
+		visual_status = "generic_substitute_rejected"
+		set_meta("system_visual_status", visual_status)
+		approved_model_rejected.emit(
+			leader_id,
+			normalized_path,
+			"Approved leader scenes cannot wrap or embed generic NPC humanoid scenes."
+		)
+		push_warning("SYSTEM leader visual: rejected nested generic humanoid scene for " + leader_id)
+		return false
+
 	if is_instance_valid(attached_model):
 		attached_model.queue_free()
 	attached_model = model
@@ -175,6 +187,15 @@ func _is_approved_identity_path(path: String) -> bool:
 func _is_generic_humanoid_substitute(path: String) -> bool:
 	var file_name := path.simplify_path().get_file().to_lower()
 	return file_name.begins_with("system_humanoid_")
+
+
+func _contains_generic_humanoid_subscene(root: Node) -> bool:
+	if root.scene_file_path.simplify_path().get_file().to_lower().begins_with("system_humanoid_"):
+		return true
+	for child in root.get_children():
+		if _contains_generic_humanoid_subscene(child):
+			return true
+	return false
 
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
