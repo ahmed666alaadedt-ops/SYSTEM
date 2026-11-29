@@ -4,14 +4,14 @@ const FPS := 24
 const WORLD_MANAGER_SCRIPT = preload("res://tools/cinematic_preview_world_manager.gd")
 const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 const TOTAL_SEGMENTS := [
-	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"babylonian","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"modern_combat","world":2,"title":"الحرب الحديثة","caption":"معدات معاصرة ومواجهات تكتيكية","outfit":"modern","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.0, 7.0),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"elements","world":0,"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","outfit":"mythic","fight":true,"seconds":2.0,"camera":Vector3(0.0, 3.2, 7.5),"target":Vector3(0.0, 1.0, 0.0)},
-	{"id":"world_modern","world":2,"title":"العالم الحديث","caption":"مدن معاصرة وشوارع نابضة وحياة لا تتوقف","outfit":"modern","fight":false,"seconds":3.0,"camera":Vector3(0.0, 34.0, 48.0),"target":Vector3(0.0, 9.0, -45.0)},
-	{"id":"world_historical","world":1,"title":"العالم التاريخي","caption":"بابل والحضارات القديمة ومعالمها العظيمة","outfit":"babylonian","fight":false,"seconds":3.0,"camera":Vector3(0.0, 40.0, 70.0),"target":Vector3(0.0, 8.0, 0.0)},
-	{"id":"world_fantasy","world":0,"title":"العالم الخيالي","caption":"جبال وقلاع وغابات وبلورات سحرية","outfit":"mythic","fight":false,"seconds":3.0,"camera":Vector3(0.0, 42.0, 72.0),"target":Vector3(0.0, 8.0, 0.0)},
-	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":3.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
+	{"id":"nen","world":0,"title":"حين تستيقظ الطاقة","caption":"قتال النين — إرادة تصنع المستحيل","outfit":"mythic","fight":true,"seconds":4.0,"camera":Vector3(0.0, 3.2, 8.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"weapons","world":1,"title":"صراع الفولاذ","caption":"السيوف والرماح والدروع التاريخية","outfit":"historical","fight":true,"seconds":4.0,"camera":Vector3(0.0, 3.2, 8.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"modern_combat","world":2,"title":"الحرب الحديثة","caption":"معدات معاصرة ومواجهات تكتيكية","outfit":"modern","fight":true,"seconds":4.0,"camera":Vector3(0.0, 3.2, -37.0),"target":Vector3(0.0, 1.0, -45.0)},
+	{"id":"elements","world":0,"title":"قوة العناصر","caption":"النار والبرق والجليد وقوى الطبيعة","outfit":"mythic","fight":true,"seconds":4.0,"camera":Vector3(0.0, 3.5, 8.0),"target":Vector3(0.0, 1.0, 0.0)},
+	{"id":"world_modern","world":2,"title":"العالم الحديث","caption":"مدن معاصرة وشوارع نابضة وحياة لا تتوقف","outfit":"modern","fight":false,"seconds":8.0,"camera":Vector3(0.0, 34.0, 48.0),"target":Vector3(0.0, 9.0, -45.0)},
+	{"id":"world_historical","world":1,"title":"العالم التاريخي","caption":"بابل والحضارات القديمة ومعالمها العظيمة","outfit":"historical","fight":false,"seconds":8.0,"camera":Vector3(0.0, 40.0, 70.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_fantasy","world":0,"title":"العالم الخيالي","caption":"جبال وقلاع وغابات وبلورات سحرية","outfit":"mythic","fight":false,"seconds":8.0,"camera":Vector3(0.0, 42.0, 72.0),"target":Vector3(0.0, 8.0, 0.0)},
+	{"id":"world_greed","world":3,"title":"جزيرة الطمع","caption":"مملكة عائمة واختبارات وأسرار نادرة","outfit":"greed_island","fight":false,"seconds":8.0,"camera":Vector3(0.0, 42.0, 36.0),"target":Vector3(0.0, 7.0, -45.0)}
 ]
 
 var _stage_root: Node3D
@@ -26,12 +26,13 @@ var _caption: Label
 var _logo: Label
 var _frame_index := 0
 var _output_dir := ""
+var _shot_target := Vector3.ZERO
 
 func _initialize() -> void:
 	call_deferred("_render")
 
 func _render() -> void:
-	print("SYSTEM INTRO RENDER: boot — 26 second live-world preview")
+	print("SYSTEM INTRO RENDER: boot — 56 second live-world cinematic preview")
 	root.size = Vector2i(960, 540)
 	print("SYSTEM INTRO RENDER: source 960x540, delivery 1280x720")
 	Engine.max_fps = FPS
@@ -53,7 +54,7 @@ func _render() -> void:
 	print("SYSTEM INTRO RENDER: canonical WorldManager ready")
 
 	_player_actor = CHARACTER_MODEL_SCRIPT.new() as Node3D
-	_player_actor.name = "SYSTEMIntroPlayerSharedGLB"
+	_player_actor.name = "SYSTEMIntroPlayerSharedModel"
 	_stage_root.add_child(_player_actor)
 	_player_actor.call("configure", {
 		"name":"SYSTEMIntroPlayer",
@@ -72,7 +73,7 @@ func _render() -> void:
 	}, 0)
 
 	_rival_actor = CHARACTER_MODEL_SCRIPT.new() as Node3D
-	_rival_actor.name = "SYSTEMIntroRivalSharedGLB"
+	_rival_actor.name = "SYSTEMIntroRivalSharedModel"
 	_stage_root.add_child(_rival_actor)
 	_rival_actor.call("configure", {
 		"name":"SYSTEMIntroRival",
@@ -94,13 +95,13 @@ func _render() -> void:
 	_camera.name = "SYSTEMIntroRenderCamera"
 	_camera.fov = 42.0
 	_camera.near = 0.05
-	_camera.far = 900.0
+	_camera.far = 1200.0
 	_stage_root.add_child(_camera)
 	_camera.current = true
 
 	_build_overlay()
-	print("SYSTEM INTRO RENDER: shared male/female GLB actors ready")
-	await _render_logo("XSX", "A NEW WORLD AWAKENS", 3.0)
+	print("SYSTEM INTRO RENDER: shared character models ready")
+	await _render_logo("XSX", "A NEW WORLD AWAKENS", 4.0)
 
 	for segment in TOTAL_SEGMENTS:
 		print("SYSTEM INTRO RENDER: segment start ", segment.id)
@@ -108,19 +109,30 @@ func _render() -> void:
 		await _render_segment(segment)
 		print("SYSTEM INTRO RENDER: segment complete ", segment.id, " frames=", _frame_index)
 
-	await _render_logo("SYSTEM\nWORLD", "الإنسان نحو الارتقاء", 3.0)
+	await _render_logo("SYSTEM\nWORLD", "الإنسان نحو الارتقاء", 4.0)
 	print("SYSTEM CINEMATIC PREVIEW RENDER PASS: ", _frame_index, " frames saved to ", _output_dir)
 	quit(0)
 
 func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.018, 0.022, 0.035)
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.025, 0.055, 0.12)
+	sky_material.sky_horizon_color = Color(0.62, 0.39, 0.25)
+	sky_material.ground_bottom_color = Color(0.025, 0.03, 0.045)
+	sky_material.ground_horizon_color = Color(0.16, 0.18, 0.22)
+	sky_material.sun_angle_max = 18.0
+	sky.sky_material = sky_material
+	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.56, 0.62, 0.78)
-	environment.ambient_light_energy = 0.78
+	environment.ambient_light_energy = 0.82
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.28
+	environment.glow_strength = 0.65
 	world_environment.environment = environment
 	_stage_root.add_child(world_environment)
 
@@ -217,6 +229,24 @@ func _render_logo(text_value: String, caption_value: String, duration: float) ->
 		_logo.scale = Vector2.ONE * pulse
 		await _capture_frame()
 
+func _measure_world_bounds(world_root: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_bounds := false
+	var meshes := world_root.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mesh_instance := item as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		var local_bounds := mesh_instance.get_aabb()
+		for corner_index in range(8):
+			var world_point: Vector3 = mesh_instance.global_transform * local_bounds.get_endpoint(corner_index)
+			if not has_bounds:
+				bounds = AABB(world_point, Vector3.ZERO)
+				has_bounds = true
+			else:
+				bounds = bounds.expand(world_point)
+	return bounds
+
 func _prepare_segment(segment: Dictionary) -> void:
 	var world_id := int(segment.world)
 	_world_manager.call("switch_world", world_id)
@@ -245,15 +275,28 @@ func _prepare_segment(segment: Dictionary) -> void:
 		_player_actor.call("set_activity", "attack")
 		_rival_actor.call("set_outfit", str(segment.outfit), 2)
 		_rival_actor.call("set_activity", "defend")
+		target = Vector3(0.0, 1.0, fight_z)
+		camera_position = Vector3(0.0, 3.2, fight_z + 8.0)
 	else:
 		_player_actor.position = Vector3(0.0, 0.0, -45.0 if world_id == 3 else 0.0)
 		_player_actor.rotation.y = 0.0
 		_player_actor.call("set_outfit", str(segment.outfit), 0)
 		_player_actor.call("set_activity", "walk")
 		_rival_actor.visible = false
+		var bounds := _measure_world_bounds(active_root)
+		if bounds.size.length() > 0.1:
+			var center := bounds.get_center()
+			var span := maxf(bounds.size.x, bounds.size.z)
+			var distance := clampf(span * 0.72, 58.0, 250.0)
+			target = center + Vector3(0.0, bounds.size.y * 0.06, 0.0)
+			camera_position = target + Vector3(distance * 0.62, maxf(bounds.size.y * 0.42, 24.0), distance)
+			print("SYSTEM INTRO RENDER: world bounds ", segment.id, " center=", center, " size=", bounds.size)
+		else:
+			push_warning("SYSTEM INTRO RENDER: no mesh bounds found for " + str(segment.id))
 
+	_shot_target = target
 	_camera.global_position = camera_position
-	_camera.look_at(target, Vector3.UP)
+	_camera.look_at(_shot_target, Vector3.UP)
 	_camera.current = true
 	_background.modulate.a = 0.0
 	_logo.hide()
@@ -265,15 +308,17 @@ func _prepare_segment(segment: Dictionary) -> void:
 func _render_segment(segment: Dictionary) -> void:
 	var total := int(float(segment.seconds) * FPS)
 	var camera_origin := _camera.global_position
-	var target_origin := _camera.global_transform.origin + (-_camera.global_transform.basis.z * 8.0)
+	var camera_offset := camera_origin - _shot_target
 	for frame in range(total):
 		var t := float(frame) / maxf(1.0, float(total - 1))
-		var drift := sin(t * PI) * 0.55
-		_camera.global_position = camera_origin + Vector3(drift, sin(t * PI * 2.0) * 0.08, 0.0)
-		_camera.look_at(target_origin + Vector3(0.0, 0.0, sin(t * PI) * 0.35), Vector3.UP)
+		var orbit_angle := lerpf(-0.075, 0.075, t)
+		var drifted_offset := camera_offset.rotated(Vector3.UP, orbit_angle)
+		var crane := sin(t * PI) * 1.8
+		_camera.global_position = _shot_target + drifted_offset + Vector3(0.0, crane, 0.0)
+		_camera.look_at(_shot_target + Vector3(0.0, sin(t * PI) * 0.6, 0.0), Vector3.UP)
 		if bool(segment.fight):
-			_player_actor.position.x = -1.28 + sin(t * TAU) * 0.18
-			_rival_actor.position.x = 1.28 - sin(t * TAU) * 0.18
+			_player_actor.position.x = -1.28 + sin(t * TAU) * 0.22
+			_rival_actor.position.x = 1.28 - sin(t * TAU) * 0.22
 			if frame == total / 2:
 				_player_actor.call("set_activity", "defend")
 				_rival_actor.call("set_activity", "attack")
