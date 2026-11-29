@@ -248,6 +248,18 @@ func _run_validation() -> void:
 	if returning_gaze.x >= smoothed_gaze.x or returning_gaze.y >= smoothed_gaze.y:
 		_fail("NPC eye gaze did not smoothly return toward its neutral direction.")
 		return
+	adult_walk_model.call("set_eye_direction", Vector2(1.0, 0.5))
+	adult_walk_model.call("_process", 0.05)
+	var imported_head_gaze: Quaternion = adult_walk_model.get("_head_gaze_applied_offset")
+	if imported_head_gaze.is_equal_approx(Quaternion.IDENTITY):
+		_fail("Imported NPC head did not subtly follow its smoothed eye gaze")
+		return
+	adult_walk_model.call("set_eye_direction", Vector2.ZERO)
+	adult_walk_model.call("_process", 0.05)
+	var imported_head_return: Quaternion = adult_walk_model.get("_head_gaze_applied_offset")
+	if imported_head_return.is_equal_approx(imported_head_gaze):
+		_fail("Imported NPC head gaze did not begin returning smoothly to neutral")
+		return
 	adult_walk_model.call("set_facial_expression", "happy")
 	var expression_status: Dictionary = adult_walk_model.call("get_character_status")
 	if str(expression_status.get("current_expression", "")) != "happy":
