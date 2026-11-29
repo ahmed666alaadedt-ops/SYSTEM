@@ -163,20 +163,35 @@ func _build_interface() -> void:
 	guide_panel.hide()
 
 
-func _apply_responsive_panel_layout(viewport_width: float = -1.0) -> void:
+func _apply_responsive_panel_layout(viewport_width: float = -1.0, viewport_height: float = -1.0) -> void:
 	if not is_instance_valid(guide_panel):
 		return
-	var width := viewport_width if viewport_width > 0.0 else get_viewport().get_visible_rect().size.x
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := viewport_width if viewport_width > 0.0 else viewport_size.x
+	var height := viewport_height if viewport_height > 0.0 else viewport_size.y
+	var compact_height := height < 520.0
+	guide_panel.custom_minimum_size = Vector2.ZERO
 	if width < 760.0:
 		guide_panel.anchor_left = 0.03
 		guide_panel.anchor_right = 0.97
-		guide_panel.anchor_top = 0.08
-		guide_panel.anchor_bottom = 0.94
+		guide_panel.anchor_top = 0.02 if compact_height else 0.08
+		guide_panel.anchor_bottom = 0.98 if compact_height else 0.94
 	else:
 		guide_panel.anchor_left = 0.02
 		guide_panel.anchor_right = 0.52
-		guide_panel.anchor_top = 0.12
-		guide_panel.anchor_bottom = 0.90
+		guide_panel.anchor_top = 0.04 if compact_height else 0.12
+		guide_panel.anchor_bottom = 0.96 if compact_height else 0.90
+	body_text.custom_minimum_size.y = 72.0 if compact_height else 180.0
+	var preview := find_child("Adam3DPreview", true, false) as Control
+	if preview != null:
+		preview.custom_minimum_size = Vector2(76.0, 82.0) if compact_height else Vector2(112.0, 138.0)
+	var panel_style := guide_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if panel_style != null:
+		var margin := 8.0 if compact_height else 18.0
+		panel_style.content_margin_left = margin
+		panel_style.content_margin_right = margin
+		panel_style.content_margin_top = 8.0 if compact_height else 16.0
+		panel_style.content_margin_bottom = 8.0 if compact_height else 16.0
 
 
 func _build_adam_3d_preview(parent: HBoxContainer) -> void:
