@@ -38,7 +38,12 @@ def validate(path: Path) -> None:
         for name in extras.get("targetNames", []):
             names.add(name)
         for primitive in mesh.get("primitives", []):
+            primitive_extras = primitive.get("extras", {})
+            for name in primitive_extras.get("targetNames", []):
+                names.add(name)
             target_count = max(target_count, len(primitive.get("targets", [])))
+    for name in doc.get("extras", {}).get("targetNames", []):
+        names.add(name)
     if target_count < 20:
         raise ValueError(f"facial blend shapes missing: maximum target count is {target_count}, expected at least 20")
     if not ({"eyeBlinkLeft", "eyeBlinkRight"} & names):
