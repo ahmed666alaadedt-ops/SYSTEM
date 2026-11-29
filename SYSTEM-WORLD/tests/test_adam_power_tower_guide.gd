@@ -113,14 +113,25 @@ func _run_adam_acceptance() -> void:
 	if miyar_ui == null or not miyar_ui.has_method("open_guide"):
 		_fail("Existing Miyar guide UI is missing.")
 		return
-	miyar_ui.call("open_guide", "welcome")
-	adam_ui.call("open_guide", "welcome")
-	var miyar_panel := miyar_ui.get("guide_panel") as Control
-	if miyar_panel != null and miyar_panel.visible:
-		_fail("Opening Adam did not close Miyar's panel.")
+	var miyar_button := miyar_ui.find_child("MiyarOpenButton", true, false) as Button
+	if miyar_button == null:
+		_fail("Mayar's on-screen guide button is missing.")
 		return
+	var miyar_panel := miyar_ui.get("guide_panel") as Control
+	adam_button.emit_signal("pressed")
+	await get_tree().process_frame
 	if not adam_panel.visible:
-		_fail("Adam's panel closed while switching from Miyar.")
+		_fail("Adam's actual on-screen button did not open his guide.")
+		return
+	miyar_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if miyar_panel == null or not miyar_panel.visible or adam_panel.visible:
+		_fail("Mayar's actual button did not switch panels exclusively.")
+		return
+	adam_button.emit_signal("pressed")
+	await get_tree().process_frame
+	if not adam_panel.visible or miyar_panel.visible:
+		_fail("Adam's actual button did not switch panels exclusively.")
 		return
 
 	print("SYSTEM ADAM ACCEPTANCE: PASS — male GLB preview, facial rig, tower status, floors, ranks, reward preview and exclusive guide panels.")
