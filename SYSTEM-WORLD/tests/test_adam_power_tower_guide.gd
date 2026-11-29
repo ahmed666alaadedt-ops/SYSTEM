@@ -88,7 +88,8 @@ func _run_adam_acceptance() -> void:
 		_fail("Adam welcome guide did not open.")
 		return
 	preview.set("_blink_timer", 0.01)
-	await get_tree().process_frame
+	for _frame in range(2):
+		await get_tree().process_frame
 	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5:
 		_fail("Adam cinematic GLB did not execute its idle blink morph.")
 		return
