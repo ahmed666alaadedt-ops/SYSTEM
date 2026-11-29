@@ -280,6 +280,14 @@ func _run_validation() -> void:
 	if procedural_smoothed.x <= 0.0 or procedural_smoothed.x >= 1.0 or procedural_smoothed.y <= 0.0 or procedural_smoothed.y >= 0.5:
 		_fail("Procedural NPC eyes did not smoothly follow the gaze target")
 		return
+	var head_index := int(procedural_visual.get("bone_ids").get("head", -1))
+	if head_index < 0:
+		_fail("Procedural NPC head bone was not available for gaze-follow validation")
+		return
+	var head_gaze_pose: Quaternion = procedural_visual.get("head_look_rotation")
+	if head_gaze_pose.is_equal_approx(Quaternion.IDENTITY):
+		_fail("Procedural NPC head did not subtly follow the smoothed eye gaze")
+		return
 	procedural_visual.call("set_eye_direction", Vector2.ZERO)
 	procedural_visual.call("_process", 0.05)
 	var procedural_returning: Vector2 = procedural_visual.get("eye_direction")
