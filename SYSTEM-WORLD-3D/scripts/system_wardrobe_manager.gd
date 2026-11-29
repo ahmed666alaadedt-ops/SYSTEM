@@ -143,6 +143,16 @@ func _store_outfit_data(
 	var visual := _get_attached_visual(character)
 	if is_instance_valid(visual):
 		_store_outfit_metadata(visual, safe_outfit, world_id, character_name)
+	_apply_outfit_visuals(character, safe_outfit, world_id)
+
+
+func _apply_outfit_visuals(character: Node3D, outfit: Dictionary, world_id: String, outfit_id: String = "") -> bool:
+	var binder := character.get_node_or_null(
+		"CharacterModelRoot/ModelAttachmentPoint/ApprovedVisualBinder"
+	)
+	if binder == null or not binder.has_method("apply_outfit_visuals"):
+		return false
+	return bool(binder.call("apply_outfit_visuals", outfit, world_id, outfit_id))
 
 
 func _store_outfit_metadata(
@@ -212,6 +222,7 @@ func select_outfit_for_character(character: Node3D, outfit_id: String) -> bool:
 	var visual := _get_attached_visual(character)
 	if is_instance_valid(visual):
 		_store_selected_outfit_metadata(visual, outfit, outfit_id)
+	_apply_outfit_visuals(character, outfit, current_world, outfit_id)
 	outfit_selected.emit(character.name, current_world, outfit.duplicate(true))
 	return true
 
