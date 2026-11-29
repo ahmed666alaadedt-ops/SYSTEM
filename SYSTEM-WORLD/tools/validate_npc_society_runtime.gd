@@ -58,6 +58,9 @@ func _run_validation() -> void:
 	if int(population_status.get("visible_children", 0)) < 2 or int(population_status.get("visible_elders", 0)) < 2:
 		_fail("Visible NPC population is missing child or elderly demographic coverage")
 		return
+	if int(population_status.get("walking_civilians", 0)) < 1:
+		_fail("Seeded NPC daily routines did not assign any immediate pedestrian destinations")
+		return
 
 	var loaded_models := 0
 	var child_models := 0
