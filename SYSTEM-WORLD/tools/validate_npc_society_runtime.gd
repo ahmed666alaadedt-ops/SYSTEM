@@ -85,6 +85,33 @@ func _run_validation() -> void:
 			if str(status.get("hair_style", "")).is_empty() or str(status.get("outfit_id", "")).is_empty():
 				_fail("Visible civilian NPC appearance profile is incomplete: " + str(npc_id))
 				return
+			if not bool(status.get("facial_animation_ready", false)) or not bool(status.get("speech_animation_ready", false)):
+				_fail("Visible civilian NPC is missing facial expression or speech animation controls: " + str(npc_id))
+				return
+			visual.call("set_facial_expression", "happy")
+			visual.call("set_viseme_weights", {"aa": 0.45})
+			if bool(status.get("has_speech_blend_shapes", false)):
+				if absf(_find_blend_shape_weight(imported, "viseme_aa") - 0.45) > 0.03:
+					_fail("Visible civilian NPC speech blend shape did not respond: " + str(npc_id))
+					return
+			else:
+				if not bool(status.get("jaw_speech_fallback_ready", false)):
+					_fail("Visible civilian NPC has neither speech morphs nor jaw-bone speech fallback: " + str(npc_id))
+					return
+				var jaw_pose_found := false
+				for skeleton_node in imported.find_children("*", "Skeleton3D", true, false):
+					var rig := skeleton_node as Skeleton3D
+					var jaw_index := rig.find_bone("jaw")
+					if jaw_index >= 0:
+						jaw_pose_found = true
+						if rig.get_bone_pose_rotation(jaw_index).is_equal_approx(Quaternion.IDENTITY):
+							_fail("Visible civilian NPC jaw-bone speech fallback did not animate: " + str(npc_id))
+							return
+						break
+				if not jaw_pose_found:
+					_fail("Visible civilian NPC speech fallback reports ready without a jaw bone: " + str(npc_id))
+					return
+			visual.call("clear_visemes")
 			var age_group := str(visual.get("age_group"))
 			var model_path := str(visual.get("selected_model_path"))
 			if age_group == "child":
@@ -217,6 +244,20 @@ func _run_validation() -> void:
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
 	quit(0)
+
+
+func _find_blend_shape_weight(root: Node, shape_name: String) -> float:
+	if root is MeshInstance3D:
+		var mesh_node := root as MeshInstance3D
+		if mesh_node.mesh != null:
+			for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
+				if str(mesh_node.mesh.get_blend_shape_name(shape_index)) == shape_name:
+					return mesh_node.get_blend_shape_value(shape_index)
+	for child in root.get_children():
+		var result := _find_blend_shape_weight(child, shape_name)
+		if result >= 0.0:
+			return result
+	return -1.0
 
 
 func _fail(reason: String) -> void:
