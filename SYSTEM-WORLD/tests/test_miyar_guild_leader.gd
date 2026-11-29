@@ -53,6 +53,9 @@ func _run_miyar_acceptance() -> void:
 	if not bool(miyar_character_status.get("uses_cinematic_assistant_asset", false)):
 		_fail("Mayar's dedicated cinematic GLB was not selected.")
 		return
+	if not bool(miyar_character_status.get("animation_playing", false)) or not str(miyar_character_status.get("current_animation", "")).to_lower().contains("idle"):
+		_fail("Mayar's cinematic idle body animation is not actively playing.")
+		return
 	if int(miyar_character_status.get("job_accessory_mesh_count", 0)) < 3:
 		_fail("Mayar's Hunter Association leader insignia is missing.")
 		return
@@ -85,9 +88,8 @@ func _run_miyar_acceptance() -> void:
 	if miyar_preview == null:
 		_fail("Mayar 3D guide preview is missing.")
 		return
-	miyar_preview.set("_blink_timer", 0.01)
-	for _frame in range(2):
-		await get_tree().process_frame
+	miyar_preview.set("_blink_timer", 0.0)
+	miyar_preview.call("_process", 0.016)
 	if _find_blend_shape_weight(miyar_preview, "eyeBlinkLeft") < 0.5:
 		_fail("Mayar cinematic GLB did not execute its idle blink morph.")
 		return
