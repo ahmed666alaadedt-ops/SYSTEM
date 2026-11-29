@@ -233,7 +233,7 @@ func _run() -> void:
 			return
 		# Install a QA-only adapter on the temporary fixture to prove both success and rejection paths.
 		var adapter_script := GDScript.new()
-		adapter_script.source_code = "extends Node3D\\nvar accept_system_outfit := true\\nfunc apply_system_outfit(_outfit_data: Dictionary, _world_id: String, _outfit_id: String = \"\") -> bool:\\n\\treturn accept_system_outfit\\n"
+		adapter_script.source_code = "extends Node3D\nvar accept_system_outfit := true\nfunc apply_system_outfit(_outfit_data: Dictionary, _world_id: String, _outfit_id: String = \"\") -> bool:\n\treturn accept_system_outfit\n"
 		if adapter_script.reload() != OK:
 			_fail(str(spec.name) + " could not compile the temporary outfit adapter fixture")
 			return
