@@ -165,6 +165,7 @@ func _create_materials() -> void:
 	park_tree_trunk_material.roughness = 0.96
 	park_tree_canopy_material = StandardMaterial3D.new()
 	park_tree_canopy_material.albedo_color = Color(0.12, 0.34, 0.16)
+	park_tree_canopy_material.vertex_color_use_as_albedo = true
 	park_tree_canopy_material.roughness = 0.92
 
 	bridge_material = StandardMaterial3D.new()
@@ -2801,7 +2802,9 @@ func _flush_park_vegetation_multimeshes(parent: Node3D) -> void:
 	var canopies := MultiMesh.new()
 	canopies.transform_format = MultiMesh.TRANSFORM_3D
 	canopies.mesh = canopy_mesh
-	# Configure per-instance colour storage before allocating instances.
+	# Clear the default allocation before enabling per-instance colours.
+	# Godot 4.3 requires colour storage to be configured while instance_count is zero.
+	canopies.instance_count = 0
 	canopies.use_colors = true
 	canopies.instance_count = records.size()
 	for index in range(records.size()):
