@@ -170,13 +170,13 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	var appearance_defaults := {
 		"gender": "female" if posmod(appearance_seed, 2) == 1 else "male",
 		"enable_idle_blink": true,
-		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(appearance_seed / 3, 4)],
-		"hair_color": elder_hair_colors[posmod(appearance_seed / 5, elder_hair_colors.size())] if resident_age >= 65.0 else ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
-		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(appearance_seed / 7, 5)],
-		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(appearance_seed / 11, 7)],
-		"body_type": age_appropriate_body_types[posmod(appearance_seed / 13, age_appropriate_body_types.size())],
-		"height_type": ["short", "average", "tall"][posmod(appearance_seed / 17, 3)],
-		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)]
+		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(floori(float(appearance_seed) / 3.0), 4)],
+		"hair_color": elder_hair_colors[posmod(floori(float(appearance_seed) / 5.0), elder_hair_colors.size())] if resident_age >= 65.0 else ["black", "brown", "blonde", "gray", "red"][posmod(floori(float(appearance_seed) / 5.0), 5)],
+		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(floori(float(appearance_seed) / 7.0), 5)],
+		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(floori(float(appearance_seed) / 11.0), 7)],
+		"body_type": age_appropriate_body_types[posmod(floori(float(appearance_seed) / 13.0), age_appropriate_body_types.size())],
+		"height_type": ["short", "average", "tall"][posmod(floori(float(appearance_seed) / 17.0), 3)],
+		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(floori(float(appearance_seed) / 19.0), 13)]
 	}
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
