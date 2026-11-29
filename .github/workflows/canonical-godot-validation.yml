@@ -8,7 +8,9 @@ on:
       - feature/system-cinematic-world-intro-20261128
     paths:
       - "SYSTEM-WORLD/**"
+      - "tools/generate_system_cinematic_score.py"
       - ".github/workflows/canonical-godot-validation.yml"
+      - ".github/workflows/render-system-cinematic-intro.yml"
   pull_request:
     branches:
       - main
@@ -228,5 +230,85 @@ jobs:
             ${{ runner.temp }}/baghdad-tower-operations.log
             ${{ runner.temp }}/hunter-tower-recruitment.log
             ${{ runner.temp }}/hunter-exam-continuous-competition.log
+          if-no-files-found: warn
+          retention-days: 14
+
+
+  render-cinematic-preview:
+    name: Render original Godot 3D worlds, fight and XSX outro
+    needs: validate-canonical-project
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout cinematic branch
+        uses: actions/checkout@v4
+
+      - name: Install software renderer and FFmpeg
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg python3-numpy
+
+      - name: Download Godot 4.3 stable
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Import original 3D scenes and rigged characters
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" \
+            --path "$GITHUB_WORKSPACE/SYSTEM-WORLD" \
+            --editor --import --rendering-method gl_compatibility \
+            --audio-driver Dummy
+
+      - name: Render continuous 56-second 3D intro at 30 FPS
+        shell: bash
+        run: |
+          set -o pipefail
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" \
+            --path "$GITHUB_WORKSPACE/SYSTEM-WORLD" \
+            --rendering-method gl_compatibility --audio-driver Dummy \
+            --fixed-fps 30 \
+            --script res://tools/render_cinematic_intro.gd \
+            2>&1 | tee "$RUNNER_TEMP/system-cinematic-render.log"
+
+      - name: Generate original high-energy music
+        shell: bash
+        run: |
+          python3 tools/generate_system_cinematic_score.py
+
+      - name: Encode the actual rendered frames and music as MP4
+        shell: bash
+        run: |
+          ffmpeg -hide_banner -y \
+            -framerate 30 -i /tmp/system-cinematic-render/frames/frame_%06d.png \
+            -i /tmp/system-cinematic-render/music.wav \
+            -map 0:v:0 -map 1:a:0 \
+            -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
+            -r 30 -c:a aac -b:a 256k -shortest \
+            /tmp/system-cinematic-render/SYSTEM_Godot_Cinematic_Intro_PREVIEW.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,width,height,r_frame_rate \
+            -of json /tmp/system-cinematic-render/SYSTEM_Godot_Cinematic_Intro_PREVIEW.mp4 \
+            | tee "$RUNNER_TEMP/system-cinematic-video-metadata.json"
+
+      - name: Upload the MP4 preview, original score and render logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-Godot-Cinematic-Intro-Preview
+          path: |
+            /tmp/system-cinematic-render/SYSTEM_Godot_Cinematic_Intro_PREVIEW.mp4
+            /tmp/system-cinematic-render/music.wav
+            \${{ runner.temp }}/system-cinematic-render.log
+            \${{ runner.temp }}/system-cinematic-video-metadata.json
           if-no-files-found: warn
           retention-days: 14
