@@ -427,7 +427,7 @@ func get_visible_population_status() -> Dictionary:
 		var visual := record.get("visual") as Node
 		if not is_instance_valid(visual):
 			continue
-		match str(visual.get("age_group", "adult")):
+		match str(visual.get("age_group")):
 			"child":
 				visible_children += 1
 			"elder":
