@@ -46,9 +46,13 @@ func _run() -> void:
 		if miyar_outfit.is_empty() or adam_outfit.is_empty():
 			_fail("A leader outfit profile is missing for world: " + str(world_id))
 			return
-		if str(miyar_outfit.get("style", "")) == str(adam_outfit.get("style", "")) and str(world_id) == "modern":
-			_fail("Miyar and Adam must retain distinct modern signature outfit identities")
-			return
+		if str(world_id) == "modern":
+			var same_title := str(miyar_outfit.get("title", "")) == str(adam_outfit.get("title", ""))
+			var same_design := str(miyar_outfit.get("design", "")) == str(adam_outfit.get("design", ""))
+			var same_primary_color := miyar_outfit.get("main_color", Color.BLACK) == adam_outfit.get("main_color", Color.BLACK)
+			if same_title or same_design or same_primary_color:
+				_fail("Miyar and Adam must retain distinct modern outfit designs, titles, and primary colors")
+				return
 
 	for spec in LEADERS:
 		var packed := load(str(spec.scene)) as PackedScene
