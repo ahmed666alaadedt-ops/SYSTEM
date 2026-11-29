@@ -2635,7 +2635,7 @@ func _building_material_for(kind: String, variation_seed: String = "") -> Standa
 		"hospitality_building":
 			material.albedo_color = Color(0.74, 0.62, 0.50)
 	if variation_seed != "":
-		var variation_step := abs(variation_seed.hash()) % 9
+		var variation_step: int = int(abs(variation_seed.hash())) % 9
 		var variation := float(variation_step - 4) * 0.012
 		material.albedo_color = Color(clampf(material.albedo_color.r + variation, 0.0, 1.0), clampf(material.albedo_color.g + variation * 0.88, 0.0, 1.0), clampf(material.albedo_color.b + variation * 0.72, 0.0, 1.0), material.albedo_color.a)
 		material.roughness = clampf(material.roughness + float((variation_step % 3) - 1) * 0.025, 0.55, 0.96)
