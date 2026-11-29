@@ -1,5 +1,9 @@
 name: Validate SYSTEM WORLD Canonical Godot Runtime
 
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:

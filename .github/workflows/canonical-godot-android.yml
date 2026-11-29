@@ -1,5 +1,9 @@
 name: Build SYSTEM WORLD Canonical Android APK
 
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
