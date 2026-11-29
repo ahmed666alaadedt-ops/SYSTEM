@@ -67,6 +67,19 @@ func attach_approved_model(path: String) -> bool:
 	return true
 
 
+
+func has_leader_animation(animation_alias: String) -> bool:
+	if not is_instance_valid(model_animation_player):
+		return false
+	var wanted := animation_alias.strip_edges().to_lower()
+	if wanted.is_empty():
+		return false
+	for animation_name in model_animation_player.get_animation_list():
+		var candidate := str(animation_name).to_lower()
+		if candidate == wanted or candidate.contains(wanted):
+			return true
+	return false
+
 func play_leader_animation(animation_alias: String) -> bool:
 	if not is_instance_valid(model_animation_player):
 		return false
