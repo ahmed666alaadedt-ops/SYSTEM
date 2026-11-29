@@ -49,16 +49,16 @@
     "shoes": "heels",
     "garmentStyles": {
       "suit_jacket": {
-        "pattern": "suiting",
+        "pattern": "solid",
         "color": "#17131F",
         "color2": "#9B63FF"
       },
       "suit_trousers": {
-        "pattern": "suiting",
+        "pattern": "solid",
         "color": "#11131B"
       },
       "silk_blouse": {
-        "pattern": "satin",
+        "pattern": "solid",
         "color": "#21182D"
       }
     },
