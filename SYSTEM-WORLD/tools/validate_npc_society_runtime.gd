@@ -260,9 +260,26 @@ func _run_validation() -> void:
 			other_actor.position = moving_actor.position + Vector3(500.0 + float(crowd_index) * 5.0, 0.0, 500.0)
 			crowd_index += 1
 	var start_position := moving_actor.position
+	var start_rotation := moving_actor.rotation.y
 	population.call("_update_pedestrians", 0.25)
 	if moving_actor.position.distance_to(start_position) <= 0.001:
 		_fail("Visible civilian NPC did not advance along its pedestrian route")
+		return
+	var smoothed_record: Dictionary = population.get("pedestrians").get(moving_adult_id, {})
+	var smoothed_speed := float(smoothed_record.get("current_speed", 0.0))
+	if smoothed_speed <= 0.0 or smoothed_speed >= 1.45:
+		_fail("NPC locomotion did not accelerate smoothly from rest toward its walking speed")
+		return
+	var smoothed_path: Array = smoothed_record.get("path", [])
+	if smoothed_path.is_empty():
+		_fail("NPC locomotion route ended unexpectedly during acceleration acceptance")
+		return
+	var next_waypoint: Vector3 = smoothed_path[0]
+	var facing_direction := next_waypoint - moving_actor.position
+	facing_direction.y = 0.0
+	var target_heading := atan2(facing_direction.x, facing_direction.z)
+	if is_equal_approx(moving_actor.rotation.y, start_rotation) or absf(wrapf(target_heading - moving_actor.rotation.y, -PI, PI)) < 0.01:
+		_fail("NPC turning did not ease toward its travel direction")
 		return
 	var updated_population_status: Dictionary = population.call("get_visible_population_status")
 	if int(updated_population_status.get("walking_civilians", 0)) < 1:
