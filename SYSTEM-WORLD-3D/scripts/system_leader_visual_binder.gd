@@ -6,6 +6,7 @@ class_name SystemLeaderVisualBinder
 
 signal approved_model_attached(leader_id: String, model: Node3D)
 signal approved_model_missing(leader_id: String, expected_path: String)
+signal approved_model_rejected(leader_id: String, rejected_path: String, reason: String)
 
 @export_enum("system_miyar", "system_adam") var leader_id: String = "system_miyar"
 @export_file("*.glb", "*.gltf", "*.tscn") var approved_model_path: String = ""
@@ -27,6 +28,17 @@ func _ready() -> void:
 
 
 func attach_approved_model(path: String) -> bool:
+	if _is_generic_humanoid_substitute(path):
+		visual_status = "generic_substitute_rejected"
+		set_meta("system_visual_status", visual_status)
+		approved_model_rejected.emit(
+			leader_id,
+			path,
+			"Generic NPC base models cannot be used as the approved Miyar/Adam identity."
+		)
+		push_warning("SYSTEM leader visual: rejected generic humanoid substitute for " + leader_id)
+		return false
+
 	if path.is_empty() or not ResourceLoader.exists(path):
 		visual_status = "approved_asset_missing"
 		set_meta("system_visual_status", visual_status)
@@ -100,6 +112,11 @@ func has_approved_model() -> bool:
 
 func get_visual_status() -> String:
 	return visual_status
+
+
+func _is_generic_humanoid_substitute(path: String) -> bool:
+	var file_name := path.get_file().to_lower()
+	return file_name.begins_with("system_humanoid_")
 
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
