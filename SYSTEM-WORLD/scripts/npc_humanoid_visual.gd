@@ -36,6 +36,9 @@ var right_brow_mesh: MeshInstance3D
 var mouth_base_scale := Vector3.ONE
 var expression_mouth_multiplier := 1.0
 var speech_mouth_open := 0.0
+var eye_direction := Vector2.ZERO
+var eye_direction_target := Vector2.ZERO
+const EYE_GAZE_SMOOTHING := 11.0
 
 func _ready() -> void:
 	_ensure_rig_initialized()
@@ -311,6 +314,11 @@ func set_activity(value: String) -> void:
 
 func _process(delta: float) -> void:
 	walk_time += delta * (WALK_FREQUENCY if walking else 1.7)
+	var gaze_weight := 1.0 - exp(-EYE_GAZE_SMOOTHING * maxf(delta, 0.0))
+	var next_gaze := eye_direction.lerp(eye_direction_target, gaze_weight)
+	if not next_gaze.is_equal_approx(eye_direction):
+		eye_direction = next_gaze
+		_apply_eye_direction_pose()
 	if idle_blink_enabled and is_visible_in_tree() and not eye_meshes.is_empty():
 		if blink_remaining > 0.0:
 			blink_remaining = maxf(0.0, blink_remaining - delta)
@@ -437,8 +445,12 @@ func _apply_mouth_pose() -> void:
 
 
 func set_eye_direction(direction: Vector2) -> void:
-	var horizontal := clampf(direction.x, -1.0, 1.0) * 0.025
-	var vertical := clampf(direction.y, -1.0, 1.0) * 0.018
+	eye_direction_target = Vector2(clampf(direction.x, -1.0, 1.0), clampf(direction.y, -1.0, 1.0))
+
+
+func _apply_eye_direction_pose() -> void:
+	var horizontal := eye_direction.x * 0.025
+	var vertical := eye_direction.y * 0.018
 	for eye_name in ["LeftIris", "RightIris", "LeftPupil", "RightPupil"]:
 		if not eye_meshes.has(eye_name):
 			continue
