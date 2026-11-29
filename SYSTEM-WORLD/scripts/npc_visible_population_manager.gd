@@ -248,12 +248,22 @@ func _set_pedestrian_destination(npc_id: String, npc: Dictionary) -> void:
 		return
 	record["destination"] = target
 	var actor := record["actor"] as Node3D
-	if is_instance_valid(navigation_manager) and navigation_manager.has_method("find_pedestrian_path"):
-		record["path"] = navigation_manager.call("find_pedestrian_path", str(record.get("city_name", "Baghdad")), actor.position, target)
-	else:
-		record["path"] = _build_city_block_path(actor.position, target)
-	record["walking"] = true
+	record["path"] = _find_pedestrian_route(str(record.get("city_name", "Baghdad")), actor.position, target)
+	record["walking"] = not record["path"].is_empty()
 	pedestrians[npc_id] = record
+
+
+func _find_pedestrian_route(city_name: String, start: Vector3, target: Vector3) -> Array[Vector3]:
+	var route: Array[Vector3] = []
+	if is_instance_valid(navigation_manager) and navigation_manager.has_method("find_pedestrian_path"):
+		var result: Variant = navigation_manager.call("find_pedestrian_path", city_name, start, target)
+		if result is Array:
+			for waypoint in result:
+				if waypoint is Vector3:
+					route.append(waypoint)
+	if route.is_empty() and start.distance_to(target) > ARRIVAL_DISTANCE:
+		route = _build_city_block_path(start, target)
+	return route
 
 ## Called by a trusted hit/threat detector when a visible civilian NPC is attacked.
 ## Minors evade farther toward safety; adults adopt a defensive stance and retreat.
@@ -281,8 +291,8 @@ func notify_npc_attacked(npc_id: String, attacker_global_position: Vector3) -> b
 	var safe_global_target := actor.global_position + away.normalized() * retreat_distance
 	var safe_local_target := to_local(safe_global_target)
 	record["destination"] = safe_local_target
-	record["path"] = _build_city_block_path(actor.position, safe_local_target)
-	record["walking"] = true
+	record["path"] = _find_pedestrian_route(str(record.get("city_name", "Baghdad")), actor.position, safe_local_target)
+	record["walking"] = not record["path"].is_empty()
 	# The threat response starts with a defensive/evasion pose; let the next
 	# movement tick switch the body into its actual walk/run cycle.
 	record["animation_walking"] = false
