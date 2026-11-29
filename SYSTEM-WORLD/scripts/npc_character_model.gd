@@ -723,17 +723,18 @@ func _calculate_speech_jaw_open(weights: Dictionary) -> float:
 
 
 func _count_speech_blend_shapes() -> int:
-	var count := 0
+	var names: Dictionary = {}
 	if not is_instance_valid(imported_model):
-		return count
+		return 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
 			continue
 		for shape_index in range(mesh_node.mesh.get_blend_shape_count()):
-			if str(mesh_node.mesh.get_blend_shape_name(shape_index)).begins_with("viseme_"):
-				count += 1
-	return count
+			var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
+			if shape_name.begins_with("viseme_"):
+				names[shape_name] = true
+	return names.size()
 
 
 func _apply_speech_jaw_pose() -> void:
@@ -1104,6 +1105,7 @@ func get_character_status() -> Dictionary:
 	var blend_shape_count := 0
 	var speech_blend_shape_count := 0
 	var blend_shape_names: Array[String] = []
+	var speech_shape_names: Array[String] = []
 	var clip_names: Array[String] = []
 	var facial_control_bones: Array[String] = []
 	if is_instance_valid(imported_model):
@@ -1123,11 +1125,12 @@ func get_character_status() -> Dictionary:
 				var shape_name := str(mesh_node.mesh.get_blend_shape_name(shape_index))
 				if not blend_shape_names.has(shape_name):
 					blend_shape_names.append(shape_name)
-				if shape_name.begins_with("viseme_"):
-					speech_blend_shape_count += 1
+				if shape_name.begins_with("viseme_") and not speech_shape_names.has(shape_name):
+					speech_shape_names.append(shape_name)
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
+	speech_blend_shape_count = speech_shape_names.size()
 	var fallback_visual_status: Dictionary = {}
 	if is_instance_valid(fallback_model) and fallback_model.has_method("get_skeleton_status"):
 		fallback_visual_status = fallback_model.call("get_skeleton_status")
