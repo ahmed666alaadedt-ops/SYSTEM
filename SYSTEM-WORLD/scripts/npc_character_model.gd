@@ -268,28 +268,37 @@ func set_appearance(variant_index: int = 0) -> void:
 		var is_lip := "lip" in part_name or "mouth" in part_name
 		var is_highlight := "highlight" in part_name or "catchlight" in part_name
 		if is_skin or is_hair or is_iris or is_pupil or is_sclera or is_lip or is_highlight:
-			var material := StandardMaterial3D.new()
+			# Duplicate the imported surface material instead of replacing it with a
+			# flat material. This preserves authored texture maps and PBR settings.
+			var material := _duplicate_surface_material(mesh_node)
 			if is_skin:
 				material.albedo_color = skin_color
-				material.roughness = 0.78
+				material.roughness = 0.62
+				material.subsurf_scatter_enabled = true
+				material.subsurf_scatter_strength = 0.16
+				material.clearcoat_enabled = false
 			elif is_hair:
 				material.albedo_color = hair_color
-				material.roughness = 0.86
+				material.roughness = 0.42
+				material.clearcoat_enabled = true
+				material.clearcoat = 0.12
 			elif is_iris:
 				material.albedo_color = eye_color
-				material.roughness = 0.24
+				material.roughness = 0.16
+				material.clearcoat_enabled = true
+				material.clearcoat = 0.32
 			elif is_pupil:
 				material.albedo_color = Color8(8, 7, 8)
-				material.roughness = 0.18
+				material.roughness = 0.12
 			elif is_sclera:
 				material.albedo_color = sclera_color
-				material.roughness = 0.3
+				material.roughness = 0.24
 			elif is_lip:
 				material.albedo_color = lip_color
-				material.roughness = 0.5
+				material.roughness = 0.38
 			else:
 				material.albedo_color = Color8(255, 248, 232)
-				material.roughness = 0.2
+				material.roughness = 0.18
 			mesh_node.material_override = material
 	var hair_rig := _find_skeleton(imported_model)
 	if is_instance_valid(hair_rig):
@@ -463,10 +472,24 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		elif "boot" in part_name or "glove" in part_name:
 			tint = Color8(28, 24, 22)
 		if tint.a > 0.0:
-			var material := StandardMaterial3D.new()
+			var material := _duplicate_surface_material(mesh_node)
 			material.albedo_color = tint
-			material.roughness = 0.78
+			material.roughness = 0.72
+			if "belt" in part_name or "trim" in part_name:
+				material.roughness = 0.34
+				material.metallic = 0.42
+				material.clearcoat_enabled = true
+				material.clearcoat = 0.18
 			mesh_node.material_override = material
+
+func _duplicate_surface_material(mesh_node: MeshInstance3D) -> StandardMaterial3D:
+	var source_material := mesh_node.get_active_material(0)
+	if source_material is StandardMaterial3D:
+		var duplicate := (source_material as StandardMaterial3D).duplicate(true) as StandardMaterial3D
+		if duplicate != null:
+			return duplicate
+	return StandardMaterial3D.new()
+
 
 func _sanitize_empty_mesh_instances(root: Node) -> void:
 	for child in root.get_children():
@@ -576,9 +599,11 @@ func set_hair_color(color_id: String) -> void:
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name or "brow" in part_name or "beard" in part_name or "mustache" in part_name:
-			var material := StandardMaterial3D.new()
+			var material := _duplicate_surface_material(mesh_node)
 			material.albedo_color = selected_color
-			material.roughness = 0.86
+			material.roughness = 0.42
+			material.clearcoat_enabled = true
+			material.clearcoat = 0.12
 			mesh_node.material_override = material
 	if is_instance_valid(hairstyle_attachment):
 		for child in hairstyle_attachment.get_children():
@@ -608,7 +633,9 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 	skeleton.add_child(hairstyle_attachment)
 	var hair_material := StandardMaterial3D.new()
 	hair_material.albedo_color = color
-	hair_material.roughness = 0.86
+	hair_material.roughness = 0.42
+	hair_material.clearcoat_enabled = true
+	hair_material.clearcoat = 0.12
 	match hair_style:
 		"fade":
 			_add_hair_capsule("FadeTop", Vector3(0.0, 0.28, 0.0), 0.07, 0.16, hair_material)
