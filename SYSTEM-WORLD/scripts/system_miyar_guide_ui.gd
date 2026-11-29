@@ -31,6 +31,8 @@ func _ready() -> void:
     layer = 28
     guild_menu = get_parent().get_node_or_null("HunterGuildMenu")
     _build_interface()
+    _apply_responsive_panel_layout()
+    get_viewport().size_changed.connect(_apply_responsive_panel_layout)
     _show_section("welcome")
 
 func _build_interface() -> void:
