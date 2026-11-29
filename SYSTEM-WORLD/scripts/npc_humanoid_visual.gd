@@ -403,7 +403,10 @@ func clear_visemes() -> void:
 func _apply_mouth_pose() -> void:
 	if not is_instance_valid(mouth_mesh):
 		return
-	mouth_mesh.scale = mouth_base_scale * Vector3(1.0, maxf(expression_mouth_multiplier, 1.0 + speech_mouth_open * 1.6), 1.0)
+	var mouth_open_scale := expression_mouth_multiplier
+	if speech_mouth_open > 0.01:
+		mouth_open_scale = maxf(expression_mouth_multiplier, 1.0 + speech_mouth_open * 1.6)
+	mouth_mesh.scale = mouth_base_scale * Vector3(1.0, mouth_open_scale, 1.0)
 
 
 func set_eye_direction(direction: Vector2) -> void:
