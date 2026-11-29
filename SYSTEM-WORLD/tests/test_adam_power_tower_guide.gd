@@ -64,6 +64,9 @@ func _run_adam_acceptance() -> void:
 	if not bool(character_status.get("uses_cinematic_assistant_asset", false)):
 		_fail("Adam's dedicated cinematic GLB was not selected.")
 		return
+	if not bool(character_status.get("animation_playing", false)) or not str(character_status.get("current_animation", "")).to_lower().contains("idle"):
+		_fail("Adam's cinematic idle body animation is not actively playing.")
+		return
 	if int(character_status.get("job_accessory_mesh_count", 0)) < 3:
 		_fail("Adam's Power Tower leader insignia and uniform details are missing.")
 		return
@@ -87,9 +90,8 @@ func _run_adam_acceptance() -> void:
 	if not adam_panel.visible:
 		_fail("Adam welcome guide did not open.")
 		return
-	preview.set("_blink_timer", 0.01)
-	for _frame in range(2):
-		await get_tree().process_frame
+	preview.set("_blink_timer", 0.0)
+	preview.call("_process", 0.016)
 	if _find_blend_shape_weight(preview, "eyeBlinkLeft") < 0.5:
 		_fail("Adam cinematic GLB did not execute its idle blink morph.")
 		return
