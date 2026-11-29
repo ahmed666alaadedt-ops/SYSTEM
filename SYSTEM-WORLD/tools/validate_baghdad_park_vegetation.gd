@@ -60,16 +60,33 @@ func _run() -> void:
 	if scale_variants.size() < 3:
 		_fail("Park tree instances do not provide enough deterministic height/scale variation.")
 		return
+	if not canopies.multimesh.use_colors:
+		_fail("Park canopy MultiMesh has no per-instance colour buffer.")
+		return
+	var canopy_material := canopies.material_override as StandardMaterial3D
+	if canopy_material == null or not canopy_material.vertex_color_use_as_albedo:
+		_fail("Park canopy material does not render per-instance vertex colours.")
+		return
+	# The headless dummy renderer can report default colours through
+	# get_instance_color(); inspect the packed MultiMesh data instead.
+	var instance_buffer: PackedFloat32Array = canopies.multimesh.get_buffer()
 	var canopy_colour_variants := {}
-	print("Park canopy colour diagnostics: use_colors=", canopies.multimesh.use_colors, " instance_count=", canopies.multimesh.instance_count)
+	const MULTIMESH_3D_COLOUR_STRIDE := 16
 	for index in range(canopies.multimesh.instance_count):
-		var instance_colour: Color = canopies.multimesh.get_instance_color(index)
-		if index < 8:
-			print("Park canopy colour[", index, "]=", instance_colour.to_html(false), " raw=", instance_colour)
+		var colour_offset := index * MULTIMESH_3D_COLOUR_STRIDE + 12
+		if colour_offset + 3 >= instance_buffer.size():
+			_fail("Park canopy packed colour buffer is truncated.")
+			return
+		var instance_colour := Color(
+			instance_buffer[colour_offset],
+			instance_buffer[colour_offset + 1],
+			instance_buffer[colour_offset + 2],
+			instance_buffer[colour_offset + 3]
+		)
 		canopy_colour_variants[instance_colour.to_html(false)] = true
-	print("Park canopy unique instance colours=", canopy_colour_variants.size())
+	print("Baghdad park vegetation validation colour buffer: %d unique colours." % canopy_colour_variants.size())
 	if canopy_colour_variants.size() < 3:
-		_fail("Park canopy instances do not provide enough visual colour variation.")
+		_fail("Park canopy packed instance colours do not provide enough visual variation.")
 		return
 	var repeat_cell := Node3D.new()
 	repeat_cell.name = "ParkVegetationDeterminismValidationCell"
