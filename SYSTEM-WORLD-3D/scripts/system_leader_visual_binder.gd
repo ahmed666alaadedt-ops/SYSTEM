@@ -81,29 +81,47 @@ func attach_approved_model(path: String) -> bool:
 
 
 func has_leader_animation(animation_alias: String) -> bool:
-	if not is_instance_valid(model_animation_player):
-		return false
-	var wanted := animation_alias.strip_edges().to_lower()
-	if wanted.is_empty():
-		return false
-	for animation_name in model_animation_player.get_animation_list():
-		var candidate := str(animation_name).to_lower()
-		if candidate == wanted or candidate.contains(wanted):
-			return true
-	return false
+	return _find_animation_for_alias(animation_alias) != &""
+
 
 func play_leader_animation(animation_alias: String) -> bool:
 	if not is_instance_valid(model_animation_player):
 		return false
+	var selected := _find_animation_for_alias(animation_alias)
+	if selected == &"":
+		return false
+	if model_animation_player.current_animation != selected or not model_animation_player.is_playing():
+		model_animation_player.play(selected)
+	return true
+
+
+func _find_animation_for_alias(animation_alias: String) -> StringName:
+	if not is_instance_valid(model_animation_player):
+		return &""
 	var wanted := animation_alias.strip_edges().to_lower()
 	if wanted.is_empty():
-		return false
-	for animation_name in model_animation_player.get_animation_list():
-		var candidate := str(animation_name).to_lower()
-		if candidate == wanted or candidate.contains(wanted):
-			model_animation_player.play(animation_name)
-			return true
-	return false
+		return &""
+
+	var aliases := {
+		"idle": ["idle_breathing", "idle", "stand"],
+		"neutral": ["idle_breathing", "idle", "stand"],
+		"walk": ["walk_cycle", "walking", "walk"],
+		"run": ["run_cycle", "running", "run"],
+		"talk": ["talk", "speak", "idle_breathing", "idle"],
+		"happy": ["happy", "celebrate", "idle_breathing", "idle"],
+		"laugh": ["laugh", "happy", "idle_breathing", "idle"],
+		"shy": ["shy", "idle_breathing", "idle"],
+		"concerned": ["concerned", "idle_breathing", "idle"],
+		"thinking": ["thinking", "idle_breathing", "idle"],
+		"presenting": ["present", "gesture", "idle_breathing", "idle"]
+	}
+	var candidates: Array = aliases.get(wanted, [wanted])
+	var available := model_animation_player.get_animation_list()
+	for candidate in candidates:
+		for animation_name in available:
+			if str(animation_name).to_lower() == str(candidate):
+				return animation_name
+	return &""
 
 
 func has_approved_model() -> bool:
