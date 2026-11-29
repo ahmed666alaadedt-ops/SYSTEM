@@ -218,7 +218,8 @@ func _build_adam_3d_preview(parent: HBoxContainer) -> void:
 		"face_shape": "sharp",
 		"job": "power_tower_leader",
 		"world_id": "modern",
-		"is_player_character": false
+		"is_player_character": false,
+		"enable_idle_blink": true
 	}, 2)
 	preview_model.rotation.y = PI
 	preview_model.scale = Vector3.ONE * 0.88
