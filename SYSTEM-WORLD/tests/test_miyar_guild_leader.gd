@@ -86,7 +86,8 @@ func _run_miyar_acceptance() -> void:
 		_fail("Mayar 3D guide preview is missing.")
 		return
 	miyar_preview.set("_blink_timer", 0.01)
-	await get_tree().process_frame
+	for _frame in range(2):
+		await get_tree().process_frame
 	if _find_blend_shape_weight(miyar_preview, "eyeBlinkLeft") < 0.5:
 		_fail("Mayar cinematic GLB did not execute its idle blink morph.")
 		return
