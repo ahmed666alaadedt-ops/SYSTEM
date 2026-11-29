@@ -117,6 +117,17 @@ func _seed_baghdad_residents_if_needed() -> void:
 		_configure_resident(elder_id, STARTER_RESIDENT_COUNT + 8 + elder_index, "unemployed")
 		created_elders += 1
 
+	# Reuse real married adult pairs as parents for the seeded children so
+	# the visible family routines and family-tree records are connected.
+	var family_parent_pairs: Array[Array] = []
+	var current_adults: Array = society_manager.call("get_living_npcs", MODERN_WORLD_ID)
+	for adult in current_adults:
+		var adult_age := float(adult.get("age_years", 0.0))
+		var adult_id := str(adult.get("id", ""))
+		var spouse_id := str(adult.get("spouse_id", ""))
+		if adult_age >= 18.0 and adult_age < 65.0 and not spouse_id.is_empty() and adult_id < spouse_id:
+			family_parent_pairs.append([adult_id, spouse_id])
+
 	var child_ages := [8.0, 11.0, 14.0, 16.0]
 	var children_needed := maxi(0, child_ages.size() - existing_minors.size())
 	var created_children := 0
@@ -124,13 +135,21 @@ func _seed_baghdad_residents_if_needed() -> void:
 		var child_index := existing_minors.size() + offset
 		var child_name := "Baghdad Child " + str(child_index + 1)
 		var age := float(child_ages[child_index % child_ages.size()])
+		var parent_a := ""
+		var parent_b := ""
+		if not family_parent_pairs.is_empty():
+			var parents: Array = family_parent_pairs[child_index % family_parent_pairs.size()]
+			parent_a = str(parents[0])
+			parent_b = str(parents[1])
 		var child_id: String = society_manager.call(
 			"create_npc",
 			child_name,
 			MODERN_WORLD_ID,
 			age,
 			"curious",
-			"student"
+			"student",
+			parent_a,
+			parent_b
 		)
 		if child_id.is_empty():
 			continue
