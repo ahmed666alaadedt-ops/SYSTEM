@@ -64,3 +64,10 @@ jobs:
           set -o pipefail
           timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
             --script res://tools/validate_world_leaders.gd
+
+      - name: Validate dedicated approved Miyar and Adam visual attachment slots
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
+            --script res://tools/validate_leader_visual_binding.gd
