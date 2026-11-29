@@ -5,6 +5,7 @@ const Wardrobe = preload("res://scripts/system_character_wardrobe.gd")
 
 var missing_signal_count := 0
 var rejected_signal_count := 0
+var attached_signal_count := 0
 
 
 const LEADERS := [
@@ -90,6 +91,8 @@ func _run() -> void:
 			return
 		missing_signal_count = 0
 		rejected_signal_count = 0
+		attached_signal_count = 0
+		binder.approved_model_attached.connect(_on_approved_model_attached)
 		binder.approved_model_missing.connect(_on_approved_model_missing)
 		binder.approved_model_rejected.connect(_on_approved_model_rejected)
 		var expected_leader_folder := "miyar" if str(spec.id) == "system_miyar" else "adam"
@@ -103,7 +106,6 @@ func _run() -> void:
 		if bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " unexpectedly loaded an unverified visual asset")
 			return
-		# A failed explicit load attempt must retain the diagnostic missing-asset state.
 		if missing_signal_count != 1:
 			_fail(str(spec.name) + " did not emit exactly one missing-asset signal")
 			return
@@ -158,34 +160,80 @@ func _run() -> void:
 			_fail(str(spec.name) + " did not safely reject the identity-folder traversal attempt")
 			return
 
-		var mock_player := AnimationPlayer.new()
-		var mock_library := AnimationLibrary.new()
-		mock_library.add_animation(&"Idle_Breathing", Animation.new())
-		mock_library.add_animation(&"Walk_Cycle", Animation.new())
-		mock_library.add_animation(&"Run_Cycle", Animation.new())
-		mock_player.add_animation_library(&"", mock_library)
-		binder.set("model_animation_player", mock_player)
+		# Build a temporary QA-only PackedScene under the identity folder. It is
+		# removed after the test and is never a production character asset.
+		var fixture_path := "res://assets/leaders/" + expected_leader_folder + "/.system_visual_binding_fixture.tscn"
+		var fixture_directory := ProjectSettings.globalize_path("res://assets/leaders/" + expected_leader_folder)
+		var mkdir_error := DirAccess.make_dir_recursive_absolute(fixture_directory)
+		if mkdir_error != OK:
+			_fail(str(spec.name) + " could not create the temporary visual-binding QA directory")
+			return
+		if not _create_test_approved_scene(fixture_path):
+			_fail(str(spec.name) + " could not create a temporary packed-scene fixture")
+			return
+		if not bool(binder.call("attach_approved_model", fixture_path)):
+			_fail(str(spec.name) + " failed to attach a valid identity-scoped PackedScene fixture")
+			return
+		if str(binder.call("get_visual_status")) != "approved_model_attached" or not bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " did not enter the attached state after loading a valid fixture")
+			return
+		if attached_signal_count != 1:
+			_fail(str(spec.name) + " did not emit exactly one approved-model-attached lifecycle signal")
+			return
+		var attached_model := binder.get("attached_model") as Node3D
+		if not is_instance_valid(attached_model) or attached_model.get_parent() != binder:
+			_fail(str(spec.name) + " did not mount the validated fixture beneath its dedicated binder")
+			return
 		if not bool(binder.call("has_leader_animation", "idle")):
-			_fail(str(spec.name) + " did not map idle to the imported Idle_Breathing clip")
+			_fail(str(spec.name) + " did not find idle on the attached fixture AnimationPlayer")
 			return
-		if not bool(binder.call("play_leader_animation", "walk")) or mock_player.current_animation != &"Walk_Cycle":
-			_fail(str(spec.name) + " did not map walk to the imported Walk_Cycle clip")
+		if not bool(binder.call("play_leader_animation", "walk")):
+			_fail(str(spec.name) + " did not play the walk alias on the attached fixture AnimationPlayer")
 			return
-		if not bool(binder.call("play_leader_animation", "happy")) or mock_player.current_animation != &"Idle_Breathing":
-			_fail(str(spec.name) + " did not safely fall back from missing expression clips to idle")
+		var fixture_player := attached_model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if fixture_player == null or fixture_player.current_animation != &"Walk_Cycle":
+			_fail(str(spec.name) + " did not select the expected imported walk clip on the mounted model")
 			return
-		mock_player.free()
+		if not bool(binder.call("play_leader_animation", "happy")) or fixture_player.current_animation != &"Idle_Breathing":
+			_fail(str(spec.name) + " did not safely fall back from a missing expression clip to idle")
+			return
 
-		if bool(leader.call("has_animation", &"idle")):
-			_fail(str(spec.name) + " reported a model animation before its approved asset was attached")
+		if bool(leader.call("has_animation", &"idle")) != true:
+			_fail(str(spec.name) + " controller did not expose the attached leader's idle animation")
 			return
-		leader.call("play_animation", &"idle")
-
 		leader.queue_free()
 		await process_frame
+		var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture_path))
+		if remove_error != OK:
+			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
+			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true")
 	quit(0)
+
+
+func _create_test_approved_scene(path: String) -> bool:
+	var model_root := Node3D.new()
+	model_root.name = "TemporaryApprovedVisualFixture"
+	var player := AnimationPlayer.new()
+	player.name = "AnimationPlayer"
+	var library := AnimationLibrary.new()
+	library.add_animation(&"Idle_Breathing", Animation.new())
+	library.add_animation(&"Walk_Cycle", Animation.new())
+	library.add_animation(&"Run_Cycle", Animation.new())
+	player.add_animation_library(&"", library)
+	model_root.add_child(player)
+	player.owner = model_root
+	var packed := PackedScene.new()
+	var pack_error := packed.pack(model_root)
+	model_root.free()
+	if pack_error != OK:
+		return false
+	return ResourceSaver.save(packed, path) == OK
+
+
+func _on_approved_model_attached(_leader_id: String, _model: Node3D) -> void:
+	attached_signal_count += 1
 
 
 func _on_approved_model_missing(_leader_id: String, _expected_path: String) -> void:
