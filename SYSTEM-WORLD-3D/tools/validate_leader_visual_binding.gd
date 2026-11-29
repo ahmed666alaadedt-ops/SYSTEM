@@ -81,7 +81,7 @@ func _run() -> void:
 		if bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " unexpectedly loaded an unverified visual asset")
 			return
- 		# A failed explicit load attempt must retain the diagnostic missing-asset state.
+		# A failed explicit load attempt must retain the diagnostic missing-asset state.
 		if str(binder.call("get_visual_status")) != "approved_asset_missing":
 			_fail(str(spec.name) + " must retain the missing-asset diagnostic after a failed load")
 			return
