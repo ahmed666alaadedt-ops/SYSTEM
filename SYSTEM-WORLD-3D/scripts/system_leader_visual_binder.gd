@@ -1,0 +1,99 @@
+extends Node3D
+class_name SystemLeaderVisualBinder
+
+## Dedicated visual attachment point for the approved Miyar / Adam character assets.
+## Deliberately does not instantiate generic NPC models as a substitute.
+
+signal approved_model_attached(leader_id: String, model: Node3D)
+signal approved_model_missing(leader_id: String, expected_path: String)
+
+@export_enum("system_miyar", "system_adam") var leader_id: String = "system_miyar"
+@export_file("*.glb", "*.gltf", "*.tscn") var approved_model_path: String = ""
+@export var model_scale: Vector3 = Vector3.ONE
+@export var model_rotation_degrees: Vector3 = Vector3.ZERO
+@export var model_offset: Vector3 = Vector3.ZERO
+
+var attached_model: Node3D
+var model_animation_player: AnimationPlayer
+var visual_status: String = "waiting_for_approved_asset"
+
+
+func _ready() -> void:
+	if not approved_model_path.is_empty():
+		attach_approved_model(approved_model_path)
+	else:
+		visual_status = "waiting_for_approved_asset"
+		set_meta("system_visual_status", visual_status)
+
+
+func attach_approved_model(path: String) -> bool:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		visual_status = "approved_asset_missing"
+		set_meta("system_visual_status", visual_status)
+		approved_model_missing.emit(leader_id, path)
+		push_warning("SYSTEM leader visual: approved model is not available for " + leader_id + ": " + path)
+		return false
+
+	var resource := ResourceLoader.load(path)
+	var packed := resource as PackedScene
+	if packed == null:
+		visual_status = "invalid_approved_asset"
+		set_meta("system_visual_status", visual_status)
+		push_error("SYSTEM leader visual: asset is not an instantiable scene: " + path)
+		return false
+
+	var instance := packed.instantiate()
+	var model := instance as Node3D
+	if model == null:
+		instance.free()
+		visual_status = "invalid_approved_asset_root"
+		set_meta("system_visual_status", visual_status)
+		push_error("SYSTEM leader visual: approved model root must be Node3D: " + path)
+		return false
+
+	if is_instance_valid(attached_model):
+		attached_model.queue_free()
+	attached_model = model
+	attached_model.name = "ApprovedLeaderModel"
+	attached_model.position = model_offset
+	attached_model.rotation_degrees = model_rotation_degrees
+	attached_model.scale = model_scale
+	add_child(attached_model)
+	model_animation_player = _find_animation_player(attached_model)
+	visual_status = "approved_model_attached"
+	set_meta("system_visual_status", visual_status)
+	set_meta("system_approved_model_path", path)
+	approved_model_attached.emit(leader_id, attached_model)
+	return true
+
+
+func play_leader_animation(animation_alias: String) -> bool:
+	if not is_instance_valid(model_animation_player):
+		return false
+	var wanted := animation_alias.strip_edges().to_lower()
+	if wanted.is_empty():
+		return false
+	for animation_name in model_animation_player.get_animation_list():
+		var candidate := str(animation_name).to_lower()
+		if candidate == wanted or candidate.contains(wanted):
+			model_animation_player.play(animation_name)
+			return true
+	return false
+
+
+func has_approved_model() -> bool:
+	return is_instance_valid(attached_model)
+
+
+func get_visual_status() -> String:
+	return visual_status
+
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	for child in root.get_children():
+		if child is AnimationPlayer:
+			return child as AnimationPlayer
+		var nested := _find_animation_player(child)
+		if nested != null:
+			return nested
+	return null
