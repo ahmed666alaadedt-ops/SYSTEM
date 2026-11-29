@@ -280,7 +280,8 @@ func _create_modern_city() -> void:
 		var baghdad_regional_urban := BaghdadOSMCellStreamerScript.new()
 		baghdad_regional_urban.name = "BaghdadRegionalUrbanStreamer"
 		baghdad_regional_urban.data_root = "res://data/geography/baghdad/regional_urban"
-		baghdad_regional_urban.load_radius = 0
+		# Keep a 3x3 km low-detail urban context around the player, matching the road overview radius.
+		baghdad_regional_urban.load_radius = 1
 		baghdad_regional_urban.overview_mode = true
 		root.add_child(baghdad_regional_urban)
 
