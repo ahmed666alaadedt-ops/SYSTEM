@@ -231,6 +231,23 @@ func _run_validation() -> void:
 		_fail("Adult civilian NPC was allowed to initiate an offensive attack")
 		return
 	adult_walk_model.call("set_activity", "idle")
+	adult_walk_model.call("set_eye_direction", Vector2(1.0, 0.5))
+	var initial_gaze: Vector2 = adult_walk_model.get("_eye_direction")
+	var target_gaze: Vector2 = adult_walk_model.get("_eye_direction_target")
+	if not initial_gaze.is_equal_approx(Vector2.ZERO) or not target_gaze.is_equal_approx(Vector2(1.0, 0.5)):
+		_fail("NPC gaze target was not separated from its current eye direction.")
+		return
+	adult_walk_model.call("_process", 0.05)
+	var smoothed_gaze: Vector2 = adult_walk_model.get("_eye_direction")
+	if smoothed_gaze.x <= 0.0 or smoothed_gaze.x >= target_gaze.x or smoothed_gaze.y <= 0.0 or smoothed_gaze.y >= target_gaze.y:
+		_fail("NPC eye gaze did not smoothly interpolate toward its target.")
+		return
+	adult_walk_model.call("set_eye_direction", Vector2.ZERO)
+	adult_walk_model.call("_process", 0.05)
+	var returning_gaze: Vector2 = adult_walk_model.get("_eye_direction")
+	if returning_gaze.x >= smoothed_gaze.x or returning_gaze.y >= smoothed_gaze.y:
+		_fail("NPC eye gaze did not smoothly return toward its neutral direction.")
+		return
 	adult_walk_model.call("set_facial_expression", "happy")
 	var expression_status: Dictionary = adult_walk_model.call("get_character_status")
 	if str(expression_status.get("current_expression", "")) != "happy":
