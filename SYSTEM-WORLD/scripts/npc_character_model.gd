@@ -598,13 +598,13 @@ func _apply_blend_shape_expression(expression: String) -> void:
 	var weights: Dictionary = {}
 	match expression.to_lower():
 		"happy", "فرح", "سعيد":
-			weights = {"mouthSmile": 0.72, "browInnerUp": 0.12}
+			weights = {"mouthSmileLeft": 0.72, "mouthSmileRight": 0.72, "browInnerUp": 0.12}
 		"angry", "غاضب":
-			weights = {"browDownLeft": 0.65, "browDownRight": 0.65, "mouthPress": 0.22}
+			weights = {"browDownLeft": 0.65, "browDownRight": 0.65, "mouthPressLeft": 0.22, "mouthPressRight": 0.22}
 		"surprised", "مندهش":
 			weights = {"eyeWideLeft": 0.62, "eyeWideRight": 0.62, "jawOpen": 0.34, "browInnerUp": 0.7}
 		"sad", "حزين":
-			weights = {"mouthFrown": 0.62, "browInnerUp": 0.34}
+			weights = {"mouthFrownLeft": 0.62, "mouthFrownRight": 0.62, "browInnerUp": 0.34}
 		"talking", "يتكلم":
 			weights = {"jawOpen": 0.16}
 		"fear", "afraid", "خائف":
@@ -612,7 +612,7 @@ func _apply_blend_shape_expression(expression: String) -> void:
 		"confused", "حائر", "محتار":
 			weights = {"browInnerUp": 0.34, "browOuterUpLeft": 0.36}
 		"determined", "مصمم", "عازم", "serious", "جاد":
-			weights = {"browDownLeft": 0.22, "browDownRight": 0.22, "mouthPress": 0.1}
+			weights = {"browDownLeft": 0.22, "browDownRight": 0.22, "mouthPressLeft": 0.1, "mouthPressRight": 0.1}
 		"blink", "رمش":
 			weights = {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}
 	_set_blend_shape_weights(weights, true)
