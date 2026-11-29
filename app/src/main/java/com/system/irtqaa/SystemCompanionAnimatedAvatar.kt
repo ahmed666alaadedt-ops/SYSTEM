@@ -50,23 +50,19 @@ fun SystemCompanionAnimatedAvatar(
     val female =
         appearance.gender == SystemCompanionGender.FEMALE
 
-    // Miyar keeps the face/hair identity selected in the original SYSTEM UI.
-    // World styling may change, but her modern look remains black with violet light.
-    val isMiyar = appearance.name == "ميار"
     val accent = when (appearance.world) {
-        SystemWorldKind.MODERN_REALISTIC -> if (isMiyar) Color(0xFFB56BFF) else Color(0xFF43DDF4)
+        SystemWorldKind.MODERN_REALISTIC -> Color(0xFF43DDF4)
         SystemWorldKind.MYTHOLOGY_HISTORY -> Color(0xFFE7B65B)
         SystemWorldKind.FANTASY -> Color(0xFFB99AFF)
         SystemWorldKind.GREED_ISLAND -> Color(0xFF65E6A6)
     }
 
     val outfit = when (appearance.world) {
-        SystemWorldKind.MODERN_REALISTIC -> if (isMiyar) Color(0xFF11131B) else Color(0xFF14263E)
+        SystemWorldKind.MODERN_REALISTIC -> Color(0xFF14263E)
         SystemWorldKind.MYTHOLOGY_HISTORY -> Color(0xFF68401F)
         SystemWorldKind.FANTASY -> Color(0xFF35245F)
         SystemWorldKind.GREED_ISLAND -> Color(0xFF164A3C)
     }
-    val hairColor = if (isMiyar) Color(0xFF2B1A25) else Color(0xFF24182E)
 
     Canvas(
         modifier = modifier
@@ -121,10 +117,10 @@ fun SystemCompanionAnimatedAvatar(
                 )
                 close()
             }
-            drawPath(hair, hairColor)
+            drawPath(hair, Color(0xFF24182E))
         } else {
             drawOval(
-                color = hairColor,
+                color = Color(0xFF29212D),
                 topLeft = Offset(
                     cx - headRadius * 1.18f,
                     headY - headRadius * 1.05f
@@ -172,7 +168,7 @@ fun SystemCompanionAnimatedAvatar(
             close()
         }
 
-        drawPath(fringe, hairColor)
+        drawPath(fringe, Color(0xFF24182E))
 
         val eyeY = headY + headRadius * 0.05f
 
