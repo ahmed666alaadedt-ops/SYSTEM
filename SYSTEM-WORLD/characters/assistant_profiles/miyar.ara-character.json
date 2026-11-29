@@ -37,6 +37,19 @@
     "faceShapes": true,
     "speechShapes": true,
     "teeth": "teeth_shape01",
-    "tongue": true
+    "tongue": true,
+    "modifiers": {
+      "head/head-oval": 0.38,
+      "head/head-round": 0.12,
+      "eyes/eye-scale": 0.06,
+      "nose/nose-curve": -0.12,
+      "nose/nose-point-width": 0.08,
+      "cheek/cheek-bones": 0.18,
+      "cheek/cheek-volume": 0.08,
+      "mouth/mouth-dimples": 0.18,
+      "mouth/mouth-cupidsbow": 0.12,
+      "chin/chin-width": -0.08,
+      "chin/chin-cleft": -0.1
+    }
   }
 }
