@@ -44,6 +44,9 @@ func _run_miyar_acceptance() -> void:
 	if not bool(miyar_character_status.get("facial_animation_ready", false)):
 		_fail("Mayar's facial expression and speech blend shapes are incomplete.")
 		return
+	if not bool(miyar_character_status.get("facial_controls_complete", false)):
+		_fail("Mayar's six facial control bones are incomplete.")
+		return
 	if int(miyar_character_status.get("blend_shape_count", 0)) < 20 or int(miyar_character_status.get("speech_blend_shape_count", 0)) < 14:
 		_fail("Mayar's facial morph or speech viseme count is too low.")
 		return
