@@ -44,6 +44,9 @@ func _run_adam_acceptance() -> void:
 	if not bool(character_status.get("facial_animation_ready", false)):
 		_fail("Adam's facial expression and speech blend shapes are incomplete.")
 		return
+	if not bool(character_status.get("facial_controls_complete", false)):
+		_fail("Adam's six facial control bones are incomplete.")
+		return
 	if int(character_status.get("blend_shape_count", 0)) < 20 or int(character_status.get("speech_blend_shape_count", 0)) < 14:
 		_fail("Adam's facial morph or speech viseme count is too low.")
 		return
