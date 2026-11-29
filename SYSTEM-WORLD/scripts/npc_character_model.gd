@@ -82,7 +82,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	if OS.has_feature("mobile") and not requested_mobile_path.is_empty():
 		requested_model_path = requested_mobile_path
 	if requested_model_path.begins_with("res://"):
-		if FileAccess.file_exists(requested_model_path):
+		if ResourceLoader.exists(requested_model_path):
 			selected_model_path = requested_model_path
 		else:
 			push_warning("SYSTEM NPC: requested cinematic assistant model is missing; using the standard rigged model: " + requested_model_path)
