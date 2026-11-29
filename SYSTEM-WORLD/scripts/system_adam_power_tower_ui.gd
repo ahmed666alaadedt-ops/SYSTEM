@@ -107,10 +107,11 @@ func _build_interface() -> void:
 	_build_adam_3d_preview(header)
 
 	var close_button := Button.new()
+	close_button.name = "AdamHeaderCloseButton"
 	close_button.text = "✕"
 	close_button.custom_minimum_size = Vector2(42, 42)
 	header.add_child(close_button)
-	close_button.pressed.connect(func() -> void: guide_panel.hide())
+	close_button.pressed.connect(close_guide)
 
 	layout.add_child(HSeparator.new())
 
@@ -152,9 +153,10 @@ func _build_interface() -> void:
 	footer.add_child(refresh_button)
 	refresh_button.pressed.connect(refresh_guide)
 	var close_footer := Button.new()
+	close_footer.name = "AdamFooterCloseButton"
 	close_footer.text = "إغلاق"
 	footer.add_child(close_footer)
-	close_footer.pressed.connect(func() -> void: guide_panel.hide())
+	close_footer.pressed.connect(close_guide)
 
 	guide_panel.hide()
 
@@ -240,6 +242,7 @@ func _process(delta: float) -> void:
 
 func _add_tab(parent: GridContainer, title: String, section_id: String) -> void:
 	var button := Button.new()
+	button.name = "AdamTab_" + section_id
 	button.text = title
 	button.custom_minimum_size = Vector2(112, 42)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
