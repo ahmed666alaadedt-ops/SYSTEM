@@ -81,6 +81,9 @@ func _run_miyar_acceptance() -> void:
 		return
 	var left_eye_white := fallback_npc.find_child("LeftEyeWhite", true, false) as MeshInstance3D
 	var right_eye_white := fallback_npc.find_child("RightEyeWhite", true, false) as MeshInstance3D
+	if left_eye_white == null or right_eye_white == null:
+		_fail("Generic NPC fallback is missing bilateral eye surfaces for blinking.")
+		return
 	var left_eye_open_scale := left_eye_white.scale.y
 	var right_eye_open_scale := right_eye_white.scale.y
 	fallback_npc.set("blink_timer", 0.0)
