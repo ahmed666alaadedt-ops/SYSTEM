@@ -2496,12 +2496,15 @@ func _water_width(tags: Dictionary) -> float:
 
 
 func _building_height(tags: Dictionary) -> float:
-	var explicit_height := str(tags.get("height", "")).replace(" m", "").to_float()
-	if explicit_height >= 2.5 and explicit_height <= 180.0:
+	# Prefer surveyed OSM height. OSM commonly stores metres, but some imports
+	# include feet; convert those before applying the same conservative bounds.
+	var explicit_height := _parse_osm_building_height_m(tags.get("height", ""))
+	if explicit_height >= 1.8 and explicit_height <= 180.0:
 		return explicit_height
-	var levels := str(tags.get("building:levels", "")).to_int()
-	if levels > 0 and levels <= 60:
-		return float(levels) * 3.2
+	# Preserve fractional level counts instead of truncating them to integers.
+	var levels := str(tags.get("building:levels", "")).strip_edges().to_float()
+	if levels > 0.0 and levels <= 60.0:
+		return clampf(ceilf(levels * 3.2), 2.0, 180.0)
 	var kind := str(tags.get("building", "yes")).to_lower()
 	if kind in ["house", "detached", "semidetached_house", "bungalow", "terrace", "villa"]:
 		return 7.5
@@ -2512,6 +2515,18 @@ func _building_height(tags: Dictionary) -> float:
 	if kind in ["commercial", "office", "retail"]:
 		return 12.0
 	return 6.0
+
+
+func _parse_osm_building_height_m(raw_value: Variant) -> float:
+	var raw := str(raw_value).strip_edges().to_lower().replace(",", ".")
+	if raw.is_empty():
+		return 0.0
+	var numeric_value := raw.to_float()
+	if numeric_value <= 0.0:
+		return 0.0
+	if raw.ends_with("ft") or raw.ends_with("feet") or raw.ends_with("'"):
+		return numeric_value * 0.3048
+	return numeric_value
 
 
 func _is_hidden_restricted_map_feature(tags: Dictionary) -> bool:
