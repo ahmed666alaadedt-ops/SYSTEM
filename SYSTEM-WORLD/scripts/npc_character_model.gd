@@ -37,7 +37,10 @@ var _current_expression := "neutral"
 var _speech_jaw_open := 0.0
 var _eye_direction := Vector2.ZERO
 var _eye_direction_target := Vector2.ZERO
+var _head_gaze_applied_offset := Quaternion.IDENTITY
 const EYE_GAZE_SMOOTHING := 11.0
+const HEAD_GAZE_FOLLOW := 0.035
+const HEAD_GAZE_SMOOTHING := 8.0
 var _uses_jaw_speech_fallback := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
@@ -598,6 +601,7 @@ func _process(delta: float) -> void:
 		if not next_gaze.is_equal_approx(_eye_direction):
 			_eye_direction = next_gaze
 			_apply_eye_direction_to_skeleton()
+		_apply_head_gaze_to_skeleton(delta)
 	if not idle_blink_enabled or not is_visible_in_tree() or not is_instance_valid(imported_model):
 		return
 	if _blink_remaining > 0.0:
@@ -833,6 +837,24 @@ func _apply_eye_direction_to_skeleton() -> void:
 			var yaw := Quaternion(Vector3.UP, horizontal)
 			var pitch := Quaternion(Vector3.RIGHT, -vertical)
 			skeleton.set_bone_pose_rotation(bone_index, yaw * pitch)
+
+
+## Adds a tiny, smoothed head response while preserving the animation's current
+## head pose. The previous gaze offset is removed before the next one is applied.
+func _apply_head_gaze_to_skeleton(delta: float) -> void:
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if not is_instance_valid(skeleton):
+		return
+	var head_bone := skeleton.find_bone("head")
+	if head_bone < 0:
+		return
+	var target_offset := Quaternion(Vector3.UP, _eye_direction.x * HEAD_GAZE_FOLLOW) * Quaternion(Vector3.RIGHT, -_eye_direction.y * HEAD_GAZE_FOLLOW)
+	var blend := 1.0 - exp(-HEAD_GAZE_SMOOTHING * maxf(delta, 0.0))
+	var next_offset := _head_gaze_applied_offset.slerp(target_offset, blend).normalized()
+	var animated_pose := skeleton.get_bone_pose_rotation(head_bone)
+	var adjusted_pose := animated_pose * _head_gaze_applied_offset.inverse() * next_offset
+	skeleton.set_bone_pose_rotation(head_bone, adjusted_pose)
+	_head_gaze_applied_offset = next_offset
 
 func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	appearance_profile["resolved_outfit_id"] = outfit_id
