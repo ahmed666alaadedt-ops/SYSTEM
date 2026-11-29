@@ -46,8 +46,9 @@ def validate(path: Path) -> None:
         names.add(name)
     if target_count < 20:
         raise ValueError(f"facial blend shapes missing: maximum target count is {target_count}, expected at least 20")
-    if not ({"eyeBlinkLeft", "eyeBlinkRight"} & names):
-        raise ValueError("facial blink blend shapes are missing")
+    missing_blinks = {"eyeBlinkLeft", "eyeBlinkRight"} - names
+    if missing_blinks:
+        raise ValueError(f"bilateral facial blink blend shapes are missing: {sorted(missing_blinks)}")
     visemes = {name for name in names if name.startswith("viseme_")}
     if len(visemes) < 14:
         raise ValueError(f"speech blend shapes missing: found {len(visemes)}, expected 14")
