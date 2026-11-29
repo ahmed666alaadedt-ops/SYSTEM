@@ -5,9 +5,15 @@ class_name AdamPersonalityController
 # Independent male assistant.
 # Godot 4.3
 
+func _ready() -> void:
+	leader_id = "system_adam"
+	leader_title = "قائد برج القوة"
+	is_world_leader = true
+	super._ready()
+
 func say_welcome() -> void:
 	say(
-		"أهلاً بك. أنا آدم، سأكون دليلك ومساعدك في رحلتك داخل SYSTEM WORLD.",
+		"أهلاً بك. أنا آدم، قائد برج القوة. أهلاً بك في تحديات البرج.",
 		Emotion.HAPPY
 	)
 
@@ -94,3 +100,13 @@ func explain_game(
 	)
 
 	say(message, Emotion.THINKING)
+
+
+func present_power_tower_reward(reward_id: String) -> void:
+	present_reward(reward_id)
+
+
+func announce_tower_challenge(challenge_name: String) -> void:
+	if challenge_name.strip_edges().is_empty():
+		return
+	say("تحدي برج القوة: " + challenge_name + ". استعد جيداً قبل الدخول.", Emotion.SERIOUS)
