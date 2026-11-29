@@ -61,8 +61,13 @@ func _run() -> void:
 		_fail("Park tree instances do not provide enough deterministic height/scale variation.")
 		return
 	var canopy_colour_variants := {}
+	print("Park canopy colour diagnostics: use_colors=", canopies.multimesh.use_colors, " instance_count=", canopies.multimesh.instance_count)
 	for index in range(canopies.multimesh.instance_count):
-		canopy_colour_variants[canopies.multimesh.get_instance_color(index).to_html(false)] = true
+		var instance_colour: Color = canopies.multimesh.get_instance_color(index)
+		if index < 8:
+			print("Park canopy colour[", index, "]=", instance_colour.to_html(false), " raw=", instance_colour)
+		canopy_colour_variants[instance_colour.to_html(false)] = true
+	print("Park canopy unique instance colours=", canopy_colour_variants.size())
 	if canopy_colour_variants.size() < 3:
 		_fail("Park canopy instances do not provide enough visual colour variation.")
 		return
