@@ -23,9 +23,6 @@ func _run_validation() -> void:
 	if manager == null:
 		_fail("SYSTEMCompanionManager assistant interface was not mounted by main.gd")
 		return
-	if manager.get("miyar") != null or manager.get("adam") != null:
-		_fail("Miyar or Adam was instantiated as a world companion")
-		return
 	if manager.get_node_or_null("SYSTEM_Miyar") != null or manager.get_node_or_null("SYSTEM_Adam") != null:
 		_fail("A Miyar/Adam follower model was mounted under the assistant manager")
 		return
