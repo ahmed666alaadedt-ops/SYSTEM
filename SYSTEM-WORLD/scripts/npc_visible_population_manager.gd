@@ -11,6 +11,8 @@ const NPCThreatReceiverScript = preload("res://scripts/npc_threat_receiver.gd")
 const WORLD_ID := 2
 const MAX_VISIBLE_CIVILIANS := 32
 const WALK_SPEED := 1.45
+const WALK_ACCELERATION := 3.6
+const TURN_SPEED := 7.5
 const ARRIVAL_DISTANCE := 0.65
 const RESIDENT_REFRESH_SECONDS := 3.0
 const SERVICE_SPEED := 8.0
@@ -195,6 +197,7 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 		"phase": float(absi(npc_id.hash()) % 100) * 0.1,
 		"walking": false,
 		"animation_walking": false,
+		"current_speed": 0.0,
 		"seed": seed_index
 	}
 
@@ -305,6 +308,7 @@ func _update_pedestrians(delta: float) -> void:
 			continue
 		var path: Array = record.get("path", [])
 		var walking := not path.is_empty()
+		var current_speed := float(record.get("current_speed", 0.0))
 		if walking:
 			var target: Vector3 = path[0]
 			var direction := target - actor.position
@@ -313,7 +317,7 @@ func _update_pedestrians(delta: float) -> void:
 				path.pop_front()
 			else:
 				var step := direction.normalized()
-				var candidate := actor.position + step * WALK_SPEED * delta
+				var candidate := actor.position + step * current_speed * delta
 				for other_id in pedestrians.keys():
 					if str(other_id) == str(npc_id):
 						continue
@@ -328,13 +332,20 @@ func _update_pedestrians(delta: float) -> void:
 						away.y = 0.0
 						if away.length() > 0.01:
 							step = (step + away.normalized() * 0.85).normalized()
-							candidate = actor.position + step * WALK_SPEED * delta
+							candidate = actor.position + step * current_speed * delta
 						if candidate.distance_to(other_actor.position) < 0.62:
 							step = Vector3.ZERO
-						break
-				if step.length() > 0.01:
+							break
+				var desired_speed := WALK_SPEED if step.length() > 0.01 else 0.0
+				current_speed = move_toward(current_speed, desired_speed, WALK_ACCELERATION * delta)
+				candidate = actor.position + step * current_speed * delta
+				if step.length() > 0.01 and current_speed > 0.01:
 					actor.position = candidate
-					actor.rotation.y = atan2(step.x, step.z)
+					var target_yaw := atan2(step.x, step.z)
+					actor.rotation.y = lerp_angle(actor.rotation.y, target_yaw, minf(1.0, TURN_SPEED * delta))
+		else:
+			current_speed = move_toward(current_speed, 0.0, WALK_ACCELERATION * delta)
+		record["current_speed"] = current_speed
 		record["path"] = path
 		record["walking"] = not path.is_empty()
 		var visual: Node = record.get("visual")
