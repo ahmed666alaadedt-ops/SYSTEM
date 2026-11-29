@@ -4,26 +4,26 @@
   "version": 1,
   "preset": "The Female Executive",
   "params": {
-    "name": "SYSTEM_Miyar_Cinematic",
+    "name": "SYSTEM_Miyar_LegacyAppearance",
     "seed": 20261129,
     "gender": 0,
-    "ageYears": 32,
+    "ageYears": 29,
     "muscle": 0.38,
     "weight": 0.48,
     "height": 0.56,
     "proportions": 0.54,
     "skin": "auto",
-    "skinTint": "#C49A79",
+    "skinTint": "#EBC2A5",
     "eyes": "brownlight",
     "eyebrows": "eyebrow006",
     "eyelashes": "eyelashes02",
     "hair": "long01",
-    "hairColor": "#3B241C",
+    "hairColor": "#2B1A25",
     "facialHair": "none",
     "earrings": "studs",
     "earringMetal": "gold",
     "outfit": "female_elegantsuit01",
-    "outfitTint": "#FFFFFF",
+    "outfitTint": "#17131F",
     "rig": "full",
     "faceBones": true,
     "restPose": "A",
@@ -50,16 +50,16 @@
     "garmentStyles": {
       "suit_jacket": {
         "pattern": "suiting",
-        "color": "#171A22",
-        "color2": "#B88B3B"
+        "color": "#17131F",
+        "color2": "#9B63FF"
       },
       "suit_trousers": {
         "pattern": "suiting",
-        "color": "#171A22"
+        "color": "#11131B"
       },
       "silk_blouse": {
         "pattern": "satin",
-        "color": "#E5DCCB"
+        "color": "#21182D"
       }
     }
   }
