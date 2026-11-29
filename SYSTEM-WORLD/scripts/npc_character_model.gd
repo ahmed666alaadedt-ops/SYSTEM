@@ -602,10 +602,21 @@ func set_viseme(viseme_id: String, weight: float = 1.0) -> void:
 	var normalized := viseme_id.strip_edges()
 	if not normalized.begins_with("viseme_") and normalized != "sil":
 		normalized = "viseme_" + normalized
-	var weights: Dictionary = {}
+	set_viseme_weights({normalized: clampf(weight, 0.0, 1.0)})
+
+
+## Apply several visemes at once for smooth audio-driven lip-sync blending.
+func set_viseme_weights(weights: Dictionary) -> void:
+	var normalized_weights: Dictionary = {}
 	for shape_name in SPEECH_BLEND_SHAPES:
-		weights[shape_name] = clampf(weight, 0.0, 1.0) if shape_name == normalized else 0.0
-	_set_blend_shape_weights(weights, false)
+		normalized_weights[shape_name] = 0.0
+	for key in weights:
+		var shape_name := str(key).strip_edges()
+		if not shape_name.begins_with("viseme_") and shape_name != "sil":
+			shape_name = "viseme_" + shape_name
+		if normalized_weights.has(shape_name):
+			normalized_weights[shape_name] = clampf(float(weights[key]), 0.0, 1.0)
+	_set_blend_shape_weights(normalized_weights, false)
 
 
 func clear_visemes() -> void:
