@@ -304,8 +304,8 @@ func _show_section(section_id: String) -> void:
 		"ranks":
 			section_title.text = "الرتب وسجل المنافسات"
 			var career := _get_career_status()
-			body_text.text = "[b]رتبتك الحالية: %s[/b]\n\nالانتصارات: %s\nالخسائر: %s\nالخسائر المتتالية: %s من %s\n\nيُحدّث نظام البرج الرتبة والسجل بعد اعتماد نتيجة المواجهة." % [
-				str(career.get("rank", "E")),
+			body_text.text = "[b]رتبتك الحالية: %s[/b]\n\nسلم الرتب: F → E → D → C → B → A → S → SS → SSS\n\nالانتصارات: %s\nالخسائر: %s\nالخسائر المتتالية: %s من %s\n\nيُحدّث نظام البرج الرتبة والسجل بعد اعتماد نتيجة المواجهة." % [
+				str(career.get("rank", "F")),
 				str(career.get("total_wins", 0)),
 				str(career.get("total_losses", 0)),
 				str(career.get("consecutive_losses", 0)),
@@ -338,7 +338,7 @@ func _status_summary(status: Dictionary) -> String:
 	return "التقدم: %s / %s طابق   •   الرتبة: %s   •   التالي: %s" % [
 		str(status.get("highest_cleared_floor", 0)),
 		str(status.get("max_floors", 200)),
-		str(status.get("highest_rank", "-")),
+		str(status.get("highest_rank", "F")),
 		str(status.get("next_floor", 1))
 	]
 
