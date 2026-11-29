@@ -266,8 +266,16 @@ func toggle_panel() -> void:
 func open_guide(section_id: String = "welcome") -> void:
     if not is_instance_valid(guide_panel):
         return
+    var adam_ui := get_parent().get_node_or_null("AdamPowerTowerUI")
+    if is_instance_valid(adam_ui) and adam_ui.has_method("close_guide"):
+        adam_ui.call("close_guide")
     guide_panel.show()
     _show_section(section_id)
+
+
+func close_guide() -> void:
+    if is_instance_valid(guide_panel):
+        guide_panel.hide()
 
 func _show_section(section_id: String) -> void:
     active_section = section_id
