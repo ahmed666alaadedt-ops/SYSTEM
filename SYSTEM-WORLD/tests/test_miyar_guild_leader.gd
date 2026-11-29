@@ -52,6 +52,24 @@ func _run_miyar_acceptance() -> void:
 	if face_material == null or face_material.albedo_color.r > 0.5 or face_mesh.scale.x < 0.42:
 		_fail("Generic NPC fallback did not apply the selected skin tone and wide face shape.")
 		return
+	var fallback_mouth := fallback_npc.find_child("Mouth", true, false) as MeshInstance3D
+	if fallback_mouth == null:
+		_fail("Generic NPC fallback is missing its facial expression control mesh.")
+		return
+	var neutral_mouth_scale := fallback_mouth.scale
+	fallback_npc.call("set_facial_expression", "happy")
+	if fallback_mouth.scale.y <= neutral_mouth_scale.y:
+		_fail("Generic NPC fallback happy expression did not animate the mouth.")
+		return
+	fallback_npc.call("set_facial_expression", "serious")
+	if fallback_mouth.scale.y >= neutral_mouth_scale.y:
+		_fail("Generic NPC fallback serious expression did not change the mouth pose.")
+		return
+	var iris_before_gaze := left_iris.position
+	fallback_npc.call("set_eye_direction", Vector2(1.0, -1.0))
+	if left_iris.position.is_equal_approx(iris_before_gaze):
+		_fail("Generic NPC fallback gaze controller did not move the iris meshes.")
+		return
 	var left_eye_white := fallback_npc.find_child("LeftEyeWhite", true, false) as MeshInstance3D
 	var right_eye_white := fallback_npc.find_child("RightEyeWhite", true, false) as MeshInstance3D
 	var left_eye_open_scale := left_eye_white.scale.y
