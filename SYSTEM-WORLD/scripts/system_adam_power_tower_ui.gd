@@ -28,6 +28,8 @@ var _preview_time := 0.0
 func _ready() -> void:
 	layer = 29
 	_build_interface()
+	_apply_responsive_panel_layout()
+	get_viewport().size_changed.connect(_apply_responsive_panel_layout)
 	_show_section("welcome")
 	call_deferred("_bind_tower_manager")
 
@@ -67,7 +69,7 @@ func _build_interface() -> void:
 	guide_panel.anchor_right = 0.52
 	guide_panel.anchor_top = 0.12
 	guide_panel.anchor_bottom = 0.90
-	guide_panel.custom_minimum_size = Vector2(340, 380)
+	guide_panel.custom_minimum_size = Vector2(0, 380)
 	guide_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = PANEL_BG
@@ -159,6 +161,22 @@ func _build_interface() -> void:
 	close_footer.pressed.connect(close_guide)
 
 	guide_panel.hide()
+
+
+func _apply_responsive_panel_layout(viewport_width: float = -1.0) -> void:
+	if not is_instance_valid(guide_panel):
+		return
+	var width := viewport_width if viewport_width > 0.0 else get_viewport().get_visible_rect().size.x
+	if width < 760.0:
+		guide_panel.anchor_left = 0.03
+		guide_panel.anchor_right = 0.97
+		guide_panel.anchor_top = 0.08
+		guide_panel.anchor_bottom = 0.94
+	else:
+		guide_panel.anchor_left = 0.02
+		guide_panel.anchor_right = 0.52
+		guide_panel.anchor_top = 0.12
+		guide_panel.anchor_bottom = 0.90
 
 
 func _build_adam_3d_preview(parent: HBoxContainer) -> void:
