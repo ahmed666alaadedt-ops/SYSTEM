@@ -835,7 +835,7 @@ func _select_guide(guide: String) -> void:
 		_miyar_model = CHARACTER_MODEL_SCRIPT.new()
 		_miyar_model.name = "MiyarGuideCharacter"
 		_miyar_viewport.add_child(_miyar_model)
-		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":27,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
+		_miyar_model.call("configure",{"name":"ميار","gender":"female","age":32,"age_group":"adult","body_type":"average","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","job":"civilian","is_player_character":false},2)
 	_miyar_model.call("set_activity","idle")
 	if is_instance_valid(_miyar_camera):
 		_miyar_camera.position = Vector3(0,1.45,3.2)
