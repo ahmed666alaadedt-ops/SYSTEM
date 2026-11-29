@@ -163,14 +163,18 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	# Give residents stable, reproducible visual variety while preserving any
 	# explicit appearance data already stored on their society profile.
 	var appearance_seed := absi(npc_id.hash())
+	var resident_age := float(visual_profile.get("age", 30.0))
+	var elder_hair_colors := ["gray", "silver", "white", "brown"]
+	var adult_body_types := ["slim", "average", "athletic", "heavy", "muscular"]
+	var age_appropriate_body_types := ["slim", "average"] if resident_age < 18.0 else (["slim", "average", "heavy"] if resident_age >= 65.0 else adult_body_types)
 	var appearance_defaults := {
 		"gender": "female" if posmod(appearance_seed, 2) == 1 else "male",
 		"enable_idle_blink": true,
 		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(appearance_seed / 3, 4)],
-		"hair_color": ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
+		"hair_color": elder_hair_colors[posmod(appearance_seed / 5, elder_hair_colors.size())] if resident_age >= 65.0 else ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
 		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(appearance_seed / 7, 5)],
 		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(appearance_seed / 11, 7)],
-		"body_type": ["slim", "average", "athletic", "heavy", "muscular"][posmod(appearance_seed / 13, 5)],
+		"body_type": age_appropriate_body_types[posmod(appearance_seed / 13, age_appropriate_body_types.size())],
 		"height_type": ["short", "average", "tall"][posmod(appearance_seed / 17, 3)],
 		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)]
 	}
