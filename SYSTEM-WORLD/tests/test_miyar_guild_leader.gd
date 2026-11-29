@@ -30,6 +30,20 @@ func _run_miyar_acceptance() -> void:
 	if not bool(miyar.get_meta("system_miyar_guild_leader", false)):
 		_fail("Mayar leader identity metadata was not registered.")
 		return
+	var miyar_model := miyar.get_node_or_null("MiyarCharacterModel")
+	if miyar_model == null or not miyar_model.has_method("get_character_status"):
+		_fail("Mayar's live 3D character model is missing.")
+		return
+	var miyar_character_status: Dictionary = miyar_model.call("get_character_status")
+	if str(miyar_character_status.get("model_source", "")) != "glb":
+		_fail("Mayar did not load the rigged female GLB model.")
+		return
+	if int(miyar_character_status.get("face_detail_mesh_count", 0)) < 4:
+		_fail("Mayar's facial detail geometry is missing.")
+		return
+	if int(miyar_character_status.get("job_accessory_mesh_count", 0)) < 3:
+		_fail("Mayar's Hunter Association leader insignia is missing.")
+		return
 	if str(miyar.get_meta("system_interaction_prompt", "")).is_empty():
 		_fail("Mayar interaction prompt is missing.")
 		return
