@@ -93,6 +93,14 @@ func _run_miyar_acceptance() -> void:
 	if _find_blend_shape_weight(miyar_preview, "eyeBlinkLeft") < 0.5:
 		_fail("Mayar cinematic GLB did not execute its idle blink morph.")
 		return
+	miyar_preview.call("set_viseme_weights", {"aa": 0.45, "O": 0.3})
+	if absf(_find_blend_shape_weight(miyar_preview, "viseme_aa") - 0.45) > 0.03:
+		_fail("Mayar speech viseme driver did not apply the requested blend weight.")
+		return
+	miyar_preview.call("set_facial_expression", "happy")
+	if _find_blend_shape_weight(miyar_preview, "mouthSmile") < 0.5:
+		_fail("Mayar happy facial expression did not drive the mouth blend shape.")
+		return
 
 	if miyar.get_parent() == main_scene.get("player"):
 		_fail("Mayar was incorrectly parented to the player.")
