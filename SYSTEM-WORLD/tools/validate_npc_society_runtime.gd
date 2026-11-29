@@ -166,7 +166,16 @@ func _run_validation() -> void:
 		_fail("Child civilian NPC was allowed to initiate an offensive attack")
 		return
 	child_walk_model.call("respond_to_attack")
+	# Allow the AnimationPlayer to enter its playback frame before reading runtime state.
+	await process_frame
 	var child_evasion_status: Dictionary = child_walk_model.call("get_character_status")
+	print("SYSTEM NPC CHILD EVASION DIAGNOSTIC: " + JSON.stringify({
+		"activity": child_evasion_status.get("activity", ""),
+		"animation_playing": child_evasion_status.get("animation_playing", false),
+		"current_animation": child_evasion_status.get("current_animation", ""),
+		"has_animation_player": child_evasion_status.get("has_animation_player", false),
+		"animation_clips": child_evasion_status.get("animation_clips", [])
+	}))
 	if str(child_evasion_status.get("activity", "")) != "evade" or not bool(child_evasion_status.get("animation_playing", false)) or not str(child_evasion_status.get("current_animation", "")).to_lower().contains("walk"):
 		_fail("Child NPC did not switch into visible walk-cycle evasion when attacked")
 		return
