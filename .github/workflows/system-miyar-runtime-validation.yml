@@ -37,3 +37,6 @@ jobs:
 
       - name: Verify Miyar lobby spawn, identity and interaction UI
         run: godot --headless --path SYSTEM-WORLD res://tests/MiyarGuildLeaderAcceptance.tscn
+
+      - name: Verify Adam Power Tower guide, live character and manager integration
+        run: godot --headless --path SYSTEM-WORLD res://tests/AdamPowerTowerGuideAcceptance.tscn
