@@ -28,41 +28,49 @@ func _ready() -> void:
 
 
 func attach_approved_model(path: String) -> bool:
-	if _is_generic_humanoid_substitute(path):
+	var normalized_path := path.strip_edges().simplify_path()
+	if normalized_path.is_empty():
+		visual_status = "approved_asset_missing"
+		set_meta("system_visual_status", visual_status)
+		approved_model_missing.emit(leader_id, normalized_path)
+		push_warning("SYSTEM leader visual: no approved model path was supplied for " + leader_id)
+		return false
+
+	if _is_generic_humanoid_substitute(normalized_path):
 		visual_status = "generic_substitute_rejected"
 		set_meta("system_visual_status", visual_status)
 		approved_model_rejected.emit(
 			leader_id,
-			path,
+			normalized_path,
 			"Generic NPC base models cannot be used as the approved Miyar/Adam identity."
 		)
 		push_warning("SYSTEM leader visual: rejected generic humanoid substitute for " + leader_id)
 		return false
 
-	if not _is_approved_identity_path(path):
+	if not _is_approved_identity_path(normalized_path):
 		visual_status = "wrong_identity_asset_path"
 		set_meta("system_visual_status", visual_status)
 		approved_model_rejected.emit(
 			leader_id,
-			path,
-			"Approved leader assets must live in the dedicated directory for this exact identity."
+			normalized_path,
+			"Approved leader assets must remain inside the dedicated directory for this exact identity."
 		)
 		push_warning("SYSTEM leader visual: rejected asset outside the identity directory for " + leader_id)
 		return false
 
-	if path.is_empty() or not ResourceLoader.exists(path):
+	if not ResourceLoader.exists(normalized_path):
 		visual_status = "approved_asset_missing"
 		set_meta("system_visual_status", visual_status)
-		approved_model_missing.emit(leader_id, path)
-		push_warning("SYSTEM leader visual: approved model is not available for " + leader_id + ": " + path)
+		approved_model_missing.emit(leader_id, normalized_path)
+		push_warning("SYSTEM leader visual: approved model is not available for " + leader_id + ": " + normalized_path)
 		return false
 
-	var resource := ResourceLoader.load(path)
+	var resource := ResourceLoader.load(normalized_path)
 	var packed := resource as PackedScene
 	if packed == null:
 		visual_status = "invalid_approved_asset"
 		set_meta("system_visual_status", visual_status)
-		push_error("SYSTEM leader visual: asset is not an instantiable scene: " + path)
+		push_error("SYSTEM leader visual: asset is not an instantiable scene: " + normalized_path)
 		return false
 
 	var instance := packed.instantiate()
@@ -71,7 +79,7 @@ func attach_approved_model(path: String) -> bool:
 		instance.free()
 		visual_status = "invalid_approved_asset_root"
 		set_meta("system_visual_status", visual_status)
-		push_error("SYSTEM leader visual: approved model root must be Node3D: " + path)
+		push_error("SYSTEM leader visual: approved model root must be Node3D: " + normalized_path)
 		return false
 
 	if is_instance_valid(attached_model):
@@ -85,10 +93,9 @@ func attach_approved_model(path: String) -> bool:
 	model_animation_player = _find_animation_player(attached_model)
 	visual_status = "approved_model_attached"
 	set_meta("system_visual_status", visual_status)
-	set_meta("system_approved_model_path", path)
+	set_meta("system_approved_model_path", normalized_path)
 	approved_model_attached.emit(leader_id, attached_model)
 	return true
-
 
 
 func has_leader_animation(animation_alias: String) -> bool:
@@ -112,7 +119,6 @@ func _find_animation_for_alias(animation_alias: String) -> StringName:
 	var wanted := animation_alias.strip_edges().to_lower()
 	if wanted.is_empty():
 		return &""
-
 	var aliases := {
 		"idle": ["idle_breathing", "idle", "stand"],
 		"neutral": ["idle_breathing", "idle", "stand"],
@@ -144,12 +150,13 @@ func get_visual_status() -> String:
 
 
 func _is_approved_identity_path(path: String) -> bool:
+	var normalized_path := path.simplify_path()
 	var expected_directory := "res://assets/leaders/miyar/" if leader_id == "system_miyar" else "res://assets/leaders/adam/"
-	return path.begins_with(expected_directory) and path.get_extension().to_lower() in ["glb", "gltf", "tscn"]
+	return normalized_path.begins_with(expected_directory) and normalized_path.get_extension().to_lower() in ["glb", "gltf", "tscn"]
 
 
 func _is_generic_humanoid_substitute(path: String) -> bool:
-	var file_name := path.get_file().to_lower()
+	var file_name := path.simplify_path().get_file().to_lower()
 	return file_name.begins_with("system_humanoid_")
 
 
