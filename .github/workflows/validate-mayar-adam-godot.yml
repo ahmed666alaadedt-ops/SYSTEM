@@ -37,6 +37,13 @@ jobs:
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
 
+      - name: Install virtual display and software OpenGL
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          command -v xvfb-run
+
       - name: Prepare isolated assistant QA project
         shell: bash
         run: |
@@ -75,7 +82,7 @@ jobs:
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           set -o pipefail
-          timeout 120s "$GODOT" --headless --path "$QA_PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 timeout 120s "$GODOT" --path "$QA_PROJECT" \
             --script res://tools/validate_assistant_scenes.gd \
             2>&1 | tee "$RUNNER_TEMP/assistant-godot-validation.log"
 
