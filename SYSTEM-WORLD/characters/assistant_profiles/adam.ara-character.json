@@ -47,22 +47,10 @@
     },
     "shoes": "oxfords",
     "garmentStyles": {
-      "suit_jacket": {
-        "pattern": "solid",
-        "color": "#101827",
-        "color2": "#176BC1"
-      },
-      "suit_trousers": {
-        "pattern": "solid",
-        "color": "#111827"
-      },
-      "suit_shirt_tie": {
-        "pattern": "solid",
-        "color": "#0B2038"
-      }
+      "suit_jacket": {"pattern": "solid", "color": "#101827", "color2": "#176BC1"},
+      "suit_trousers": {"pattern": "solid", "color": "#111827"},
+      "suit_shirt_tie": {"pattern": "solid", "color": "#0B2038"}
     },
-    "glasses": "none",
-    "bag": "none",
     "carry": "none"
   }
 }
