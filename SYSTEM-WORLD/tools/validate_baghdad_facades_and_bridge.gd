@@ -77,7 +77,14 @@ func _run() -> void:
 		buildings += 1
 		if building.get_node_or_null("BuildingCollision") != null:
 			collision_buildings += 1
-		if building.get_node_or_null("FacadeWindows") != null and building.get_node_or_null("GroundFloorShopfront") != null:
+		if (
+			building.get_node_or_null("FacadeWindows") != null
+			and building.get_node_or_null("FacadeBalconies") != null
+			and building.get_node_or_null("FacadeBalconyRails") != null
+			and building.get_node_or_null("GroundFloorShopfront") != null
+			and building.get_node_or_null("RooftopSolarPanels") != null
+			and building.get_node_or_null("FacadeAirConditioners") != null
+		):
 			detailed_facades += 1
 	if buildings < 12 or collision_buildings != buildings or detailed_facades < 12:
 		_fail("Baghdad ground buildings are incomplete: buildings=%d collision=%d detailed_facades=%d" % [buildings, collision_buildings, detailed_facades])
