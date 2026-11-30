@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
+      - "SYSTEM-WORLD/tools/blender/render_character_inspection.py"
       - "SYSTEM-WORLD-3D/scripts/assistant_3d_stage.gd"
       - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
       - "SYSTEM-WORLD-3D/tools/validate_character_showcase.gd"
@@ -43,6 +44,14 @@ jobs:
         run: |
           mkdir -p SYSTEM-WORLD-3D/assets/characters
           blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/generate_system_humanoids.py -- --output SYSTEM-WORLD-3D/assets/characters
+      - name: Render neutral diagnostic views for cinematic review
+        run: |
+          mkdir -p "$RUNNER_TEMP/character-inspection"
+          blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Mayar_Cinematic.glb --output-dir "$RUNNER_TEMP/character-inspection/mayar" --character Mayar
+          blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb --output-dir "$RUNNER_TEMP/character-inspection/male" --character AdultMale
+          blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb --output-dir "$RUNNER_TEMP/character-inspection/female" --character AdultFemale
+          test "$(find "$RUNNER_TEMP/character-inspection" -name '*.png' | wc -l)" -eq 15
+          find "$RUNNER_TEMP/character-inspection" -name '*.png' -size +0c -print
       - name: Validate generated GLB files
         run: |
           python3 SYSTEM-WORLD/tools/validate_glb.py --self-test
@@ -72,6 +81,14 @@ jobs:
           git fetch origin feature/mayar-adam-cinematic-models-20261130
           git rebase origin/feature/mayar-adam-cinematic-models-20261130
           git push origin HEAD:feature/mayar-adam-cinematic-models-20261130
+      - name: Upload neutral character inspection renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-world-character-inspection-renders
+          path: ${{ runner.temp }}/character-inspection/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Blender source and character files
         if: always()
         uses: actions/upload-artifact@v4
