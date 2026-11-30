@@ -102,6 +102,10 @@ func _run() -> void:
 			if exhibit == null or not exhibit.is_in_group("system_interactable") or exhibit.get_node_or_null("CollisionShape3D") == null:
 				_fail("Antiques Tower floor %d exhibit %d is missing its physical interaction area." % [museum_floor, exhibit_index + 1])
 				return
+			var artifact_detail := museum_facility.get_node_or_null("ArtifactDetailRoot_%02d" % exhibit_index) as Node3D
+			if artifact_detail == null or int(artifact_detail.get_meta("system_artifact_detail_count", 0)) < 1:
+				_fail("Antiques Tower floor %d exhibit %d is missing its civilization-specific 3D artifact details." % [museum_floor, exhibit_index + 1])
+				return
 			if str(exhibit.get_meta("system_artifact_id", "")) != expected_artifact_id or str(exhibit.get_meta("system_artifact_name", "")).is_empty() or str(exhibit.get_meta("system_artifact_civilization", "")).is_empty():
 				_fail("Antiques Tower floor %d exhibit %d is missing its unique ID, artifact name or civilization." % [museum_floor, exhibit_index + 1])
 				return

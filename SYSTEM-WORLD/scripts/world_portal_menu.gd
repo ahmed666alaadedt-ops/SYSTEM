@@ -28,6 +28,7 @@ func _build_interface() -> void:
 	toggle_button.add_theme_font_size_override("font_size", 20)
 	root.add_child(toggle_button)
 	toggle_button.pressed.connect(_toggle_panel)
+	toggle_button.hide()
 
 	portal_panel = PanelContainer.new()
 	portal_panel.name = "WorldPortalPanel"

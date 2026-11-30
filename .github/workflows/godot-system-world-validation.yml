@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - fix/baghdad-citywide-osm-road-network-20261127
     paths:
       - "SYSTEM-WORLD/**"
       - ".github/workflows/godot-system-world-validation.yml"
@@ -20,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   validate:
@@ -29,6 +31,77 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Find latest successful Baghdad OSM source artifact for this branch
+        id: baghdad_osm_source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SOURCE_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if [ -z "$SOURCE_BRANCH" ]; then SOURCE_BRANCH="main"; fi
+          RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify-baghdad-osm-source.yml/runs?branch=$SOURCE_BRANCH&per_page=20" --jq '.workflow_runs | map(select(.conclusion == "success")) | .[0].id // empty')"
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::No successful Baghdad OSM source artifact exists for branch $SOURCE_BRANCH."
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Using verified Baghdad OSM source run $RUN_ID for $SOURCE_BRANCH."
+
+      - name: Download verified Baghdad OSM data packs
+        uses: actions/download-artifact@v4
+        with:
+          name: SYSTEM-WORLD-Baghdad-OSM-boundary-candidate
+          path: ${{ runner.temp }}/baghdad-osm-artifact
+          run-id: ${{ steps.baghdad_osm_source.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install and validate Baghdad OSM runtime data
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          SOURCE="$RUNNER_TEMP/baghdad-osm-artifact"
+          install_pack() {
+            local archive="$1"
+            local destination="$2"
+            if [ ! -s "$SOURCE/$archive" ]; then
+              echo "::error::Required Baghdad OSM data pack is missing: $archive"
+              exit 1
+            fi
+            mkdir -p "$destination"
+            unzip -q "$SOURCE/$archive" -d "$destination"
+            test -s "$destination/manifest.json"
+            test -s "$destination/cells/0_0.json"
+          }
+          install_pack "baghdad-metric-cell-pack-bridge-extended.zip" "$PROJECT/data/geography/baghdad/cell_pack"
+          install_pack "baghdad-citywide-roads-1km.zip" "$PROJECT/data/geography/baghdad/regional_roads"
+          install_pack "baghdad-citywide-urban-1km.zip" "$PROJECT/data/geography/baghdad/regional_urban"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("SYSTEM-WORLD/data/geography/baghdad")
+          checks = [
+              ("cell_pack", 200.0, None),
+              ("regional_roads", 1000.0, ["roads"]),
+              ("regional_urban", 1000.0, [
+                  "buildings", "waterways", "bridges", "landuse", "amenities",
+                  "railway", "natural-water", "wetlands", "entrances"
+              ]),
+          ]
+          for folder, cell_size, layers in checks:
+              directory = root / folder
+              manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+              assert manifest["region_id"] == "iraq_baghdad_region", folder
+              assert manifest["coordinate_system"] == "SYSTEM_LOCAL_ECEF_TANGENT", folder
+              assert manifest["cell_size_m"] == cell_size, folder
+              if layers is not None:
+                  assert manifest["layers_included"] == layers, folder
+              assert (directory / "cells" / "0_0.json").is_file(), folder
+              print(f"Verified {folder}: {manifest['cell_count']} cells at {cell_size:g} m.")
+          PY
 
       - name: Download Godot 4.3
         shell: bash
@@ -57,6 +130,8 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" --check-only --script res://scripts/system_player_progression.gd
           "$GODOT" --headless --path "$PROJECT" --check-only --script res://tools/validate_baghdad_tower_operations.gd
           "$GODOT" --headless --path "$PROJECT" --check-only --script res://tools/validate_shopping_tower_showcases.gd
+          "$GODOT" --headless --path "$PROJECT" --check-only --script res://tools/validate_baghdad_facade_detail.gd
+          "$GODOT" --headless --path "$PROJECT" --check-only --script res://tools/validate_baghdad_building_height.gd
 
       - name: Import resources and parse scripts
         shell: bash
@@ -69,6 +144,78 @@ jobs:
             echo "Godot reported script or resource parse errors."
             exit 1
           fi
+
+      - name: Validate Baghdad high-detail facade windows and regional LOD
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_facade_detail.gd > "$RUNNER_TEMP/baghdad-facade-detail.log" 2>&1
+          godot_status=$?
+          grep -E "Baghdad facade detail validation|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/baghdad-facade-detail.log" | tail -n 80 || true
+          grep -F "Baghdad facade detail validation passed:" "$RUNNER_TEMP/baghdad-facade-detail.log"
+          if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/baghdad-facade-detail.log"; then exit 1; fi
+          exit "$godot_status"
+
+      - name: Validate Baghdad OSM building height interpretation
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_building_height.gd > "$RUNNER_TEMP/baghdad-building-height.log" 2>&1
+          godot_status=$?
+          grep -E "Baghdad building height validation|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/baghdad-building-height.log" | tail -n 80 || true
+          grep -F "Baghdad building height validation passed:" "$RUNNER_TEMP/baghdad-building-height.log"
+          if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/baghdad-building-height.log"; then exit 1; fi
+          exit "$godot_status"
+
+      - name: Validate Baghdad OSM-tagged road signage
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_road_signage.gd > "$RUNNER_TEMP/baghdad-road-signage.log" 2>&1
+          godot_status=$?
+          grep -E "Baghdad road signage validation|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/baghdad-road-signage.log" | tail -n 80 || true
+          grep -F "Baghdad road signage validation passed:" "$RUNNER_TEMP/baghdad-road-signage.log"
+          if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/baghdad-road-signage.log"; then exit 1; fi
+          exit "$godot_status"
+
+      - name: Validate Baghdad OSM geometry and civil air transport
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_osm_runtime.gd 2>&1 | tee "$RUNNER_TEMP/baghdad-osm-runtime.log"
+
+      - name: Validate Baghdad OSM park tree vegetation
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_park_vegetation.gd > "$RUNNER_TEMP/baghdad-park-vegetation.log" 2>&1
+          godot_status=$?
+          grep -E "Baghdad park vegetation validation|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/baghdad-park-vegetation.log" | tail -n 80 || true
+          grep -F "Baghdad park vegetation validation passed:" "$RUNNER_TEMP/baghdad-park-vegetation.log"
+          if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/baghdad-park-vegetation.log"; then exit 1; fi
+          exit "$godot_status"
+
+      - name: Validate Baghdad Republic Bridge deck, road furniture and Tigris water
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_bridge_detail.gd > "$RUNNER_TEMP/baghdad-bridge-detail.log" 2>&1
+          godot_status=$?
+          grep -E "Baghdad bridge detail validation|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/baghdad-bridge-detail.log" | tail -n 80 || true
+          if grep -E "SCRIPT ERROR|Parse Error|Baghdad bridge detail validation failed" "$RUNNER_TEMP/baghdad-bridge-detail.log"; then exit 1; fi
+          exit "$godot_status"
 
       - name: Verify child character civilian and combat restrictions
         shell: bash
@@ -91,9 +238,46 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" --script res://tools/diagnose_null_meshes.gd > "$RUNNER_TEMP/null-mesh-diagnostic.log" 2>&1
           godot_status=$?
           grep -E "SYSTEM MESH DIAGNOSTIC|SYSTEM POST-SWITCH|SYSTEM WORLD LOAD TEST|SYSTEM TRANSIENT" "$RUNNER_TEMP/null-mesh-diagnostic.log" | tail -n 160 || true
-          echo "Headless renderer null-mesh engine messages: $(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/null-mesh-diagnostic.log" || true)"
+          renderer_error_count=$(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/null-mesh-diagnostic.log" || true)
+          echo "Godot 4.3 dummy-renderer lifecycle errors (upstream #86806; fix merged as #102261): $renderer_error_count"
           if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/null-mesh-diagnostic.log"; then exit 1; fi
           exit "$godot_status"
+
+      - name: Compare fixed Dummy RenderingServer lifecycle in Godot 4.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          GODOT_DIR="$RUNNER_TEMP/godot-4.4.1"
+          PROJECT_44="$RUNNER_TEMP/SYSTEM-WORLD-godot-4.4.1"
+          mkdir -p "$GODOT_DIR" "$PROJECT_44"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot-4.4.1.zip"
+          unzip -q "$RUNNER_TEMP/godot-4.4.1.zip" -d "$GODOT_DIR"
+          GODOT_44="$GODOT_DIR/Godot_v4.4.1-stable_linux.x86_64"
+          chmod +x "$GODOT_44"
+          cp -a "$PROJECT/." "$PROJECT_44/"
+          rm -rf "$PROJECT_44/.godot"
+          "$GODOT_44" --headless --editor --path "$PROJECT_44" --import > "$RUNNER_TEMP/godot-4.4.1-import.log" 2>&1
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNNER_TEMP/godot-4.4.1-import.log"; then
+            echo "Godot 4.4.1 import/parse failed."
+            exit 1
+          fi
+          set +e
+          timeout 240s "$GODOT_44" --headless --path "$PROJECT_44" \
+            --script res://tools/diagnose_null_meshes.gd > "$RUNNER_TEMP/godot-4.4.1-mesh-diagnostic.log" 2>&1
+          godot_status=$?
+          set -e
+          renderer_error_count=$(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/godot-4.4.1-mesh-diagnostic.log" || true)
+          grep -E "SYSTEM MESH DIAGNOSTIC|SYSTEM POST-SWITCH MESH DIAGNOSTIC|SYSTEM WORLD LOAD TEST|SYSTEM MESH DIAGNOSTIC TOTALS" "$RUNNER_TEMP/godot-4.4.1-mesh-diagnostic.log" | tail -n 80 || true
+          echo "Godot 4.4.1 dummy-renderer mesh_get_surface_count errors: $renderer_error_count"
+          if [ "$godot_status" -ne 0 ]; then exit "$godot_status"; fi
+          if [ "$renderer_error_count" -gt 0 ]; then
+            echo "The upstream dummy-renderer lifecycle error is still present under Godot 4.4.1."
+            exit 1
+          fi
+          echo "Godot 4.4.1 dummy-renderer lifecycle comparison passed with zero matching errors."
 
       - name: Launch main scene headlessly
         shell: bash
