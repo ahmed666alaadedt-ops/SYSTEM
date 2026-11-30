@@ -243,7 +243,7 @@ def _add_hair_chain(name, points, radius, material):
         point.co = coordinate
         point.handle_left_type = "AUTO"
         point.handle_right_type = "AUTO"
-        point.radius = 1.0 - 0.16 * index / max(1, len(points) - 1)
+        point.radius = 1.0 - 0.48 * index / max(1, len(points) - 1)
     strand = bpy.data.objects.new(name + "_ContinuousHair", curve_data)
     bpy.context.collection.objects.link(strand)
     curve_data.materials.append(material)
@@ -268,20 +268,26 @@ def _cinematic_face_and_hair(name, female=False):
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
         if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl", "eyebrow", "eyelid", "nos", "mouth", "ear")):
-            # Keep the eyes and expression readable at gameplay distance while
-            # retaining natural proportions; the former global shrink made the
-            # face look blank in the rendered review portrait.
-            obj.location.x *= 1.015
-            obj.location.y = 1.82 + (obj.location.y - 1.82) * 1.01
-            obj.location.z *= 1.015
-            obj.scale *= 1.06
+            # Reduce toy-like oversized facial details; keep the eye assembly
+            # proportionate to the head and soften the protruding nose silhouette.
+            obj.location.x *= 0.98
+            obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.99
+            obj.location.z *= 0.98
+            if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl")):
+                obj.scale *= 0.78
+            elif "eyebrow" in lowered or "eyelid" in lowered:
+                obj.scale *= 0.84
+            elif "nose" in lowered or "nostril" in lowered:
+                obj.scale *= 0.70
+            elif "ear" in lowered:
+                obj.scale *= 0.82
         retained.append(obj)
 
     hair = base.HAIR
     hair_parts = []
     hair_parts.append(base.uv_sphere(
         name + "_HairCap", (0.0, 1.955, 0.012),
-        (0.126, 0.038, 0.116), hair, 32, 24
+        (0.112, 0.026, 0.096), hair, 32, 24
     ))
     if profile.get("id") == "miyar":
         # Long, centre-parted, softly waved dark hair framing both sides of the face.
@@ -302,7 +308,7 @@ def _cinematic_face_and_hair(name, female=False):
                     (side * (0.125 + offset), 1.55, 0.005),
                     (side * (0.150 + offset), 1.39, 0.030),
                 ]
-                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.020 - strand * 0.001, hair))
+                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.0125 - strand * 0.0008, hair))
             back_points = [
                 (side * 0.085, 1.91, 0.075),
                 (side * 0.125, 1.77, 0.105),
@@ -310,7 +316,7 @@ def _cinematic_face_and_hair(name, female=False):
                 (side * 0.115, 1.43, 0.105),
                 (side * 0.145, 1.28, 0.085),
             ]
-            hair_parts.extend(_add_hair_chain(name + f"_BackWave_{side}", back_points, 0.023, hair))
+            hair_parts.extend(_add_hair_chain(name + f"_BackWave_{side}", back_points, 0.014, hair))
     else:
         # Short, textured, side-swept waves with neat temples and a natural hairline.
         hair_parts.append(base.uv_sphere(
