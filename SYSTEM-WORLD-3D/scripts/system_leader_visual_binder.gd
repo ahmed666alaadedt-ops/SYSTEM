@@ -94,6 +94,18 @@ func attach_approved_model(path: String) -> bool:
 		push_warning("SYSTEM leader visual: rejected nested generic humanoid scene for " + leader_id)
 		return false
 
+	if not _contains_character_mesh(model) or not _contains_character_skeleton(model):
+		instance.free()
+		visual_status = "invalid_approved_asset_geometry"
+		set_meta("system_visual_status", visual_status)
+		approved_model_rejected.emit(
+			leader_id,
+			normalized_path,
+			"Approved leader assets must contain a visible 3D mesh and a humanoid skeleton node."
+		)
+		push_warning("SYSTEM leader visual: rejected mesh-less or skeleton-less asset for " + leader_id)
+		return false
+
 	if is_instance_valid(attached_model):
 		attached_model.queue_free()
 	attached_model = model
@@ -194,6 +206,24 @@ func _contains_generic_humanoid_subscene(root: Node) -> bool:
 		return true
 	for child in root.get_children():
 		if _contains_generic_humanoid_subscene(child):
+			return true
+	return false
+
+
+func _contains_character_mesh(root: Node) -> bool:
+	if root is MeshInstance3D and (root as MeshInstance3D).mesh != null:
+		return true
+	for child in root.get_children():
+		if _contains_character_mesh(child):
+			return true
+	return false
+
+
+func _contains_character_skeleton(root: Node) -> bool:
+	if root is Skeleton3D:
+		return true
+	for child in root.get_children():
+		if _contains_character_skeleton(child):
 			return true
 	return false
 
