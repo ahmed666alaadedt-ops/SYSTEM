@@ -64,5 +64,23 @@ func _run() -> void:
 	if guardrails < 2 or lane_markings < 1 or expansion_joints < 1 or lamp_fixtures < 2:
 		_fail("Bridge detail counts are incomplete: guardrails=%d lanes=%d joints=%d lamps=%d" % [guardrails, lane_markings, expansion_joints, lamp_fixtures])
 		return
-	print("Baghdad facade and Republic Bridge validation passed: city_window_lods=%d guardrails=%d lane_segments=%d expansion_joints=%d lamp_fixtures=%d" % [city_windows, guardrails, lane_markings, expansion_joints, lamp_fixtures])
+	var district := continent.get_node_or_null("BaghdadGroundUrbanDistrict") as Node3D
+	if district == null:
+		_fail("Baghdad ground urban district manager is missing.")
+		return
+	var buildings := 0
+	var collision_buildings := 0
+	var detailed_facades := 0
+	for building in district.get_children():
+		if not str(building.name).begins_with("BaghdadBuilding_"):
+			continue
+		buildings += 1
+		if building.get_node_or_null("BuildingCollision") != null:
+			collision_buildings += 1
+		if building.get_node_or_null("FacadeWindows") != null and building.get_node_or_null("GroundFloorShopfront") != null:
+			detailed_facades += 1
+	if buildings < 12 or collision_buildings != buildings or detailed_facades < 12:
+		_fail("Baghdad ground buildings are incomplete: buildings=%d collision=%d detailed_facades=%d" % [buildings, collision_buildings, detailed_facades])
+		return
+	print("Baghdad facade, Republic Bridge and ground urban district validation passed: city_window_lods=%d guardrails=%d lane_segments=%d expansion_joints=%d lamps=%d ground_buildings=%d collision_buildings=%d detailed_facades=%d" % [city_windows, guardrails, lane_markings, expansion_joints, lamp_fixtures, buildings, collision_buildings, detailed_facades])
 	quit(0)
