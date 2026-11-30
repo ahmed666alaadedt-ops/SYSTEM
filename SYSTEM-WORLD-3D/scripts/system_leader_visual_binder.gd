@@ -190,6 +190,7 @@ func apply_expression_visuals(expression_name: String) -> bool:
 	if normalized_expression.is_empty():
 		return false
 	set_meta("system_expression_visual_name", normalized_expression)
+	attached_model.set_meta("system_expression_visual_name", normalized_expression)
 	if not attached_model.has_method("apply_system_expression"):
 		set_meta("system_expression_visual_status", "metadata_only_expression_adapter_missing")
 		attached_model.set_meta("system_expression_visual_status", "metadata_only_expression_adapter_missing")
