@@ -159,7 +159,7 @@ func _input(event: InputEvent) -> void:
 
 	elif event is InputEventScreenDrag:
 		if event.index == move_touch_index:
-			var offset := event.position - move_start_position
+			var offset: Vector2 = event.position - move_start_position
 
 			touch_movement = Vector2(
 				offset.x / 75.0,
