@@ -19,6 +19,7 @@ position = Vector3(0, 0, 0)
 [node name="ApprovedVisualBinder" type="Node3D" parent="CharacterModelRoot/ModelAttachmentPoint"]
 script = ExtResource("2_visual_binder")
 leader_id = "system_miyar"
+approved_model_path = "res://assets/leaders/miyar/miyar_approved.tscn"
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 
