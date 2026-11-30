@@ -1019,7 +1019,7 @@ func _build_baghdad_republic_bridge() -> void:
 			var t := float(lamp_index) / float(count + 1)
 			var center := line_start.lerp(line_finish, t)
 			for side_sign in [-1.0, 1.0]:
-				var lamp_position := center + side * side_sign * 5.2
+				var lamp_position: Vector2 = center + side * side_sign * 5.2
 				var pole := MeshInstance3D.new()
 				pole.name = "RepublicBridgeLampPole_%03d" % lamp_serial
 				var pole_mesh := CylinderMesh.new()
