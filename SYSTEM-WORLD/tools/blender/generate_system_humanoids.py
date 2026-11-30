@@ -3,6 +3,7 @@ import math
 import os
 import bpy
 from mathutils import Vector, Matrix
+from mathutils.kdtree import KDTree
 
 def parse_args():
     argv = __import__("sys").argv
@@ -270,25 +271,24 @@ def weight_body(body, arm):
         name: body.vertex_groups.new(name=name)
         for name, _position in bone_positions
     }
+    # A KD-tree keeps the nearest-two-joint search logarithmic rather than
+    # scanning every deform bone for every voxel-remeshed vertex.
+    tree = KDTree(len(bone_positions))
+    for index, (bone_name, bone_position) in enumerate(bone_positions):
+        tree.insert(bone_position, index)
+    tree.balance()
+
     primary = {name: [] for name, _position in bone_positions}
     secondary = {name: [] for name, _position in bone_positions}
     body_world = body.matrix_world
 
     for vertex in body.data.vertices:
         co = body_world @ vertex.co
-        first_name = second_name = None
-        first_distance = second_distance = float("inf")
-        for bone_name, bone_position in bone_positions:
-            distance = (co - bone_position).length_squared
-            if distance < first_distance:
-                second_distance, second_name = first_distance, first_name
-                first_distance, first_name = distance, bone_name
-            elif distance < second_distance:
-                second_distance, second_name = distance, bone_name
-        if first_name is not None:
-            primary[first_name].append(vertex.index)
-        if second_name is not None:
-            secondary[second_name].append(vertex.index)
+        nearest = tree.find_n(co, min(2, len(bone_positions)))
+        if nearest:
+            primary[bone_positions[nearest[0][1]][0]].append(vertex.index)
+        if len(nearest) > 1:
+            secondary[bone_positions[nearest[1][1]][0]].append(vertex.index)
 
     for bone_name, indices in primary.items():
         if indices:
