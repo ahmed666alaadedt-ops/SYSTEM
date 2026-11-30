@@ -1124,6 +1124,7 @@ func _run() -> void:
 	print("QA: all 200 floor profiles and ten environment chapters verified.")
 	print("QA TRACE: Power Tower physical lobby, advertising and arena displays are deferred to its independent destination; Baghdad manager must not own the building.")
 
+	var first_floor_rewards: Dictionary = power_manager.call("get_floor_data", 1)
 	var second_floor_rewards: Dictionary = power_manager.call("get_floor_data", 2)
 	if int(second_floor_rewards.get("reward_credits", 0)) <= int(first_floor_rewards.get("reward_credits", 0)):
 		_fail("Power Tower virtual-credit rewards must scale upward with floor difficulty.")
