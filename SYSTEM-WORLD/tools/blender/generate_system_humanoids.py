@@ -33,6 +33,9 @@ SKIN = material("Skin - warm natural", (0.48, 0.285, 0.19), 0.62)
 HAIR = material("Hair - deep brown", (0.025, 0.012, 0.009), 0.78)
 CLOTH = material("Cloth - midnight blue", (0.025, 0.075, 0.14), 0.86)
 TRIM = material("Trim - brushed gold", (0.52, 0.29, 0.075), 0.38, 0.55)
+MAYAR_CLOTH = material("Mayar - sapphire couture", (0.018, 0.095, 0.22), 0.32, 0.18)
+MAYAR_TRIM = material("Mayar - champagne gold", (0.72, 0.48, 0.16), 0.28, 0.62)
+MAYAR_IRIS = material("Mayar - teal eyes", (0.018, 0.34, 0.38), 0.2, 0.12)
 PANTS = material("Trousers - charcoal", (0.035, 0.045, 0.06), 0.88)
 SHOES = material("Boot leather", (0.018, 0.014, 0.012), 0.48)
 EYES = material("Eyes", (0.012, 0.009, 0.008), 0.22)
@@ -158,7 +161,7 @@ def add_face_and_hair(name, female=False):
     for s in (-1,1):
         eye_x=s*0.054
         objs.append(uv_sphere(name+"_EyeWhite",(eye_x,1.84,-0.126),(0.023,0.019,0.013),EYE_WHITE,20,14))
-        objs.append(uv_sphere(name+"_Iris",(eye_x,1.84,-0.138),(0.010,0.012,0.006),IRIS,16,12))
+        objs.append(uv_sphere(name+"_Iris",(eye_x,1.84,-0.138),(0.010,0.012,0.006),MAYAR_IRIS if name == "SYSTEM_Mayar_Cinematic" else IRIS,16,12))
         objs.append(uv_sphere(name+"_Pupil",(eye_x,1.84,-0.143),(0.005,0.007,0.0035),PUPIL,12,8))
         objs.append(uv_sphere(name+"_EyeGlint",(eye_x-0.003,1.846,-0.147),(0.0035,0.0035,0.002),WHITE,12,8))
         objs.append(uv_sphere(name+"_LowerEyelid",(eye_x,1.817,-0.121),(0.025,0.006,0.009),SKIN,16,8))
@@ -174,7 +177,9 @@ def add_face_and_hair(name, female=False):
     objs.append(capsule(name+"_MouthUpper",(-0.031,1.718,-0.137),(0.031,1.718,-0.137),0.006,LIPS,12))
     objs.append(capsule(name+"_MouthLower",(-0.024,1.710,-0.135),(0.024,1.710,-0.135),0.0045,LIPS,12))
     # Deterministic hairstyle and facial-proportion variation across base identities.
-    style = sum(ord(ch) for ch in name) % 3
+    style = 0 if name == "SYSTEM_Mayar_Cinematic" else sum(ord(ch) for ch in name) % 3
+    if name == "SYSTEM_Mayar_Cinematic":
+        global MAYAR_IRIS
     objs.append(uv_sphere(name+"_HairCap",(0,1.965,0.015),(0.15,0.085,0.14),HAIR,24,16))
     if female:
         if style == 0:
@@ -228,14 +233,25 @@ def add_finger_geometry(name):
 
 def add_clothes(name):
     objs=[]
+    # Mayar has a dedicated sapphire-and-champagne formal outfit; the six reusable
+    # humanoid bases retain their original modular midnight-blue outfit.
+    outfit = MAYAR_CLOTH if name == "SYSTEM_Mayar_Cinematic" else CLOTH
+    accent = MAYAR_TRIM if name == "SYSTEM_Mayar_Cinematic" else TRIM
     # tailored jacket and trousers, separate fitted pieces to permit outfit swaps
-    objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.265,0.39,0.16),CLOTH,20,12))
-    objs.append(uv_sphere(name+"_Belt",(0,1.00,-0.005),(0.205,0.045,0.145),TRIM,20,12))
-    objs.append(capsule(name+"_CollarLeft",(-0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,TRIM,12))
-    objs.append(capsule(name+"_CollarRight",(0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,TRIM,12))
+    objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.265,0.39,0.16),outfit,20,12))
+    objs.append(uv_sphere(name+"_Belt",(0,1.00,-0.005),(0.205,0.045,0.145),accent,20,12))
+    objs.append(capsule(name+"_CollarLeft",(-0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
+    objs.append(capsule(name+"_CollarRight",(0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
     for button_y in (1.43,1.33,1.23):
         objs.append(uv_sphere(name+"_JacketButton",(0,button_y,-0.158),(0.012,0.016,0.008),TRIM,12,8))
-    objs.append(uv_sphere(name+"_BeltBuckle",(0,1.00,-0.15),(0.055,0.038,0.014),TRIM,16,10))
+    objs.append(uv_sphere(name+"_BeltBuckle",(0,1.00,-0.15),(0.055,0.038,0.014),accent,16,10))
+    if name == "SYSTEM_Mayar_Cinematic":
+        # Distinctive shoulder mantle, long front panels and a small hair ornament.
+        objs.append(capsule(name+"_MantleLeft",(-0.22,1.55,0.015),(0.0,1.43,0.015),0.055,outfit,16))
+        objs.append(capsule(name+"_MantleRight",(0.22,1.55,0.015),(0.0,1.43,0.015),0.055,outfit,16))
+        objs.append(capsule(name+"_CoatPanelLeft",(-0.12,1.22,-0.105),(-0.12,0.92,-0.095),0.035,outfit,12))
+        objs.append(capsule(name+"_CoatPanelRight",(0.12,1.22,-0.105),(0.12,0.92,-0.095),0.035,outfit,12))
+        objs.append(uv_sphere(name+"_HairOrnament",(-0.105,1.94,-0.035),(0.025,0.018,0.012),accent,16,10))
     for s in (-1,1):
         objs.append(capsule(name+"_Sleeve",(s*0.27,1.51,0),(s*0.30,1.20,0),0.082,CLOTH))
         objs.append(capsule(name+"_Glove",(s*0.31,0.90,0),(s*0.31,0.82,0),0.056,SHOES))
@@ -492,13 +508,32 @@ def add_walk_animation(arm):
             kp.interpolation="BEZIER"
         fc.modifiers.new("CYCLES")
 
+    mayar_greeting_action = None
+    if "Mayar" in arm.name:
+        mayar_greeting_action = bpy.data.actions.new("Mayar_Welcome_Gesture")
+        arm.animation_data.action = mayar_greeting_action
+        for frame, shoulder_angle, elbow_angle in ((1,0.0,0.0),(6,-0.18,-0.22),(12,-0.48,-0.42),(18,-0.32,-0.28),(26,0.0,0.0)):
+            upper = arm.pose.bones.get("upper_arm.R")
+            fore = arm.pose.bones.get("forearm.R")
+            hand = arm.pose.bones.get("hand.R")
+            if upper:
+                upper.rotation_mode="XYZ"; upper.rotation_euler.z=shoulder_angle
+                upper.keyframe_insert(data_path="rotation_euler",frame=frame,group="Welcome")
+            if fore:
+                fore.rotation_mode="XYZ"; fore.rotation_euler.z=elbow_angle
+                fore.keyframe_insert(data_path="rotation_euler",frame=frame,group="Welcome")
+            if hand:
+                hand.rotation_mode="XYZ"; hand.rotation_euler.x=0.12 if frame in (12,18) else 0.0
+                hand.keyframe_insert(data_path="rotation_euler",frame=frame,group="Welcome")
+        for fc in mayar_greeting_action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation="BEZIER"
     arm.animation_data.action=None
     for clip_name, clip_action in (
         ("Walk_Cycle",walk_action),("Run_Cycle",run_action),
         ("Idle_Breathing",idle_action),("Jump_Animation",jump_action),
         ("Attack_Animation",attack_action),("Block_Animation",block_action),
         ("Facial_Blink",blink_action),("Facial_Talking",talking_action)
-    ):
+    ) + ((("Mayar_Welcome_Gesture",mayar_greeting_action),) if mayar_greeting_action else ()):
         track=arm.animation_data.nla_tracks.new()
         track.name=clip_name
         track.strips.new(clip_name,1,clip_action)
@@ -595,8 +630,8 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
             groups["Boots"].append((obj,bone_name))
         elif "belt" in part_name:
             groups["Belt"].append((obj,"pelvis"))
-        elif "collar" in part_name or "button" in part_name:
-            groups["Trim"].append((obj,"chest"))
+        elif "collar" in part_name or "button" in part_name or "ornament" in part_name:
+            groups["Trim"].append((obj,"head" if "ornament" in part_name else "chest"))
         else:
             groups["Jacket"].append((obj,"chest"))
 
@@ -627,6 +662,11 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
 
     arm["system_character_type"]="humanoid"
     arm["system_rig"]="deform_armature"
+    if name == "SYSTEM_Mayar_Cinematic":
+        arm["system_identity"]="Mayar"
+        arm["system_role"]="cinematic_virtual_companion"
+        arm["system_visual_style"]="sapphire_formal_outfit_champagne_gold_trim_long_hair_teal_eyes"
+        arm["system_signature_animation"]="Mayar_Welcome_Gesture"
     arm["system_gender"]="female" if female else "male"
     arm["system_age_group"]=age_group
     arm["system_height_scale"]=age_scale
@@ -659,6 +699,7 @@ def main():
     generate_character("SYSTEM_Humanoid_Elder_Female",True,out,"elder")
     generate_character("SYSTEM_Humanoid_Child_Male",False,out,"child")
     generate_character("SYSTEM_Humanoid_Child_Female",True,out,"child")
+    generate_character("SYSTEM_Mayar_Cinematic",True,out,"adult")
 
 if __name__=="__main__":
     main()
