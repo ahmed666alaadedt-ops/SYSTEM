@@ -702,7 +702,7 @@ def generate_character(name, female, output, age_group="adult"):
 
     arm["system_identity_id"]="system_miyar" if female else "system_adam"
     arm["system_skin_tone"]="very_fair_ivory"
-    arm["system_skin_base_color"]="0.91,0.82,0.75"
+    arm["system_skin_base_color"]="0.95,0.89,0.84"
     arm["system_face_morph_targets"]="smile,confident,concerned,thinking,presenting,blink"
     arm["system_character_type"]="humanoid"
     arm["system_rig"]="deform_armature"
