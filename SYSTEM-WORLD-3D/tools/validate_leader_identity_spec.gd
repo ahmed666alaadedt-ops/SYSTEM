@@ -15,7 +15,7 @@ func _initialize() -> void:
 			return
 		var skin: Dictionary = profile.get("skin_material", {})
 		var tone: Color = skin.get("base_color", Color.BLACK)
-		if tone.r < 0.85 or tone.g < 0.74 or tone.b < 0.68:
+		if tone.r < 0.90 or tone.g < 0.82 or tone.b < 0.76:
 			_fail(leader_id + " skin material is outside fair ivory range")
 			return
 		var face: Dictionary = profile.get("facial_identity", {})
