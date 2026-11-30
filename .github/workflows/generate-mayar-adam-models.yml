@@ -1,0 +1,61 @@
+name: Generate Mayar and Adam assistant models
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/mayar-adam-cinematic-models-20261130
+    paths:
+      - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
+      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
+      - "SYSTEM-WORLD/tools/blender/validate_mayar_adam_glb.py"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-assistant-models:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-6 libxxf86vm1 libxfixes3 libxi6 \
+            libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+
+      - name: Install Blender 4.3.2
+        run: |
+          curl -L --fail --retry 3 \
+            https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz \
+            -o /tmp/blender.tar.xz
+          mkdir -p /opt/blender
+          tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          /opt/blender/blender --version
+
+      - name: Generate dedicated assistant models
+        run: |
+          /opt/blender/blender --background --factory-startup \
+            --python-exit-code 1 \
+            --python SYSTEM-WORLD/tools/blender/generate_mayar_adam.py -- \
+            --output SYSTEM-WORLD-3D/assets/assistants
+
+      - name: Validate exported GLB files
+        run: |
+          python3 SYSTEM-WORLD/tools/blender/validate_mayar_adam_glb.py \
+            SYSTEM-WORLD-3D/assets/assistants
+
+      - name: Upload assistant model artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-WORLD-Mayar-Adam-GLB
+          path: |
+            SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb
+            SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb
+            SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.blend
+            SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.blend
+          if-no-files-found: error
+          retention-days: 14
