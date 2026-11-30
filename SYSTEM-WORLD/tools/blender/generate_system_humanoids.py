@@ -244,6 +244,10 @@ def add_clothes(name):
         objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.264,0.395,0.164),outfit,32,20))
         objs.append(uv_sphere(name+"_ChestArmor",(0,1.48,-0.135),(0.235,0.145,0.047),MAYAR_ARMOR,32,20))
         objs.append(uv_sphere(name+"_AbdomenArmor",(0,1.285,-0.142),(0.205,0.105,0.035),MAYAR_ARMOR,28,16))
+        # Modest longline tactical overshirt panels add coverage over the hips and upper thighs while keeping the legs free for animation.
+        for side in (-1,1):
+            objs.append(uv_sphere(name+"_LonglineCoatPanel",(side*0.105,0.91,-0.082),(0.112,0.225,0.045),MAYAR_FABRIC,24,16))
+            objs.append(capsule(name+"_CoatPanelEdge",(side*0.19,1.08,-0.105),(side*0.19,0.76,-0.105),0.008,accent,10))
         objs.append(capsule(name+"_ChestStripeLeft",(-0.17,1.54,-0.171),(-0.035,1.43,-0.178),0.009,accent,12))
         objs.append(capsule(name+"_ChestStripeRight",(0.17,1.54,-0.171),(0.035,1.43,-0.178),0.009,accent,12))
         objs.append(uv_sphere(name+"_CollarArmor",(0,1.625,-0.035),(0.145,0.055,0.13),MAYAR_ARMOR,24,16))
@@ -612,7 +616,8 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
             name + suffix for suffix in (
                 "_ChestArmor", "_AbdomenArmor", "_ShoulderPadL", "_ShoulderPadR",
                 "_ForearmGuard", "_ThighArmor", "_KneeGuard", "_ShinGuard",
-                "_UtilityPouch", "_Holster", "_BackRig", "_CommsEarpiece"
+                "_UtilityPouch", "_Holster", "_BackRig", "_CommsEarpiece",
+                "_LonglineCoatPanel"
             )
         }
         missing_tactical_parts = sorted(required_tactical_parts - generated_part_names)
@@ -682,6 +687,8 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
             groups["Trim"].append((obj,"clavicle.L" if part_name.endswith("l") else "clavicle.R"))
         elif "forearm" in part_name:
             groups["Trim"].append((obj,"forearm.L" if obj.location.x < 0 else "forearm.R"))
+        elif "coatpanel" in part_name:
+            groups["Trousers"].append((obj,"thigh.L" if obj.location.x < 0 else "thigh.R"))
         elif "thigh" in part_name or "holster" in part_name:
             groups["Trousers"].append((obj,"thigh.L" if obj.location.x < 0 else "thigh.R"))
         elif "knee" in part_name or "shin" in part_name:
@@ -727,7 +734,8 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
         arm["system_role"]="cinematic_virtual_companion"
         arm["system_visual_style"]="graphite_tactical_armor_midnight_suit_cyan_accents_long_hair_teal_eyes"
         arm["system_outfit_id"]="mayar_elite_tactical_v1"
-        arm["system_outfit_coverage"]="full_coverage_combat_suit_with_segmented_armor"
+        arm["system_outfit_coverage"]="modest_full_coverage_tactical_suit_with_longline_hip_panels_and_segmented_armor"
+        arm["system_outfit_style"]="modern_elegant_non_revealing_female_operator"
         arm["system_armor_parts"]="chest,abdomen,shoulders,forearms,thighs,knees,shins"
         arm["system_equipment_parts"]="utility_belt,pouches,holsters,back_rig,comms_headset"
         arm["system_signature_animation"]="Mayar_Welcome_Gesture"
