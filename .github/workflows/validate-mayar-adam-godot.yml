@@ -6,6 +6,7 @@ on:
     branches:
       - feature/mayar-adam-cinematic-models-20261130
     paths:
+      - "SYSTEM-WORLD-3D/project.godot"
       - "SYSTEM-WORLD-3D/assets/assistants/**"
       - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
       - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
