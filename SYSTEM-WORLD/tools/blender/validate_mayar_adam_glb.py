@@ -58,7 +58,13 @@ def validate(path: Path, expected_identity: str):
     meshes = doc.get("meshes", [])
     skins = doc.get("skins", [])
     animations = {item.get("name", "") for item in doc.get("animations", [])}
-    materials = [item.get("name", "") for item in doc.get("materials", [])]
+    material_docs = doc.get("materials", [])
+    materials = [item.get("name", "") for item in material_docs]
+    skin_factors = [
+        item.get("pbrMetallicRoughness", {}).get("baseColorFactor", [])
+        for item in material_docs
+        if "skin" in item.get("name", "").lower()
+    ]
     if not nodes or not meshes or not skins:
         raise ValueError(f"{path.name}: expected nodes, meshes and a skinned rig")
     if not any("Rig" in node.get("name", "") for node in nodes):
@@ -68,8 +74,18 @@ def validate(path: Path, expected_identity: str):
     missing = sorted(REQUIRED_ANIMATIONS - animations)
     if missing:
         raise ValueError(f"{path.name}: missing animation clips: {', '.join(missing)}")
-    if not any("ivory" in name.lower() or "skin" in name.lower() for name in materials):
-        raise ValueError(f"{path.name}: expected dedicated skin material metadata")
+    if not skin_factors:
+        raise ValueError(f"{path.name}: skin material is missing")
+    # Confirm the exported material is genuinely light/fair, not just named so.
+    if not any(
+        len(factor) >= 3
+        and factor[0] >= 0.78
+        and factor[1] >= 0.68
+        and factor[2] >= 0.60
+        and factor[0] >= factor[1] >= factor[2]
+        for factor in skin_factors
+    ):
+        raise ValueError(f"{path.name}: exported skin color is not within the approved ivory range")
     return {
         "file": path.name,
         "identity": expected_identity,
@@ -80,6 +96,7 @@ def validate(path: Path, expected_identity: str):
         "joints": len(skins[0].get("joints", [])),
         "animations": sorted(animations),
         "materials": materials,
+        "skin_base_color_factors": skin_factors,
         "result": "PASS",
     }
 
