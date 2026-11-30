@@ -21,6 +21,7 @@ var sign_material: StandardMaterial3D
 var road_material: StandardMaterial3D
 var sidewalk_material: StandardMaterial3D
 var lamp_material: StandardMaterial3D
+var solar_material: StandardMaterial3D
 
 func _ready() -> void:
 	name = "BaghdadGroundUrbanDistrict"
@@ -104,6 +105,10 @@ func _create_materials() -> void:
 	lamp_material.albedo_color = Color(0.15, 0.17, 0.18)
 	lamp_material.metallic = 0.78
 	lamp_material.roughness = 0.3
+	solar_material = StandardMaterial3D.new()
+	solar_material.albedo_color = Color(0.035, 0.10, 0.17)
+	solar_material.metallic = 0.58
+	solar_material.roughness = 0.28
 
 func _build_bank_roads() -> void:
 	for bank_sign in [-1.0, 1.0]:
@@ -242,11 +247,16 @@ func _add_balconies(building: Node3D, width: float, depth: float, height: float,
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = balcony_mesh
 	var transforms: Array[Transform3D] = []
+	var rail_transforms: Array[Transform3D] = []
 	var floor_step := height / float(floors)
 	for floor_index in range(1, floors):
 		for column in [-1.0, 1.0]:
-			var position := Vector3(column * minf(width * 0.25, 7.0), floor_step * float(floor_index) + 0.15, depth * 0.5 + 0.65)
+			var balcony_x: float = float(column) * minf(width * 0.25, 7.0)
+			var balcony_y: float = floor_step * float(floor_index) + 0.15
+			var balcony_z: float = depth * 0.5 + 0.65
+			var position := Vector3(balcony_x, balcony_y, balcony_z)
 			transforms.append(Transform3D(Basis.IDENTITY, position))
+			rail_transforms.append(Transform3D(Basis.IDENTITY, Vector3(balcony_x, balcony_y + 0.48, balcony_z + 0.62)))
 	if transforms.is_empty():
 		return
 	multi.instance_count = transforms.size()
@@ -258,6 +268,21 @@ func _add_balconies(building: Node3D, width: float, depth: float, height: float,
 	balconies.material_override = balcony_material
 	balconies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	building.add_child(balconies)
+
+	var rail_mesh := BoxMesh.new()
+	rail_mesh.size = Vector3(3.55, 0.72, 0.12)
+	var rail_multi := MultiMesh.new()
+	rail_multi.transform_format = MultiMesh.TRANSFORM_3D
+	rail_multi.mesh = rail_mesh
+	rail_multi.instance_count = rail_transforms.size()
+	for index in range(rail_transforms.size()):
+		rail_multi.set_instance_transform(index, rail_transforms[index])
+	var rails := MultiMeshInstance3D.new()
+	rails.name = "FacadeBalconyRails"
+	rails.multimesh = rail_multi
+	rails.material_override = balcony_material
+	rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	building.add_child(rails)
 
 func _add_shopfront(building: Node3D, width: float, depth: float, height: float, seed_value: float) -> void:
 	var shop := MeshInstance3D.new()
@@ -305,6 +330,46 @@ func _add_rooftop_equipment(building: Node3D, width: float, depth: float, height
 	dish.position = Vector3(-width * 0.24, height + 1.2, depth * 0.18)
 	dish.material_override = balcony_material
 	building.add_child(dish)
+
+	var solar_mesh := BoxMesh.new()
+	solar_mesh.size = Vector3(2.8, 0.12, 1.7)
+	var solar_multi := MultiMesh.new()
+	solar_multi.transform_format = MultiMesh.TRANSFORM_3D
+	solar_multi.mesh = solar_mesh
+	var solar_transforms: Array[Transform3D] = []
+	for solar_x in [-3.2, 0.0, 3.2]:
+		for solar_z in [-2.0, 2.0]:
+			solar_transforms.append(Transform3D(Basis.IDENTITY, Vector3(float(solar_x), height + 0.82, float(solar_z))))
+	solar_multi.instance_count = solar_transforms.size()
+	for index in range(solar_transforms.size()):
+		solar_multi.set_instance_transform(index, solar_transforms[index])
+	var solar_array := MultiMeshInstance3D.new()
+	solar_array.name = "RooftopSolarPanels"
+	solar_array.multimesh = solar_multi
+	solar_array.material_override = solar_material
+	solar_array.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	building.add_child(solar_array)
+
+	var ac_mesh := BoxMesh.new()
+	ac_mesh.size = Vector3(1.15, 0.78, 0.58)
+	var ac_multi := MultiMesh.new()
+	ac_multi.transform_format = MultiMesh.TRANSFORM_3D
+	ac_multi.mesh = ac_mesh
+	var ac_transforms: Array[Transform3D] = []
+	for floor_index in range(1, floors):
+		var ac_y := (height / float(floors)) * float(floor_index) + 0.55
+		for ac_column in [-1.0, 1.0]:
+			var ac_position := Vector3(float(ac_column) * minf(width * 0.30, 8.0), ac_y, -depth * 0.5 - 0.34)
+			ac_transforms.append(Transform3D(Basis.IDENTITY, ac_position))
+	ac_multi.instance_count = ac_transforms.size()
+	for index in range(ac_transforms.size()):
+		ac_multi.set_instance_transform(index, ac_transforms[index])
+	var ac_units := MultiMeshInstance3D.new()
+	ac_units.name = "FacadeAirConditioners"
+	ac_units.multimesh = ac_multi
+	ac_units.material_override = balcony_material
+	ac_units.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	building.add_child(ac_units)
 
 func _add_street_lamp(parent: Node3D, position: Vector3) -> void:
 	var pole := MeshInstance3D.new()
