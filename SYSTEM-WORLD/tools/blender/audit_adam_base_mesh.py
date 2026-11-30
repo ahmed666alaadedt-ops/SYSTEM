@@ -13,7 +13,7 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--report", required=True)
-    parser.add_argument("--character", choices=("adam", "mayar"), default="adam")
+    parser.add_argument("--character", choices=("adam", "mayar", "female_comparison"), default="adam")
     parser.add_argument("--expected-bones", type=int, default=0)
     return parser.parse_args(argv)
 
