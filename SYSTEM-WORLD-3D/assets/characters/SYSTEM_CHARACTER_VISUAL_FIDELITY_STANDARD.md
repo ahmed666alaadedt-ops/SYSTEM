@@ -24,6 +24,8 @@ Maintain six editable base body families:
 
 Age, height, weight, facial identity, hair, and other appearance options are independent character parameters, not hard-coded into one body mesh. Share rigs, skeleton conventions, clothing patterns, and animation systems where technically appropriate without flattening the visible differences between body families.
 
+**Age boundary:** all six foundational body families represent adults only. Do not include child or elderly bodies among these six. Child and elderly character models are permitted only in the separate general-NPC population system; they must not be counted as part of the six foundational families.
+
 ## 4. Hair, clothing, and equipment
 
 - Hair must have a believable hairline, layered volume, strand or groom detail appropriate to camera distance, and natural motion.
