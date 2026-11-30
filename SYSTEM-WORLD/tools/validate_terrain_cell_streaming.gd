@@ -74,7 +74,7 @@ func _run_tests() -> void:
 	assert(churn_streamer.pending_loads.has(Vector2i(4, 1)), "New player cell must be queued after rapid movement.")
 	assert(not churn_streamer.pending_loads.has(Vector2i(0, 1)), "Obsolete peripheral load must be discarded.")
 	assert(churn_streamer.pending_unloads.has(Vector2i(0, 1)), "Old loaded cell must be queued for reclamation.")
-	var before_churn_count := churn_streamer.loaded_cells.size()
+	var before_churn_count: int = churn_streamer.loaded_cells.size()
 	churn_streamer._process_cell_queue()
 	assert(churn_streamer.loaded_cells.has(Vector2i(4, 1)), "Current player cell must load before stale-cell cleanup.")
 	assert(churn_streamer.loaded_cells.size() <= before_churn_count + 1, "A single queue tick exceeded the one-cell operation budget.")
