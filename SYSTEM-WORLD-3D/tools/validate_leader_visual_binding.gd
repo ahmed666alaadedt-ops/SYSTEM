@@ -277,7 +277,7 @@ func _run() -> void:
 		if str(binder.call("get_visual_status")) != "wrong_identity_asset_path":
 			_fail(str(spec.name) + " did not reject the other leader's identity folder")
 			return
-		if rejected_signal_count != 6:
+		if rejected_signal_count != 7:
 			_fail(str(spec.name) + " did not emit a rejection signal for the wrong identity folder")
 			return
 
