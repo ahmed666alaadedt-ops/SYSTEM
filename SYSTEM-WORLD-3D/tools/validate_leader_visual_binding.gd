@@ -332,9 +332,15 @@ func _run() -> void:
 		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "metadata_only_visual_adapter_missing":
 			_fail(str(spec.name) + " did not expose the metadata-only outfit visual limitation")
 			return
+		if bool(binder.call("apply_expression_visuals", "happy")):
+			_fail(str(spec.name) + " reported an expression applied without a visual expression adapter")
+			return
+		if str(attached_model.get_meta("system_expression_visual_status", "")) != "metadata_only_expression_adapter_missing":
+			_fail(str(spec.name) + " did not expose the metadata-only expression limitation")
+			return
 		# Install a QA-only adapter on the temporary fixture to prove both success and rejection paths.
 		var adapter_script := GDScript.new()
-		adapter_script.source_code = "extends Node3D\nvar accept_system_outfit := true\nfunc apply_system_outfit(_outfit_data: Dictionary, _world_id: String, _outfit_id: String = \"\") -> bool:\n\treturn accept_system_outfit\n"
+		adapter_script.source_code = "extends Node3D\nvar accept_system_outfit := true\nvar accept_system_expression := true\nfunc apply_system_outfit(_outfit_data: Dictionary, _world_id: String, _outfit_id: String = \"\") -> bool:\n\treturn accept_system_outfit\nfunc apply_system_expression(_expression_name: String) -> bool:\n\treturn accept_system_expression\n"
 		if adapter_script.reload() != OK:
 			_fail(str(spec.name) + " could not compile the temporary outfit adapter fixture")
 			return
@@ -354,6 +360,20 @@ func _run() -> void:
 		if str(attached_model.get_meta("system_outfit_visual_status", "")) != "visual_outfit_adapter_rejected" or str(binder.get_meta("system_outfit_visual_status", "")) != "visual_outfit_adapter_rejected":
 			_fail(str(spec.name) + " did not publish adapter rejection status on both binder and attached model")
 			return
+		if not bool(binder.call("apply_expression_visuals", "happy")):
+			_fail(str(spec.name) + " did not accept a successful visual expression adapter response")
+			return
+		if str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_applied" or str(binder.get_meta("system_expression_visual_status", "")) != "visual_expression_applied":
+			_fail(str(spec.name) + " did not publish successful expression status on binder and model")
+			return
+		attached_model.set("accept_system_expression", false)
+		if bool(binder.call("apply_expression_visuals", "concerned")):
+			_fail(str(spec.name) + " reported success after the expression adapter rejected the expression")
+			return
+		if str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_adapter_rejected" or str(binder.get_meta("system_expression_visual_status", "")) != "visual_expression_adapter_rejected":
+			_fail(str(spec.name) + " did not publish expression adapter rejection status on binder and model")
+			return
+		attached_model.set("accept_system_expression", true)
 		if str(binder.call("get_visual_status")) != "approved_model_attached" or not bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " outfit adapter rejection corrupted the approved model attachment state")
 			return
@@ -387,7 +407,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true skinned_mesh_binding_required=true invalid_skin_bind_rejected=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true metadata_only_without_adapter=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true skinned_mesh_binding_required=true invalid_skin_bind_rejected=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true visual_expression_adapter_contract=true metadata_only_without_adapter=true")
 	quit(0)
 
 
