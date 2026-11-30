@@ -766,6 +766,28 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
         bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_skins=True,export_apply=True)
         print("GENERATED_CHARACTER",name,glb)
 
+def generate_mayar_mobile_budget(name, female, output):
+    """Generate Mayar with a dedicated lower tessellation cap for Android."""
+    original_uv_sphere = uv_sphere
+    original_capsule = capsule
+
+    def mobile_uv_sphere(obj_name, loc, scale, mat, segments=16, rings=12):
+        return original_uv_sphere(obj_name, loc, scale, mat,
+                                  min(segments, 14), min(rings, 10))
+
+    def mobile_capsule(obj_name, a, b, radius, mat, vertices=16):
+        return original_capsule(obj_name, a, b, radius, mat,
+                                 min(vertices, 10))
+
+    globals()["uv_sphere"] = mobile_uv_sphere
+    globals()["capsule"] = mobile_capsule
+    try:
+        generate_character(name, female, output, "adult")
+    finally:
+        globals()["uv_sphere"] = original_uv_sphere
+        globals()["capsule"] = original_capsule
+
+
 def main():
     args=parse_args()
     out=os.path.abspath(args.output)
@@ -775,7 +797,7 @@ def main():
     generate_character("SYSTEM_Humanoid_Elder_Female",True,out,"elder")
     generate_character("SYSTEM_Humanoid_Child_Male",False,out,"child")
     generate_character("SYSTEM_Humanoid_Child_Female",True,out,"child")
-    generate_character("SYSTEM_Mayar_Cinematic",True,out,"adult")
+    generate_mayar_mobile_budget("SYSTEM_Mayar_Cinematic",True,out)
 
 if __name__=="__main__":
     main()
