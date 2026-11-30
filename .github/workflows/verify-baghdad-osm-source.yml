@@ -372,8 +372,9 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
-          "$GODOT" --headless --editor --path "$PROJECT" --import
-          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_osm_runtime.gd
+          set -o pipefail
+          "$GODOT" --headless --editor --path "$PROJECT" --import 2>&1 | tee "$RUNNER_TEMP/baghdad-osm-godot-import.log"
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_osm_runtime.gd 2>&1 | tee "$RUNNER_TEMP/baghdad-osm-runtime-validation.log"
 
       - name: Add attribution and source notes
         shell: bash
@@ -405,5 +406,7 @@ jobs:
             ${{ runner.temp }}/baghdad-source/baghdad-metric-cell-pack-bridge-extended.zip
             ${{ runner.temp }}/baghdad-source/ATTRIBUTION.txt
             ${{ runner.temp }}/baghdad-source/iraq.osm.pbf.sha256
+            ${{ runner.temp }}/baghdad-osm-godot-import.log
+            ${{ runner.temp }}/baghdad-osm-runtime-validation.log
           if-no-files-found: error
           retention-days: 90
