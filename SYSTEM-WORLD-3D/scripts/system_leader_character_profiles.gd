@@ -26,7 +26,7 @@ const ADAM := {
 	"id":"system_adam","display_name":"آدم","role":"قائد برج القوة","gender":"male","age_group":"adult",
 	"skin_tone":"very_fair_ivory",
 	"skin_description":"بشرة بيضاء فاتحة جداً بلون عاجي طبيعي؛ ليست سمراء ولا حنطاوية ولا داكنة.",
-	"skin_material":{"base_color":Color(0.91,0.82,0.75),"roughness":0.48,"subsurface_scattering":true},
+	"skin_material":{"base_color":Color(0.94,0.87,0.81),"roughness":0.48,"subsurface_scattering":true},
 	"hair_color":"black","hair_style":"medium","face":"حاد",
 	"facial_identity":{
 		"face_shape":"defined_angular_oval","jaw":"strong_defined_masculine_jaw","cheeks":"subtle_defined_cheekbones",
