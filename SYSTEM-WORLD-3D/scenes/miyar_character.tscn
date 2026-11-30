@@ -1,11 +1,12 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/miyar_personality_controller.gd" id="1_controller"]
-[ext_resource type="PackedScene" path="res://assets/assistants/SYSTEM_Mayar.glb" id="2_mayar_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/SYSTEM_Mayar_Cinematic.glb" id="2_mayar_model"]
 
 [node name="Miyar" type="Node3D"]
 script = ExtResource("1_controller")
 animation_player_path = NodePath("CharacterModelRoot/MayarCinematicModel/AnimationPlayer")
+walk_animation = &"Walk_Cycle"
 voice_player_path = NodePath("VoicePlayer")
 follow_target_path = NodePath("FollowTarget")
 
