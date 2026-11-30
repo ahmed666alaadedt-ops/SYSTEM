@@ -40,7 +40,6 @@ func _ready() -> void:
 		return
 	_create_materials()
 	_build_hunter_tower()
-	_build_power_tower()
 	_build_business_tower()
 	_build_shopping_tower()
 	_build_antiques_heritage_tower()
