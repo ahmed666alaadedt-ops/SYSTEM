@@ -55,7 +55,8 @@ jobs:
           blender --background --factory-startup --python-exit-code 1 \
             --python SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py -- \
             --input "$RUNNER_TEMP/system-characters" \
-            --output "$RUNNER_TEMP/adam-mayar-preview"
+            --output "$RUNNER_TEMP/adam-mayar-preview" \
+            --profiles SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json
 
       - name: Upload real Blender renders and source models
         uses: actions/upload-artifact@v4
@@ -65,5 +66,6 @@ jobs:
             ${{ runner.temp }}/adam-mayar-preview/*.png
             ${{ runner.temp }}/system-characters/*.glb
             ${{ runner.temp }}/system-characters/*.blend
+            SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json
           if-no-files-found: error
           retention-days: 14
