@@ -99,14 +99,14 @@ def enable_cinematic_mesh_resolution():
         # globally oversubdividing every facial and clothing primitive.
         return original_uv_sphere(
             name, loc, scale, mat,
-            segments=min(segments, 16), rings=min(rings, 12)
+            segments=min(segments, 14), rings=min(rings, 10)
         )
 
     def detailed_capsule(name, a, b, radius, mat, vertices=16):
         # Hair strands and suit piping are numerous; cap radial tessellation
         # to avoid a >85k-triangle GLB while preserving the rig and animation.
         return original_capsule(
-            name, a, b, radius, mat, vertices=min(vertices, 12)
+            name, a, b, radius, mat, vertices=min(vertices, 10)
         )
 
     base.uv_sphere = detailed_uv_sphere
