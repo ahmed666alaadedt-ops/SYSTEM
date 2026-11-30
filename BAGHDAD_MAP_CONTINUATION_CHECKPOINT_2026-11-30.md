@@ -18,15 +18,15 @@ Working branch: `feature/world-map-streaming-continuation-20261130`
   - Baghdad tower landmarks/lobby: passed.
   - Baghdad ground buildings and Republic Bridge validator: passed.
   - Hunter guide/tunnel entry, continuous exam and tower operations: passed.
-  - At last check, the overall job was still in the terrain-cell streaming regression step; do not claim the entire canonical workflow completed.
-- Fresh OSM source/runtime workflow run: [46453056036](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46453056036) — **success**.
+  - Latest canonical run [46454433011](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46454433011): Godot import, Baghdad tower landmarks, ground buildings/bridge, Hunter guide/tunnel, continuous exam all passed; tower operations was still running at last check. Do not claim the entire canonical workflow completed.
+- Fresh OSM source/runtime workflow runs: [46453056036](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46453056036) and [46454225667](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46454225667) — **success**. The latest run also verified balcony rails.
   - OSM boundary relation 5638803 verified.
   - Republic Bridge ways 1077808833, 4080878, 754157537 and Tigris way 24709603 verified against the fresh snapshot.
   - Snapshot timestamp: `2026-11-29T23:14:37Z`.
   - Municipality bounds (WGS84): west 44.1846152, south 33.1797569, east 44.5699963, north 33.4868251.
   - Full municipal clip source counts include 41,697 buildings, 64,636 roads, 1,061 waterways, 852 bridges, 5,186 landuse features, 17,062 amenities, 970 railway features, 782 natural-water features and 188 entrances.
   - The runtime cell pack is deliberately a **core + Republic Bridge subset**, not the entire municipality: 200 m cells, bounds `[-2,20,-9,2]`, 276 occupied cells, 1,563 emitted building parts, 3,937 road parts, 215 bridge parts, 47 entrance points, pack size 537,154 bytes.
-  - Godot OSM runtime test passed: center cell had 31 road meshes, 10 buildings, 15 landuse meshes and 10 building collisions; synthetic apartment facade regression produced 42 windows, 24 balconies and one rooftop tank; Republic Bridge cell rendered both centerlines and the Tigris.
+  - Godot OSM runtime test passed: center cell had 31 road meshes, 10 buildings, 15 landuse meshes and 10 building collisions; synthetic apartment facade regression produced 42 windows, 24 balconies, 24 balcony rails and one rooftop tank; Republic Bridge cell rendered both centerlines and the Tigris.
 - OSM artifact: [SYSTEM-WORLD-Baghdad-OSM-boundary-candidate](https://github.com/ahmed666alaadedt-ops/SYSTEM/actions/runs/46453056036/artifacts/15394298970).
 
 ## Important remaining scope
