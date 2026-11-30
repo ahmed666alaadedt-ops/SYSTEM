@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/mayar-adam-cinematic-models-20261130
     paths:
       - "SYSTEM-WORLD-3D/**"
       - ".github/workflows/godot-android.yml"
