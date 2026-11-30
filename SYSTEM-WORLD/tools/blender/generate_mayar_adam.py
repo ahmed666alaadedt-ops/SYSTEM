@@ -125,23 +125,97 @@ ACTIVE_PROFILE = None
 
 
 def _cinematic_build_body(name, female=False):
-    body = _ORIGINAL_BUILD_BODY(name, female)
+    """Build a continuous anatomical silhouette instead of overlapping body balls.
+
+    Coordinates remain in the source rig's Y-up convention. The torso, pelvis,
+    neck and skull are lofted as one smooth surface; limbs are fused into it by
+    voxel remeshing so the result deforms as a single weighted body mesh.
+    """
     profile = ACTIVE_PROFILE or {}
-    torso_width = 0.88 if profile.get("id") == "miyar" else 0.93
-    head_width = 0.90 if profile.get("id") == "miyar" else 0.92
-    head_height = 0.86 if profile.get("id") == "miyar" else 0.88
-    for vertex in body.data.vertices:
-        x, y, z = vertex.co
-        if 1.10 < y < 1.62 and abs(x) < 0.27:
-            vertex.co.x *= torso_width
-        head_weight = max(0.0, min(1.0, (y - 1.63) / 0.11))
-        if head_weight > 0.0:
-            factor_x = 1.0 - (1.0 - head_width) * head_weight
-            factor_y = 1.0 - (1.0 - head_height) * head_weight
-            vertex.co.x *= factor_x
-            vertex.co.y = 1.82 + (y - 1.82) * factor_y
-            vertex.co.z *= 1.0 - 0.08 * head_weight
-    body.data.update()
+    female_shape = bool(female or profile.get("id") == "miyar")
+    # (height, half-width, half-depth, depth-centre). Closely spaced rings
+    # describe waist, ribcage, shoulders, neck, jaw and cranium deliberately.
+    rings = [
+        (0.775, 0.105, 0.090, 0.000),
+        (0.835, 0.145, 0.112, 0.000),
+        (0.925, 0.185, 0.125, 0.000),
+        (1.015, 0.180, 0.120, 0.000),
+        (1.105, 0.145, 0.105, 0.000),
+        (1.205, 0.150, 0.105, 0.000),
+        (1.315, 0.195 if female_shape else 0.215, 0.125, 0.000),
+        (1.405, 0.235 if female_shape else 0.255, 0.145, 0.000),
+        (1.485, 0.255 if female_shape else 0.285, 0.145, 0.000),
+        (1.535, 0.205 if female_shape else 0.235, 0.125, 0.000),
+        (1.585, 0.090, 0.082, 0.000),
+        (1.650, 0.068, 0.070, 0.000),
+        (1.690, 0.078, 0.075, 0.000),
+        (1.725, 0.092, 0.085, -0.002),
+        (1.765, 0.112, 0.103, -0.003),
+        (1.815, 0.132, 0.119, 0.000),
+        (1.875, 0.139, 0.124, 0.006),
+        (1.925, 0.122, 0.112, 0.010),
+        (1.965, 0.075, 0.072, 0.010),
+        (1.980, 0.018, 0.020, 0.010),
+    ]
+    segments = 32
+    verts, faces = [], []
+    for y, rx, rz, zc in rings:
+        for index in range(segments):
+            angle = (2.0 * math.pi * index) / segments
+            verts.append((rx * math.cos(angle), y, zc + rz * math.sin(angle)))
+    for row in range(len(rings) - 1):
+        for col in range(segments):
+            a = row * segments + col
+            b = row * segments + (col + 1) % segments
+            c = (row + 1) * segments + (col + 1) % segments
+            d = (row + 1) * segments + col
+            faces.append((a, b, c, d))
+    faces.append(tuple(range(segments - 1, -1, -1)))
+    last = (len(rings) - 1) * segments
+    faces.append(tuple(last + i for i in range(segments)))
+    mesh = bpy.data.meshes.new(name + "_AnatomicalSurface")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(base.SKIN)
+    mesh.update()
+    torso = bpy.data.objects.new(name + "_Torso", mesh)
+    bpy.context.collection.objects.link(torso)
+    parts = [torso]
+    # Shoulder-to-elbow and elbow-to-wrist proportions follow the rig joints.
+    for side in (-1, 1):
+        parts.append(base.capsule(name + "_UpperArm", (side*0.235,1.49,0.0),
+                                  (side*0.295,1.18,0.0), 0.064, base.SKIN, 16))
+        parts.append(base.capsule(name + "_Forearm", (side*0.295,1.18,0.0),
+                                  (side*0.310,0.91,-0.004), 0.047, base.SKIN, 16))
+        parts.append(base.uv_sphere(name + "_Palm", (side*0.31,0.855,-0.01),
+                                    (0.048,0.075,0.032), base.SKIN, 20, 14))
+        thigh_radius = 0.088 if female_shape else 0.083
+        parts.append(base.capsule(name + "_Thigh", (side*0.12,0.96,0.0),
+                                  (side*0.13,0.53,0.0), thigh_radius, base.SKIN, 16))
+        parts.append(base.capsule(name + "_Calf", (side*0.13,0.53,0.0),
+                                  (side*0.13,0.14,0.0), 0.052, base.SKIN, 16))
+        parts.append(base.uv_sphere(name + "_Foot", (side*0.13,0.105,-0.075),
+                                    (0.064,0.052,0.135), base.SKIN, 20, 14))
+    bpy.ops.object.select_all(action="DESELECT")
+    for part in parts:
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = torso
+    bpy.ops.object.join()
+    body = bpy.context.object
+    body.name = name + "_Body"
+    body.data.remesh_voxel_size = 0.018
+    bpy.ops.object.voxel_remesh()
+    smooth = body.modifiers.new("Anatomical surface relaxation", "SMOOTH")
+    smooth.factor = 0.72
+    smooth.iterations = 3
+    polish = body.modifiers.new("Silhouette polish", "SUBSURF")
+    polish.levels = 1
+    polish.render_levels = 1
+    decimate = body.modifiers.new("Android polygon budget", "DECIMATE")
+    decimate.ratio = 0.82
+    for polygon in body.data.polygons:
+        polygon.use_smooth = True
+    body["system_body_surface"] = "continuous_anatomical_loft"
+    body["system_body_profile"] = "female_proportions" if female_shape else "male_proportions"
     return body
 
 
