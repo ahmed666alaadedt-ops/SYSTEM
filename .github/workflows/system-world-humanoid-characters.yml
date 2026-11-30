@@ -1,4 +1,5 @@
 name: SYSTEM WORLD Cinematic Humanoid Character Generator
+# Explicit feature-branch run checkpoint: generate and validate the Mayar cinematic GLB without touching main.
 
 on:
   push:
