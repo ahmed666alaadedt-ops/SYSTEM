@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
+      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
       - "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
       - ".github/workflows/adam-mayar-blender-preview.yml"
   push:
@@ -13,6 +14,7 @@ on:
       - feature/npc-autonomous-appearance-world-map-20261130
     paths:
       - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
+      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
       - "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
       - ".github/workflows/adam-mayar-blender-preview.yml"
   workflow_dispatch:
@@ -27,7 +29,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Checkout isolated character work branch
         uses: actions/checkout@v4
