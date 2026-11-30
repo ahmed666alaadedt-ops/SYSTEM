@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render neutral full-body and portrait review images from assistant Blender sources."""
+"""Render neutral full-body and portrait review images from assistant Blender sources. Models use Z-up after export assembly."""
 import argparse
 import math
 import os
@@ -18,7 +18,7 @@ def args():
 def aim(obj, target):
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
 
-def area_light(name, location, energy, size, color, target=(0, 1.0, 0)):
+def area_light(name, location, energy, size, color, target=(0, 0, 1.0)):
     data = bpy.data.lights.new(name, "AREA")
     data.energy = energy
     data.shape = "DISK"
@@ -49,15 +49,15 @@ def make_studio():
     floor_mat.use_nodes = True
     floor_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.045, 0.055, 0.075, 1)
     floor_mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.82
-    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, -0.015, 0), rotation=(math.pi / 2, 0, 0))
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.015))
     floor = bpy.context.object
     floor.name = "REVIEW_ONLY_StudioFloor"
     floor.data.materials.append(floor_mat)
 
-    area_light("REVIEW_Key", ( -3.5, 4.5, -4.0), 850, 4.0, (1.0, 0.82, 0.68))
-    area_light("REVIEW_Fill", ( 3.5, 2.8, -3.0), 600, 3.5, (0.68, 0.80, 1.0))
-    area_light("REVIEW_Rim", ( 0.5, 3.5, 2.8), 1000, 3.0, (1.0, 0.72, 0.48))
-    area_light("REVIEW_Front", (0.0, 1.9, -4.0), 180, 2.0, (1.0, 1.0, 1.0))
+    area_light("REVIEW_Key", (-3.5, -4.5, 4.0), 850, 4.0, (1.0, 0.82, 0.68))
+    area_light("REVIEW_Fill", (3.5, -2.8, 3.0), 600, 3.5, (0.68, 0.80, 1.0))
+    area_light("REVIEW_Rim", (0.5, 3.5, 2.8), 1000, 3.0, (1.0, 0.72, 0.48))
+    area_light("REVIEW_Front", (0.0, -1.9, 4.0), 180, 2.0, (1.0, 1.0, 1.0))
 
 def render_view(name, target, location, lens, resolution, output):
     started = __import__("time").monotonic()
@@ -89,8 +89,8 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(source))
         make_studio()
         prefix = Path(a.output_dir) / identity.lower()
-        render_view(identity + "_FullBody", (0, 1.0, 0), (2.45, 1.55, -6.8), 52, (900, 1200), str(prefix) + "_full.png")
-        render_view(identity + "_Portrait", (0, 1.78, 0), (0.45, 1.88, -2.25), 72, (900, 900), str(prefix) + "_portrait.png")
+        render_view(identity + "_FullBody", (0, 0, 1.0), (2.45, -6.8, 1.55), 52, (900, 1200), str(prefix) + "_full.png")
+        render_view(identity + "_Portrait", (0, 0, 1.78), (0.45, -2.25, 1.88), 72, (900, 900), str(prefix) + "_portrait.png")
         print("ASSISTANT_VISUAL_REVIEW_RENDERED", identity, flush=True)
 
 if __name__ == "__main__":
