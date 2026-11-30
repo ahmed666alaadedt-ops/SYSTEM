@@ -31,7 +31,7 @@ def material(name, color, roughness=0.72, metallic=0.0):
         bs.inputs["Subsurface Weight"].default_value = 0.08
     return m
 
-SKIN = material("Skin - very fair ivory", (0.91, 0.82, 0.75), 0.48)
+SKIN = material("Skin - very fair ivory", (0.95, 0.89, 0.84), 0.48)
 HAIR = material("Hair - deep brown", (0.025, 0.012, 0.009), 0.78)
 CLOTH = material("Cloth - signature black", (0.018, 0.014, 0.026), 0.72)
 TRIM = material("Trim - brushed gold", (0.52, 0.29, 0.075), 0.38, 0.55)
