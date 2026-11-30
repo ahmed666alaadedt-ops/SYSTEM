@@ -7,6 +7,7 @@ class_name SystemNPCCharacterModel
 const FALLBACK_VISUAL = preload("res://scripts/npc_humanoid_visual.gd")
 const MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Male.glb"
 const FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Female.glb"
+const MAYAR_BASE_MODEL_PATH := "res://assets/characters/SYSTEM_Mayar_Base_Female.glb"
 const ELDER_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Male.glb"
 const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Female.glb"
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
@@ -59,10 +60,15 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		# Keep the civilian-only rule consistent in both imported and fallback models.
 		appearance_profile["job"] = "civilian"
 		appearance_profile["occupation"] = "civilian"
+	var is_mayar_character := bool(profile.get("is_mayar", false)) or str(profile.get("character_id", "")).to_lower() in ["mayar", "ميار"]
 	if age_group == "child":
 		selected_model_path = CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH
 	elif age_group == "elder":
 		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
+	elif is_mayar_character and is_female and FileAccess.file_exists(MAYAR_BASE_MODEL_PATH):
+		# Use the owner's preserved Mayar base mesh when it has been installed.
+		# Until then, retain the existing generated female GLB fallback.
+		selected_model_path = MAYAR_BASE_MODEL_PATH
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
