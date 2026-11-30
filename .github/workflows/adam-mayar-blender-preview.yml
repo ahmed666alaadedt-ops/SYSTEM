@@ -1,0 +1,56 @@
+name: Adam and Mayar Blender Visual Review
+
+on:
+  push:
+    branches:
+      - feature/npc-autonomous-appearance-world-map-20261130
+    paths:
+      - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
+      - ".github/workflows/adam-mayar-blender-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adam-mayar-blender-preview
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout isolated character work branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender 4.3.2
+        uses: bradyajohnston/setup-blender@v5
+        with:
+          version: 4.3.2
+
+      - name: Generate the existing six rigged base models
+        run: |
+          mkdir -p "$RUNNER_TEMP/system-characters"
+          blender --background --factory-startup --python-exit-code 1 \
+            --python SYSTEM-WORLD/tools/blender/generate_system_humanoids.py -- \
+            --output "$RUNNER_TEMP/system-characters"
+
+      - name: Render Adam and Mayar review images
+        run: |
+          mkdir -p "$RUNNER_TEMP/adam-mayar-preview"
+          blender --background --factory-startup --python-exit-code 1 \
+            --python SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py -- \
+            --input "$RUNNER_TEMP/system-characters" \
+            --output "$RUNNER_TEMP/adam-mayar-preview"
+
+      - name: Upload real Blender renders and source models
+        uses: actions/upload-artifact@v4
+        with:
+          name: adam-mayar-blender-visual-review
+          path: |
+            ${{ runner.temp }}/adam-mayar-preview/*.png
+            ${{ runner.temp }}/system-characters/*.glb
+            ${{ runner.temp }}/system-characters/*.blend
+          if-no-files-found: error
+          retention-days: 14
