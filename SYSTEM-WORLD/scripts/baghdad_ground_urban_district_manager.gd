@@ -199,6 +199,7 @@ func _create_building(node_name: String, point: Vector2, ground_y: float, width:
 	_add_balconies(building, width, depth, height, floors)
 	_add_shopfront(building, width, depth, height, seed_value)
 	_add_rooftop_equipment(building, width, depth, height, seed_value)
+	building_count += 1
 
 func _add_facade_windows(building: Node3D, width: float, depth: float, height: float, floors: int) -> void:
 	var window_mesh := BoxMesh.new()
