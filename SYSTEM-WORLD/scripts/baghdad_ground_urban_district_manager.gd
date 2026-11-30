@@ -108,7 +108,7 @@ func _create_materials() -> void:
 func _build_bank_roads() -> void:
 	for bank_sign in [-1.0, 1.0]:
 		for road_offset in [245.0, 405.0]:
-			var center := bridge_anchor + river_axis * bank_sign * road_offset
+			var center: Vector2 = bridge_anchor + river_axis * float(bank_sign) * float(road_offset)
 			var road_root := Node3D.new()
 			road_root.name = "BaghdadBankRoad_%s_%03d" % ["East" if bank_sign > 0.0 else "West", int(road_offset)]
 			road_root.position = Vector3(center.x, 0.0, center.y)
