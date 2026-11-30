@@ -231,6 +231,26 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary empty-skeleton QA fixture")
 			return
 
+		# A populated Skeleton3D is insufficient unless a renderable mesh has
+		# a Skin with valid binds that resolve to that exact skeleton.
+		var unskinned_path := "res://assets/leaders/" + expected_leader_folder + "/.system_unskinned_mesh_fixture.tscn"
+		if not _create_test_unskinned_scene(unskinned_path):
+			_fail(str(spec.name) + " could not create the temporary unskinned-mesh QA fixture")
+			return
+		if bool(binder.call("attach_approved_model", unskinned_path)):
+			_fail(str(spec.name) + " accepted a mesh that is not bound to its skeleton")
+			return
+		if str(binder.call("get_visual_status")) != "invalid_approved_asset_geometry" or rejected_signal_count != 5:
+			_fail(str(spec.name) + " did not reject a mesh without a valid Skin binding")
+			return
+		if bool(binder.call("has_approved_model")):
+			_fail(str(spec.name) + " mounted an unskinned mesh as an approved leader model")
+			return
+		var unskinned_remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(unskinned_path))
+		if unskinned_remove_error != OK:
+			_fail(str(spec.name) + " could not remove the temporary unskinned-mesh QA fixture")
+			return
+
 		var wrong_identity_folder := "adam" if str(spec.id) == "system_miyar" else "miyar"
 		if bool(binder.call("attach_approved_model", "res://assets/leaders/" + wrong_identity_folder + "/wrong_identity.glb")):
 			_fail(str(spec.name) + " accepted an asset from the other leader's identity folder")
@@ -238,7 +258,7 @@ func _run() -> void:
 		if str(binder.call("get_visual_status")) != "wrong_identity_asset_path":
 			_fail(str(spec.name) + " did not reject the other leader's identity folder")
 			return
-		if rejected_signal_count != 5:
+		if rejected_signal_count != 6:
 			_fail(str(spec.name) + " did not emit a rejection signal for the wrong identity folder")
 			return
 
@@ -249,7 +269,7 @@ func _run() -> void:
 		if str(binder.call("get_visual_status")) != "wrong_identity_asset_path":
 			_fail(str(spec.name) + " did not reject a normalized path outside its identity folder")
 			return
-		if rejected_signal_count != 6 or bool(binder.call("has_approved_model")):
+		if rejected_signal_count != 7 or bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " did not safely reject the identity-folder traversal attempt")
 			return
 
@@ -348,7 +368,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true metadata_only_without_adapter=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true skinned_mesh_binding_required=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true metadata_only_without_adapter=true")
 	quit(0)
 
 
@@ -383,6 +403,10 @@ func _create_test_approved_scene(path: String) -> bool:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "CharacterMesh"
 	mesh_instance.mesh = BoxMesh.new()
+	mesh_instance.skeleton = NodePath("../Skeleton3D")
+	var skin := Skin.new()
+	skin.add_bind(0, Transform3D.IDENTITY)
+	mesh_instance.skin = skin
 	model_root.add_child(mesh_instance)
 	mesh_instance.owner = model_root
 	var player := AnimationPlayer.new()
@@ -408,6 +432,27 @@ func _create_test_empty_scene(path: String) -> bool:
 	var packed := PackedScene.new()
 	var pack_error := packed.pack(empty_root)
 	empty_root.free()
+	if pack_error != OK:
+		return false
+	return ResourceSaver.save(packed, path) == OK
+
+
+func _create_test_unskinned_scene(path: String) -> bool:
+	var root := Node3D.new()
+	root.name = "TemporaryUnskinnedMeshFixture"
+	var skeleton := Skeleton3D.new()
+	skeleton.name = "Skeleton3D"
+	skeleton.add_bone("Root")
+	root.add_child(skeleton)
+	skeleton.owner = root
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "UnskinnedCharacterMesh"
+	mesh_instance.mesh = BoxMesh.new()
+	root.add_child(mesh_instance)
+	mesh_instance.owner = root
+	var packed := PackedScene.new()
+	var pack_error := packed.pack(root)
+	root.free()
 	if pack_error != OK:
 		return false
 	return ResourceSaver.save(packed, path) == OK

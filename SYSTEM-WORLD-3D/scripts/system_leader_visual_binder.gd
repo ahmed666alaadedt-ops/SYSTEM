@@ -94,7 +94,7 @@ func attach_approved_model(path: String) -> bool:
 		push_warning("SYSTEM leader visual: rejected nested generic humanoid scene for " + leader_id)
 		return false
 
-	if not _contains_character_mesh(model) or not _contains_character_skeleton(model):
+	if not _contains_character_skeleton(model) or not _contains_valid_skinned_character_mesh(model):
 		instance.free()
 		visual_status = "invalid_approved_asset_geometry"
 		set_meta("system_visual_status", visual_status)
@@ -210,20 +210,37 @@ func _contains_generic_humanoid_subscene(root: Node) -> bool:
 	return false
 
 
-func _contains_character_mesh(root: Node) -> bool:
-	if root is MeshInstance3D and (root as MeshInstance3D).mesh != null:
-		return true
-	for child in root.get_children():
-		if _contains_character_mesh(child):
-			return true
-	return false
-
-
 func _contains_character_skeleton(root: Node) -> bool:
 	if root is Skeleton3D and (root as Skeleton3D).get_bone_count() > 0:
 		return true
 	for child in root.get_children():
 		if _contains_character_skeleton(child):
+			return true
+	return false
+
+
+func _contains_valid_skinned_character_mesh(root: Node) -> bool:
+	if root is MeshInstance3D:
+		var mesh_instance := root as MeshInstance3D
+		var mesh := mesh_instance.mesh
+		var skin := mesh_instance.skin
+		if mesh != null and mesh.get_surface_count() > 0 and skin != null and skin.get_bind_count() > 0:
+			var skeleton := mesh_instance.get_node_or_null(mesh_instance.get_skeleton_path()) as Skeleton3D
+			if skeleton != null and skeleton.get_bone_count() > 0:
+				var all_binds_resolve := true
+				for bind_index in range(skin.get_bind_count()):
+					var bind_name := skin.get_bind_name(bind_index)
+					if not bind_name.is_empty():
+						if skeleton.find_bone(bind_name) < 0:
+							all_binds_resolve = false
+							break
+					elif skin.get_bind_bone(bind_index) < 0 or skin.get_bind_bone(bind_index) >= skeleton.get_bone_count():
+						all_binds_resolve = false
+						break
+				if all_binds_resolve:
+					return true
+	for child in root.get_children():
+		if _contains_valid_skinned_character_mesh(child):
 			return true
 	return false
 
