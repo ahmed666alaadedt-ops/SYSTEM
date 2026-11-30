@@ -217,6 +217,9 @@ def export_character(kind):
 
     # Facial shape keys on the actual head mesh; coordinates are local to the head.
     head_obj = next(obj for obj, _ in parts if obj.name == prefix+"_Body_HeadSkin")
+    # Blender exports the mesh datablock name as the glTF mesh name; give the
+    # head datablock the stable identity used by the GLB validator.
+    head_obj.data.name = prefix + "_Body_HeadSkin"
     head_obj.shape_key_add(name="Basis")
     shape_specs = {
         "smile": lambda co: co.y < -0.12 and abs(co.z) < 0.09,
