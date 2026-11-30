@@ -33,7 +33,7 @@ def area_light(name, location, energy, size, color, target=(0, 1.0, 0)):
 def make_studio():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 64
+    scene.eevee.taa_render_samples = 24
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
@@ -60,6 +60,8 @@ def make_studio():
     area_light("REVIEW_Front", (0.0, 1.9, -4.0), 180, 2.0, (1.0, 1.0, 1.0))
 
 def render_view(name, target, location, lens, resolution, output):
+    started = __import__("time").monotonic()
+    print("ASSISTANT_RENDER_START", name, "resolution=", resolution, "samples=", bpy.context.scene.eevee.taa_render_samples, flush=True)
     scene = bpy.context.scene
     cam_data = bpy.data.cameras.new("REVIEW_Camera_" + name)
     cam = bpy.data.objects.new("REVIEW_Camera_" + name, cam_data)
@@ -71,6 +73,9 @@ def render_view(name, target, location, lens, resolution, output):
     scene.render.resolution_x, scene.render.resolution_y = resolution
     scene.render.filepath = str(output)
     bpy.ops.render.render(write_still=True)
+    if not os.path.isfile(output) or os.path.getsize(output) < 1024:
+        raise RuntimeError("Preview render missing or empty: " + str(output))
+    print("ASSISTANT_RENDER_END", name, "seconds=", round(__import__("time").monotonic() - started, 2), "bytes=", os.path.getsize(output), flush=True)
     bpy.data.objects.remove(cam, do_unlink=True)
     bpy.data.cameras.remove(cam_data)
 
@@ -84,8 +89,8 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(source))
         make_studio()
         prefix = Path(a.output_dir) / identity.lower()
-        render_view(identity + "_FullBody", (0, 1.0, 0), (2.45, 1.55, -6.8), 52, (1200, 1600), str(prefix) + "_full.png")
-        render_view(identity + "_Portrait", (0, 1.78, 0), (0.45, 1.88, -2.25), 72, (1200, 1200), str(prefix) + "_portrait.png")
+        render_view(identity + "_FullBody", (0, 1.0, 0), (2.45, 1.55, -6.8), 52, (900, 1200), str(prefix) + "_full.png")
+        render_view(identity + "_Portrait", (0, 1.78, 0), (0.45, 1.88, -2.25), 72, (900, 900), str(prefix) + "_portrait.png")
         print("ASSISTANT_VISUAL_REVIEW_RENDERED", identity, flush=True)
 
 if __name__ == "__main__":
