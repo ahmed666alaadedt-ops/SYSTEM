@@ -33,7 +33,7 @@ var road_sign_material: StandardMaterial3D
 var park_tree_trunk_material: StandardMaterial3D
 var park_tree_canopy_material: StandardMaterial3D
 var bridge_material: StandardMaterial3D
-var water_material: StandardMaterial3D
+var water_material: Material
 var land_material: StandardMaterial3D
 var building_material: StandardMaterial3D
 var facade_window_material: StandardMaterial3D
@@ -177,15 +177,21 @@ func _create_materials() -> void:
 	bridge_material.clearcoat_roughness = 0.38
 	bridge_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	water_material = StandardMaterial3D.new()
-	water_material.albedo_color = Color(0.025, 0.24, 0.34, 0.94)
-	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_material.roughness = 0.12
-	water_material.metallic = 0.24
-	water_material.clearcoat_enabled = true
-	water_material.clearcoat = 0.72
-	water_material.clearcoat_roughness = 0.16
-	water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if overview_mode:
+		var regional_water_material := ShaderMaterial.new()
+		regional_water_material.shader = preload("res://shaders/baghdad_regional_water.gdshader")
+		water_material = regional_water_material
+	else:
+		var close_water_material := StandardMaterial3D.new()
+		close_water_material.albedo_color = Color(0.025, 0.24, 0.34, 0.94)
+		close_water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		close_water_material.roughness = 0.12
+		close_water_material.metallic = 0.24
+		close_water_material.clearcoat_enabled = true
+		close_water_material.clearcoat = 0.72
+		close_water_material.clearcoat_roughness = 0.16
+		close_water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		water_material = close_water_material
 
 	land_material = StandardMaterial3D.new()
 	land_material.albedo_color = Color(0.18, 0.34, 0.19)
