@@ -5,7 +5,7 @@
 
 [node name="Adam" type="Node3D"]
 script = ExtResource("1_adam")
-animation_player_path = NodePath("AnimationPlayer")
+animation_player_path = NodePath("CharacterModelRoot/AdamCinematicModel/AnimationPlayer")
 voice_player_path = NodePath("VoicePlayer")
 follow_target_path = NodePath("FollowTarget")
 
