@@ -231,14 +231,31 @@ def _cinematic_build_body(name, female=False):
 
 
 def _add_hair_chain(name, points, radius, material):
-    result = []
-    for index in range(len(points) - 1):
-        taper = 1.0 - 0.12 * index / max(1, len(points) - 2)
-        result.append(base.capsule(
-            f"{name}_Hair_{index:02d}", points[index], points[index + 1],
-            radius * taper, material, 24
-        ))
-    return result
+    """Create one continuous tapered strand instead of stacked capsule beads."""
+    curve_data = bpy.data.curves.new(name + "_ContinuousHairCurve", type="CURVE")
+    curve_data.dimensions = "3D"
+    curve_data.resolution_u = 16
+    curve_data.bevel_depth = radius
+    curve_data.bevel_resolution = 4
+    spline = curve_data.splines.new("BEZIER")
+    spline.bezier_points.add(len(points) - 1)
+    for index, (point, coordinate) in enumerate(zip(spline.bezier_points, points)):
+        point.co = coordinate
+        point.handle_left_type = "AUTO"
+        point.handle_right_type = "AUTO"
+        point.radius = 1.0 - 0.16 * index / max(1, len(points) - 1)
+    strand = bpy.data.objects.new(name + "_ContinuousHair", curve_data)
+    bpy.context.collection.objects.link(strand)
+    curve_data.materials.append(material)
+    bpy.ops.object.select_all(action="DESELECT")
+    strand.select_set(True)
+    bpy.context.view_layer.objects.active = strand
+    bpy.ops.object.convert(target="MESH")
+    strand = bpy.context.object
+    strand.name = name + "_ContinuousHair"
+    for polygon in strand.data.polygons:
+        polygon.use_smooth = True
+    return [strand]
 
 
 def _cinematic_face_and_hair(name, female=False):
@@ -264,7 +281,7 @@ def _cinematic_face_and_hair(name, female=False):
     hair_parts = []
     hair_parts.append(base.uv_sphere(
         name + "_HairCap", (0.0, 1.955, 0.012),
-        (0.132, 0.060, 0.122), hair, 32, 24
+        (0.126, 0.038, 0.116), hair, 32, 24
     ))
     if profile.get("id") == "miyar":
         # Long, centre-parted, softly waved dark hair framing both sides of the face.
