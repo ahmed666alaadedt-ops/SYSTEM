@@ -89,9 +89,13 @@ func _run() -> void:
 			if not bool(binder.call("has_leader_animation", animation_alias)):
 				_fail(str(spec.name) + " is missing required animation: " + animation_alias)
 				return
-		if not model.has_method("apply_system_expression") or not bool(model.call("apply_system_expression", "warm_smile")):
-			_fail(str(spec.name) + " cannot drive its facial blend shapes")
+		if not model.has_method("apply_system_expression"):
+			_fail(str(spec.name) + " is missing the facial expression adapter")
 			return
+		for expression_name in ["neutral", "happy", "laughing", "shy", "excited", "concerned", "serious", "surprised", "thinking", "presenting"]:
+			if not bool(model.call("apply_system_expression", expression_name)):
+				_fail(str(spec.name) + " cannot drive facial expression: " + expression_name)
+				return
 		if not model.has_method("apply_system_outfit"):
 			_fail(str(spec.name) + " is missing the world outfit visual adapter")
 			return
