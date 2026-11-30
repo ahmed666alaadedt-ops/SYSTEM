@@ -384,12 +384,12 @@ func _run_validation() -> void:
 	print("SYSTEM NPC QA PASS: age groups, family records, safe child rules, dynamic residents and body profiles initialized")
 	society_world.queue_free()
 	var adult_body_profiles := [
-		{"name": "Male Slim", "gender": "male", "body_type": "slim", "expected_width": 0.84},
-		{"name": "Male Athletic", "gender": "male", "body_type": "athletic", "expected_width": 1.08},
-		{"name": "Male Broad", "gender": "male", "body_type": "heavy", "expected_width": 1.24},
-		{"name": "Female Athletic", "gender": "female", "body_type": "athletic", "expected_width": 1.06},
-		{"name": "Female Average", "gender": "female", "body_type": "average", "expected_width": 0.98},
-		{"name": "Female Broad", "gender": "female", "body_type": "heavy", "expected_width": 1.20}
+		{"name": "Male Slim", "gender": "male", "body_type": "slim", "expected_chest": 0.90, "expected_pelvis": 0.92},
+		{"name": "Male Athletic", "gender": "male", "body_type": "athletic", "expected_chest": 1.09, "expected_pelvis": 1.02},
+		{"name": "Male Broad", "gender": "male", "body_type": "heavy", "expected_chest": 1.16, "expected_pelvis": 1.22},
+		{"name": "Female Athletic", "gender": "female", "body_type": "athletic", "expected_chest": 1.04, "expected_pelvis": 1.08},
+		{"name": "Female Average", "gender": "female", "body_type": "average", "expected_chest": 1.0, "expected_pelvis": 1.0},
+		{"name": "Female Broad", "gender": "female", "body_type": "heavy", "expected_chest": 1.12, "expected_pelvis": 1.20}
 	]
 	for body_profile in adult_body_profiles:
 		var body_model = character_script.new()
@@ -409,11 +409,25 @@ func _run_validation() -> void:
 			push_error("SYSTEM BODY QA: imported GLB missing for " + str(body_profile["name"]))
 			quit(1)
 			return
-		if absf(imported_body.scale.x - float(body_profile["expected_width"])) > 0.001:
-			push_error("SYSTEM BODY QA: wrong body silhouette scale for " + str(body_profile["name"]))
+		var skeleton_nodes := imported_body.find_children("*", "Skeleton3D", true, false)
+		if skeleton_nodes.is_empty():
+			push_error("SYSTEM BODY QA: rig missing for " + str(body_profile["name"]))
 			quit(1)
 			return
-		print("SYSTEM BODY QA PASS: ", body_profile["name"], " width=", imported_body.scale.x)
+		var body_skeleton := skeleton_nodes[0] as Skeleton3D
+		var chest_bone := body_skeleton.find_bone("chest")
+		var pelvis_bone := body_skeleton.find_bone("pelvis")
+		if chest_bone < 0 or pelvis_bone < 0:
+			push_error("SYSTEM BODY QA: torso/pelvis bones missing for " + str(body_profile["name"]))
+			quit(1)
+			return
+		var chest_scale := body_skeleton.get_bone_pose_scale(chest_bone).x
+		var pelvis_scale := body_skeleton.get_bone_pose_scale(pelvis_bone).x
+		if absf(chest_scale - float(body_profile["expected_chest"])) > 0.001 or absf(pelvis_scale - float(body_profile["expected_pelvis"])) > 0.001:
+			push_error("SYSTEM BODY QA: torso proportions mismatch for " + str(body_profile["name"]))
+			quit(1)
+			return
+		print("SYSTEM BODY QA PASS: ", body_profile["name"], " chest=", chest_scale, " pelvis=", pelvis_scale)
 		body_model.queue_free()
 	await process_frame
 	print("SYSTEM BODY QA PASS: all six adult gender-specific silhouette profiles loaded")
