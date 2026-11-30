@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 import bpy
 from mathutils import Vector
 
@@ -10,6 +11,7 @@ def args_after_dash():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--profiles", required=True)
     return parser.parse_args(argv)
 
 def look_at(obj, target):
@@ -37,7 +39,7 @@ def add_area(name, location, energy, color, size, target):
     look_at(obj, target)
     return obj
 
-def import_character(path, identity, x):
+def import_character(path, identity, x, profile):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     created = set(bpy.data.objects) - before
@@ -47,10 +49,21 @@ def import_character(path, identity, x):
     for root in roots:
         root.location.x += x
     bpy.context.view_layer.update()
+    def hex_rgb(value):
+        value = value.lstrip("#")
+        return tuple(int(value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    colors = profile.get("palette", {})
     palette = {
-        "adam": {"Cloth": (0.025, 0.055, 0.105), "Trim": (0.72, 0.43, 0.12), "Pants": (0.018, 0.025, 0.038)},
-        "mayar": {"Cloth": (0.018, 0.16, 0.20), "Trim": (0.78, 0.57, 0.24), "Pants": (0.035, 0.055, 0.075)},
-    }[identity]
+        "Cloth": hex_rgb(colors.get("primary", "#101722")),
+        "Trim": hex_rgb(colors.get("metal", "#B58A45")),
+        "Pants": hex_rgb(colors.get("secondary", "#202B3A")),
+        "Glow": hex_rgb(colors.get("emissive", "#29D9FF")),
+    }
+    for root in roots:
+        root["system_named_identity"] = identity
+        root["system_identity_display_name"] = profile.get("display_name", identity.title())
+        root["system_identity_profile_version"] = 1
+        root["system_identity_reference_source"] = "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
     for obj in created:
         if obj.type != "MESH":
             continue
@@ -129,13 +142,22 @@ def scene_setup(output):
 def main():
     args = args_after_dash()
     os.makedirs(args.output, exist_ok=True)
+    with open(args.profiles, "r", encoding="utf-8") as handle:
+        identity_profiles = json.load(handle).get("characters", {})
+    for required_identity in ("adam", "mayar"):
+        if required_identity not in identity_profiles:
+            raise RuntimeError("Missing approved identity profile: " + required_identity)
+    scene_profile_note = bpy.data.texts.new("SYSTEM_Adam_Mayar_Identity_Reference_Notes")
+    scene_profile_note.write(json.dumps(identity_profiles, ensure_ascii=False, indent=2))
+    bpy.context.scene["system_identity_profiles"] = "adam,mayar"
+    bpy.context.scene["system_identity_reference_manifest"] = args.profiles
     male_path = os.path.join(args.input, "SYSTEM_Humanoid_Male.glb")
     female_path = os.path.join(args.input, "SYSTEM_Humanoid_Female.glb")
     if not os.path.isfile(male_path) or not os.path.isfile(female_path):
         raise FileNotFoundError("Both adult male and female generated GLBs are required.")
     scene, camera = scene_setup(args.output)
-    adam_roots, adam_objects = import_character(male_path, "adam", -0.82)
-    mayar_roots, mayar_objects = import_character(female_path, "mayar", 0.82)
+    adam_roots, adam_objects = import_character(male_path, "adam", -0.82, identity_profiles["adam"])
+    mayar_roots, mayar_objects = import_character(female_path, "mayar", 0.82, identity_profiles["mayar"])
     scene.render.resolution_x = 1400
     scene.render.resolution_y = 900
     scene.render.filepath = os.path.join(args.output, "Adam_Mayar_Duo.png")
