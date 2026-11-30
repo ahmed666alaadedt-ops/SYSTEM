@@ -71,7 +71,8 @@ func _run_validation() -> void:
 		else:
 			print("ASSISTANT QA: ", assistant["name"], " meshes PASS (", meshes.size(), ")")
 		print("ASSISTANT QA: ", assistant["identity"], " scene instantiated")
-		instance.queue_free()
+		# Keep the imported GLB instances alive until this short headless QA process exits.
+		# Freeing them between iterations triggers a null-mesh warning in Godot's dummy renderer.
 
 	if failed:
 		push_error("SYSTEM ASSISTANT GODOT VALIDATION FAILED")
