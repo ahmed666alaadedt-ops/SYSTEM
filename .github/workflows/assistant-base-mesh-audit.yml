@@ -1,4 +1,4 @@
-name: Humanoid Base Mesh Audit and Preview
+name: Existing Humanoid Asset Audit and Preview
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
           echo "PYTHONPATH=/usr/lib/python3/dist-packages:${PYTHONPATH}" >> "$GITHUB_ENV"
-      - name: Audit all six editable body-family bases
+      - name: Audit all six existing age-and-sex comparison assets
         shell: bash
         run: |
           set -euo pipefail
@@ -54,13 +54,30 @@ jobs:
           import json
           from pathlib import Path
           root = Path("SYSTEM-WORLD-3D/assets")
+          mayar_source_dir = Path("SYSTEM-WORLD/assets/characters/source")
+          mayar_source_candidates = [
+              mayar_source_dir / "ميار_base_female.glb",
+              mayar_source_dir / "base_female.glb",
+              mayar_source_dir / "mayar_base_female.glb",
+          ]
+          adam_scene = Path("SYSTEM-WORLD-3D/scenes/adam_character.tscn").read_text(encoding="utf-8")
+          mayar_scene = Path("SYSTEM-WORLD-3D/scenes/miyar_character.tscn").read_text(encoding="utf-8")
           report = {
+              "existing_assets_are_age_sex_comparisons": True,
+              "required_body_shape_families": [
+                  "male_slim", "male_athletic_muscular", "male_broad_heavy",
+                  "female_athletic", "female_medium", "female_full"
+              ],
+              "body_shape_family_coverage_verified": False,
+              "age_variants_are_separate_parameters": False,
               "adam_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb",
               "mayar_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb",
               "adam_model_present": (root / "assistants/SYSTEM_Adam.glb").is_file(),
               "mayar_model_present": (root / "assistants/SYSTEM_Mayar.glb").is_file(),
-              "mayar_protected_source_expected": "SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb",
-              "mayar_protected_source_present": Path("SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb").is_file(),
+              "adam_scene_references_missing_model": "SYSTEM_Adam.glb" in adam_scene and not (root / "assistants/SYSTEM_Adam.glb").is_file(),
+              "mayar_scene_references_missing_model": "SYSTEM_Mayar.glb" in mayar_scene and not (root / "assistants/SYSTEM_Mayar.glb").is_file(),
+              "mayar_protected_source_candidates": [str(path) for path in mayar_source_candidates],
+              "mayar_protected_source_present": any(path.is_file() for path in mayar_source_candidates),
               "generic_bases_are_hero_substitutes": False,
               "status": "HERO_MODELS_BLOCKED_PENDING_APPROVED_SOURCE_ASSETS"
           }
@@ -71,7 +88,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: six-body-family-inspection-audit
+          name: six-existing-humanoid-inspection-audit
           path: build/
           if-no-files-found: error
           retention-days: 30
