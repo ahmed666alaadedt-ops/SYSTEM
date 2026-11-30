@@ -234,7 +234,7 @@ def add_finger_geometry(name):
 
 def add_clothes(name):
     objs=[]
-    is_mayar = name == "SYSTEM_Mayar_Cinematic"
+    is_mayar = name.lower() == "system_mayar_cinematic"
     outfit = MAYAR_FABRIC if is_mayar else CLOTH
     accent = MAYAR_GLOW if is_mayar else TRIM
 
@@ -614,7 +614,7 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
                 obj.scale *= 1.12
     fingers=add_finger_geometry(name)
     clothes=add_clothes(name)
-    if name == "SYSTEM_Mayar_Cinematic":
+    if name.lower() == "system_mayar_cinematic":
         generated_part_names = {obj.name for obj in clothes}
         required_tactical_parts = {
             name + suffix for suffix in (
