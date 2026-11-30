@@ -109,9 +109,12 @@ func _build_bank_roads() -> void:
 	for bank_sign in [-1.0, 1.0]:
 		for road_offset in [245.0, 405.0]:
 			var center: Vector2 = bridge_anchor + river_axis * float(bank_sign) * float(road_offset)
+			var road_ground_y: float = _sample_ground(center)
+			if road_ground_y <= 0.5:
+				continue
 			var road_root := Node3D.new()
 			road_root.name = "BaghdadBankRoad_%s_%03d" % ["East" if bank_sign > 0.0 else "West", int(road_offset)]
-			road_root.position = Vector3(center.x, 0.0, center.y)
+			road_root.position = Vector3(center.x, road_ground_y, center.y)
 			road_root.rotation.y = atan2(bridge_axis.x, bridge_axis.y)
 			add_child(road_root)
 			_add_box(road_root, "RoadSurface", Vector3(0.0, 0.18, 0.0), Vector3(18.0, 0.28, 720.0), road_material)
@@ -217,7 +220,8 @@ func _add_facade_windows(building: Node3D, width: float, depth: float, height: f
 			var horizontal_count := 3
 			for column in range(horizontal_count):
 				var horizontal := (float(column) - 1.0) * minf(width * 0.28, 8.2)
-				var local_position := side_basis * Vector3(horizontal, y, depth * 0.5 + 0.085)
+				var face_offset: float = depth * 0.5 if side % 2 == 0 else width * 0.5
+			var local_position := side_basis * Vector3(horizontal, y, face_offset + 0.085)
 				transforms.append(Transform3D(side_basis, local_position))
 	if transforms.is_empty():
 		return
@@ -262,7 +266,7 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	var glass := BoxMesh.new()
 	glass.size = Vector3(width * 0.78, 2.45, 0.16)
 	shop.mesh = glass
-	shop.position = Vector3(0.0, 1.75, 0.5)
+	shop.position = Vector3(0.0, 1.75, depth * 0.5 + 0.14)
 	shop.material_override = shop_glass_material
 	building.add_child(shop)
 	var canopy := MeshInstance3D.new()
@@ -270,7 +274,7 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	var awning := BoxMesh.new()
 	awning.size = Vector3(width * 0.88, 0.22, 1.35)
 	canopy.mesh = awning
-	canopy.position = Vector3(0.0, 3.15, 1.1)
+	canopy.position = Vector3(0.0, 3.15, depth * 0.5 + 0.78)
 	canopy.material_override = facade_materials[int(seed_value * float(facade_materials.size())) % facade_materials.size()]
 	building.add_child(canopy)
 	var sign := Label3D.new()
@@ -278,7 +282,7 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	sign.text = "محلات بغداد  |  BAGHDAD SHOPS"
 	sign.font_size = 22
 	sign.pixel_size = 0.012
-	sign.position = Vector3(0.0, 3.65, depth * 0.5 + 0.28)
+	sign.position = Vector3(0.0, 3.65, depth * 0.5 + 0.32)
 	sign.modulate = Color(0.98, 0.88, 0.65)
 	building.add_child(sign)
 
