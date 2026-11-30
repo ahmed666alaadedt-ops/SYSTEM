@@ -36,6 +36,9 @@ TRIM = material("Trim - brushed gold", (0.52, 0.29, 0.075), 0.38, 0.55)
 MAYAR_CLOTH = material("Mayar - sapphire couture", (0.018, 0.095, 0.22), 0.32, 0.18)
 MAYAR_TRIM = material("Mayar - champagne gold", (0.72, 0.48, 0.16), 0.28, 0.62)
 MAYAR_IRIS = material("Mayar - teal eyes", (0.018, 0.34, 0.38), 0.2, 0.12)
+MAYAR_ARMOR = material("Mayar - graphite tactical armor", (0.018, 0.027, 0.042), 0.3, 0.72)
+MAYAR_FABRIC = material("Mayar - midnight tactical fabric", (0.025, 0.045, 0.075), 0.78, 0.05)
+MAYAR_GLOW = material("Mayar - cyan equipment accents", (0.015, 0.32, 0.38), 0.26, 0.48)
 PANTS = material("Trousers - charcoal", (0.035, 0.045, 0.06), 0.88)
 SHOES = material("Boot leather", (0.018, 0.014, 0.012), 0.48)
 EYES = material("Eyes", (0.012, 0.009, 0.008), 0.22)
@@ -231,30 +234,61 @@ def add_finger_geometry(name):
 
 def add_clothes(name):
     objs=[]
-    # Mayar has a dedicated sapphire-and-champagne formal outfit; the six reusable
-    # humanoid bases retain their original modular midnight-blue outfit.
-    outfit = MAYAR_CLOTH if name == "SYSTEM_Mayar_Cinematic" else CLOTH
-    accent = MAYAR_TRIM if name == "SYSTEM_Mayar_Cinematic" else TRIM
-    # tailored jacket and trousers, separate fitted pieces to permit outfit swaps
-    objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.265,0.39,0.16),outfit,20,12))
-    objs.append(uv_sphere(name+"_Belt",(0,1.00,-0.005),(0.205,0.045,0.145),accent,20,12))
-    objs.append(capsule(name+"_CollarLeft",(-0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
-    objs.append(capsule(name+"_CollarRight",(0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
-    for button_y in (1.43,1.33,1.23):
-        objs.append(uv_sphere(name+"_JacketButton",(0,button_y,-0.158),(0.012,0.016,0.008),TRIM,12,8))
-    objs.append(uv_sphere(name+"_BeltBuckle",(0,1.00,-0.15),(0.055,0.038,0.014),accent,16,10))
-    if name == "SYSTEM_Mayar_Cinematic":
-        # Distinctive shoulder mantle, long front panels and a small hair ornament.
-        objs.append(capsule(name+"_MantleLeft",(-0.22,1.55,0.015),(0.0,1.43,0.015),0.055,outfit,16))
-        objs.append(capsule(name+"_MantleRight",(0.22,1.55,0.015),(0.0,1.43,0.015),0.055,outfit,16))
-        objs.append(capsule(name+"_CoatPanelLeft",(-0.12,1.22,-0.105),(-0.12,0.92,-0.095),0.035,outfit,12))
-        objs.append(capsule(name+"_CoatPanelRight",(0.12,1.22,-0.105),(0.12,0.92,-0.095),0.035,outfit,12))
-        objs.append(uv_sphere(name+"_HairOrnament",(-0.105,1.94,-0.035),(0.025,0.018,0.012),accent,16,10))
-    for s in (-1,1):
-        objs.append(capsule(name+"_Sleeve",(s*0.27,1.51,0),(s*0.30,1.20,0),0.082,CLOTH))
-        objs.append(capsule(name+"_Glove",(s*0.31,0.90,0),(s*0.31,0.82,0),0.056,SHOES))
-        objs.append(capsule(name+"_Trousers",(s*0.12,0.99,0),(s*0.13,0.15,0),0.095,PANTS))
-        objs.append(uv_sphere(name+"_Boot",(s*0.13,0.11,-0.075),(0.078,0.07,0.16),SHOES))
+    is_mayar = name == "SYSTEM_Mayar_Cinematic"
+    outfit = MAYAR_FABRIC if is_mayar else CLOTH
+    accent = MAYAR_GLOW if is_mayar else TRIM
+
+    if is_mayar:
+        # Modern elite-operator kit: fitted full-coverage tactical suit,
+        # segmented graphite armor, compact utility rig and cyan/gold identity accents.
+        objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.264,0.395,0.164),outfit,32,20))
+        objs.append(uv_sphere(name+"_ChestArmor",(0,1.48,-0.135),(0.235,0.145,0.047),MAYAR_ARMOR,32,20))
+        objs.append(uv_sphere(name+"_AbdomenArmor",(0,1.285,-0.142),(0.205,0.105,0.035),MAYAR_ARMOR,28,16))
+        objs.append(capsule(name+"_ChestStripeLeft",(-0.17,1.54,-0.171),(-0.035,1.43,-0.178),0.009,accent,12))
+        objs.append(capsule(name+"_ChestStripeRight",(0.17,1.54,-0.171),(0.035,1.43,-0.178),0.009,accent,12))
+        objs.append(uv_sphere(name+"_CollarArmor",(0,1.625,-0.035),(0.145,0.055,0.13),MAYAR_ARMOR,24,16))
+        objs.append(capsule(name+"_ShoulderPadL",(-0.22,1.51,0),(-0.34,1.47,0),0.095,MAYAR_ARMOR,20))
+        objs.append(capsule(name+"_ShoulderPadR",(0.22,1.51,0),(0.34,1.47,0),0.095,MAYAR_ARMOR,20))
+        objs.append(capsule(name+"_ShoulderMarkL",(-0.28,1.50,-0.074),(-0.34,1.47,-0.045),0.012,accent,12))
+        objs.append(capsule(name+"_ShoulderMarkR",(0.28,1.50,-0.074),(0.34,1.47,-0.045),0.012,accent,12))
+        # Reinforced forearms and articulated gloves.
+        for side in (-1,1):
+            objs.append(capsule(name+"_Sleeve",(side*0.27,1.51,0),(side*0.30,1.20,0),0.078,outfit,18))
+            objs.append(uv_sphere(name+"_ForearmGuard",(side*0.305,1.045,-0.035),(0.067,0.125,0.078),MAYAR_ARMOR,20,14))
+            objs.append(capsule(name+"_ForearmLight",(side*0.305,1.11,-0.105),(side*0.305,1.07,-0.11),0.009,accent,10))
+            objs.append(capsule(name+"_Glove",(side*0.31,0.90,0),(side*0.31,0.82,0),0.057,MAYAR_ARMOR,16))
+            objs.append(capsule(name+"_ThighSuit",(side*0.12,0.99,0),(side*0.13,0.15,0),0.094,outfit,18))
+            objs.append(uv_sphere(name+"_ThighArmor",(side*0.145,0.78,-0.065),(0.075,0.14,0.055),MAYAR_ARMOR,20,14))
+            objs.append(uv_sphere(name+"_KneeGuard",(side*0.13,0.53,-0.075),(0.075,0.075,0.045),MAYAR_ARMOR,20,14))
+            objs.append(capsule(name+"_ShinGuard",(side*0.13,0.45,-0.055),(side*0.13,0.22,-0.055),0.052,MAYAR_ARMOR,16))
+            objs.append(uv_sphere(name+"_Boot",(side*0.13,0.11,-0.075),(0.082,0.075,0.17),MAYAR_ARMOR,20,14))
+            objs.append(capsule(name+"_BootTrim",(side*0.13,0.17,-0.11),(side*0.13,0.145,-0.12),0.009,accent,10))
+        # Waist rig, buckle, modular pouches and thigh holster silhouettes.
+        objs.append(uv_sphere(name+"_Belt",(0,1.00,-0.005),(0.218,0.052,0.15),MAYAR_ARMOR,24,16))
+        objs.append(uv_sphere(name+"_BeltBuckle",(0,1.00,-0.16),(0.052,0.038,0.016),accent,16,10))
+        for side in (-1,1):
+            objs.append(uv_sphere(name+"_UtilityPouch",(side*0.205,1.01,-0.025),(0.052,0.075,0.07),MAYAR_ARMOR,16,12))
+            objs.append(uv_sphere(name+"_Holster",(side*0.205,0.88,-0.015),(0.055,0.12,0.07),MAYAR_FABRIC,16,12))
+            objs.append(capsule(name+"_HolsterStrap",(side*0.18,0.96,-0.08),(side*0.23,0.96,-0.08),0.012,accent,10))
+        # Compact back equipment pack, headset and insignia.
+        objs.append(uv_sphere(name+"_BackRig",(0,1.40,0.135),(0.15,0.20,0.075),MAYAR_ARMOR,20,14))
+        objs.append(uv_sphere(name+"_CommsEarpiece",(-0.145,1.82,0.005),(0.025,0.045,0.035),MAYAR_ARMOR,16,12))
+        objs.append(capsule(name+"_CommsMic",(-0.13,1.78,-0.04),(-0.075,1.74,-0.10),0.006,accent,10))
+        objs.append(uv_sphere(name+"_HairOrnament",(-0.105,1.94,-0.035),(0.022,0.016,0.012),accent,16,10))
+    else:
+        # Preserve the existing modular outfit for all other humanoid bases.
+        objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.265,0.39,0.16),outfit,20,12))
+        objs.append(uv_sphere(name+"_Belt",(0,1.00,-0.005),(0.205,0.045,0.145),accent,20,12))
+        objs.append(capsule(name+"_CollarLeft",(-0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
+        objs.append(capsule(name+"_CollarRight",(0.09,1.63,-0.105),(0.0,1.51,-0.16),0.035,accent,12))
+        for button_y in (1.43,1.33,1.23):
+            objs.append(uv_sphere(name+"_JacketButton",(0,button_y,-0.158),(0.012,0.016,0.008),accent,12,8))
+        objs.append(uv_sphere(name+"_BeltBuckle",(0,1.00,-0.15),(0.055,0.038,0.014),accent,16,10))
+        for side in (-1,1):
+            objs.append(capsule(name+"_Sleeve",(side*0.27,1.51,0),(side*0.30,1.20,0),0.082,CLOTH))
+            objs.append(capsule(name+"_Glove",(side*0.31,0.90,0),(side*0.31,0.82,0),0.056,SHOES))
+            objs.append(capsule(name+"_Trousers",(side*0.12,0.99,0),(side*0.13,0.15,0),0.095,PANTS))
+            objs.append(uv_sphere(name+"_Boot",(side*0.13,0.11,-0.075),(0.078,0.07,0.16),SHOES))
     return objs
 
 def parent_rigid_to_bone(obj, arm, bone_name):
@@ -628,8 +662,22 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
             groups["Boots"].append((obj,bone_name))
         elif "belt" in part_name:
             groups["Belt"].append((obj,"pelvis"))
-        elif "collar" in part_name or "button" in part_name or "ornament" in part_name:
-            groups["Trim"].append((obj,"head" if "ornament" in part_name else "chest"))
+        elif "ornament" in part_name or "earpiece" in part_name or "mic" in part_name:
+            groups["Trim"].append((obj,"head"))
+        elif "shoulder" in part_name:
+            groups["Trim"].append((obj,"clavicle.L" if part_name.endswith("l") else "clavicle.R"))
+        elif "forearm" in part_name:
+            groups["Trim"].append((obj,"forearm.L" if obj.location.x < 0 else "forearm.R"))
+        elif "thigh" in part_name or "holster" in part_name:
+            groups["Trousers"].append((obj,"thigh.L" if obj.location.x < 0 else "thigh.R"))
+        elif "knee" in part_name or "shin" in part_name:
+            groups["Trousers"].append((obj,"calf.L" if obj.location.x < 0 else "calf.R"))
+        elif "boottrim" in part_name:
+            groups["Boots"].append((obj,"foot.L" if obj.location.x < 0 else "foot.R"))
+        elif "collar" in part_name or "button" in part_name or "stripe" in part_name or "belt" in part_name or "pouch" in part_name:
+            groups["Trim" if "stripe" in part_name else "Belt"].append((obj,"pelvis" if "belt" in part_name or "pouch" in part_name else "chest"))
+        elif "backrig" in part_name:
+            groups["Jacket"].append((obj,"spine"))
         else:
             groups["Jacket"].append((obj,"chest"))
 
