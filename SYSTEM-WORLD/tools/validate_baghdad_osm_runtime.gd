@@ -54,6 +54,36 @@ func _run_validation() -> void:
 	if building_collisions.is_empty():
 		_fail("Baghdad OSM building collision bodies were not created.")
 		return
+	var test_ring := PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(24.0, 0.0),
+		Vector2(24.0, 18.0), Vector2(0.0, 18.0)
+	])
+	var test_windows: Array[Transform3D] = []
+	var test_balconies: Array[Transform3D] = []
+	var test_roof_tanks: Array[Transform3D] = []
+	streamer._collect_osm_building_facade_details(
+		test_ring, 14.0, 4, "apartment_block", Vector2(12.0, 9.0),
+		test_windows, test_balconies, test_roof_tanks
+	)
+	if test_windows.is_empty() or test_balconies.is_empty() or test_roof_tanks.is_empty():
+		_fail("OSM apartment facade detail collector did not generate windows, balconies and rooftop tanks.")
+		return
+	var facade_test_root := Node3D.new()
+	facade_test_root.name = "OSMFacadeDetailRegression"
+	cell_root.add_child(facade_test_root)
+	streamer._add_cell_building_facade_multimeshes(
+		facade_test_root, test_windows, test_balconies, test_roof_tanks
+	)
+	if facade_test_root.get_node_or_null("OSMBuildingFacadeWindows_LightLOD") == null:
+		_fail("Cell-batched OSM facade windows MultiMesh is missing.")
+		return
+	if facade_test_root.get_node_or_null("OSMBuildingBalconies_LightLOD") == null:
+		_fail("Cell-batched OSM apartment balconies MultiMesh is missing.")
+		return
+	if facade_test_root.get_node_or_null("OSMBuildingRoofWaterTanks_LightLOD") == null:
+		_fail("Cell-batched OSM rooftop water tank MultiMesh is missing.")
+		return
+	print("Baghdad OSM facade detail regression passed: windows=", test_windows.size(), " balconies=", test_balconies.size(), " roof_tanks=", test_roof_tanks.size())
 	print("Baghdad OSM runtime cell passed: roads=", roads.size(), " buildings=", buildings.size(), " landuse=", landuse.size(), " building_collisions=", building_collisions.size())
 	print("Baghdad OSM validation: checking automatic player-driven streaming at Republic Bridge cell 17:-6.")
 	var bridge_player := Node3D.new()
