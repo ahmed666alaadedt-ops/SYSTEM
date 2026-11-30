@@ -48,22 +48,10 @@
     },
     "shoes": "heels",
     "garmentStyles": {
-      "suit_jacket": {
-        "pattern": "solid",
-        "color": "#17131F",
-        "color2": "#9B63FF"
-      },
-      "suit_trousers": {
-        "pattern": "solid",
-        "color": "#11131B"
-      },
-      "silk_blouse": {
-        "pattern": "solid",
-        "color": "#21182D"
-      }
+      "suit_jacket": {"pattern": "solid", "color": "#17131F", "color2": "#9B63FF"},
+      "suit_trousers": {"pattern": "solid", "color": "#11131B"},
+      "silk_blouse": {"pattern": "solid", "color": "#21182D"}
     },
-    "glasses": "none",
-    "bag": "none",
     "carry": "none"
   }
 }
