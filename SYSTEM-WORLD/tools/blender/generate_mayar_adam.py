@@ -94,14 +94,18 @@ def enable_cinematic_mesh_resolution():
     original_capsule = base.capsule
 
     def detailed_uv_sphere(name, loc, scale, mat, segments=16, rings=12):
+        # Keep the mobile character budget: retain smooth silhouettes without
+        # globally oversubdividing every facial and clothing primitive.
         return original_uv_sphere(
             name, loc, scale, mat,
-            segments=max(segments, 20), rings=max(rings, 16)
+            segments=min(segments, 16), rings=min(rings, 12)
         )
 
     def detailed_capsule(name, a, b, radius, mat, vertices=16):
+        # Hair strands and suit piping are numerous; cap radial tessellation
+        # to avoid a >85k-triangle GLB while preserving the rig and animation.
         return original_capsule(
-            name, a, b, radius, mat, vertices=max(vertices, 16)
+            name, a, b, radius, mat, vertices=min(vertices, 12)
         )
 
     base.uv_sphere = detailed_uv_sphere
