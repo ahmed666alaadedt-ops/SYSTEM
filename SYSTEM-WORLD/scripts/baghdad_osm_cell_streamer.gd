@@ -213,14 +213,15 @@ func _load_cell(cell: Vector2i) -> void:
 	var building_count := 0
 	var facade_window_transforms: Array[Transform3D] = []
 	var facade_balcony_transforms: Array[Transform3D] = []
+	var facade_balcony_rail_transforms: Array[Transform3D] = []
 	var rooftop_tank_transforms: Array[Transform3D] = []
 	for feature in layers.get("buildings", []):
 		building_count += _build_building_feature(
 			cell_root, feature, road_features,
-			facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms
+			facade_window_transforms, facade_balcony_transforms, facade_balcony_rail_transforms, rooftop_tank_transforms
 		)
 	_add_cell_building_facade_multimeshes(
-		cell_root, facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms
+		cell_root, facade_window_transforms, facade_balcony_transforms, facade_balcony_rail_transforms, rooftop_tank_transforms
 	)
 	counts["buildings"] = building_count
 	var water_count := 0
@@ -257,6 +258,7 @@ func _build_building_feature(
 	road_features: Array,
 	facade_window_transforms: Array[Transform3D],
 	facade_balcony_transforms: Array[Transform3D],
+	facade_balcony_rail_transforms: Array[Transform3D],
 	rooftop_tank_transforms: Array[Transform3D]
 ) -> int:
 	var built := 0
@@ -366,9 +368,10 @@ func _collect_osm_building_facade_details(
 	footprint_center: Vector2,
 	window_transforms: Array[Transform3D],
 	balcony_transforms: Array[Transform3D],
+	balcony_rail_transforms: Array[Transform3D],
 	rooftop_tank_transforms: Array[Transform3D]
 ) -> void:
-	if height < 7.0 or floors < 2 or ring.size() < 3:
+	if height < 7.0 or floors < 2 or ring.size() < 3 or kind in ["mosque", "church"]:
 		return
 	var floor_height := height / float(floors)
 	for edge_index in range(ring.size()):
@@ -395,6 +398,8 @@ func _collect_osm_building_facade_details(
 				if kind == "apartment_block" and window_index % 2 == 0:
 					var balcony_position := position + Vector3(outward.x, -0.42, outward.y) * 0.72
 					balcony_transforms.append(Transform3D(facing, balcony_position))
+					var rail_position := balcony_position + Vector3(outward.x, 0.45, outward.y) * 0.38
+					balcony_rail_transforms.append(Transform3D(facing, rail_position))
 	if height >= 12.0:
 		var tank_position := Vector3(
 			footprint_center.x,
@@ -442,6 +447,22 @@ func _add_cell_building_facade_multimeshes(
 		balconies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balconies.visibility_range_end = 220.0
 		parent.add_child(balconies)
+	if not balcony_rail_transforms.is_empty():
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(2.2, 0.62, 0.10)
+		var rail_multi := MultiMesh.new()
+		rail_multi.transform_format = MultiMesh.TRANSFORM_3D
+		rail_multi.mesh = rail_mesh
+		rail_multi.instance_count = balcony_rail_transforms.size()
+		for index in range(balcony_rail_transforms.size()):
+			rail_multi.set_instance_transform(index, balcony_rail_transforms[index])
+		var rails := MultiMeshInstance3D.new()
+		rails.name = "OSMBuildingBalconyRails_LightLOD"
+		rails.multimesh = rail_multi
+		rails.material_override = facade_balcony_material
+		rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rails.visibility_range_end = 220.0
+		parent.add_child(rails)
 	if not rooftop_tank_transforms.is_empty():
 		var tank_mesh := CylinderMesh.new()
 		tank_mesh.top_radius = 0.78
