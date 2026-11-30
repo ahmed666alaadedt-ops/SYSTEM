@@ -19,11 +19,12 @@ jobs:
       - name: Checkout feature branch
         uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Install Blender and NumPy runtime dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          echo "PYTHONPATH=/usr/lib/python3/dist-packages:${PYTHONPATH}" >> "$GITHUB_ENV"
 
       - name: Audit male base for Adam preparation
         run: |
