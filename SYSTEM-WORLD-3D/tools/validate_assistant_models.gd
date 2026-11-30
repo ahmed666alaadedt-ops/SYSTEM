@@ -65,7 +65,7 @@ func _run() -> void:
 				var material := mesh_instance.get_active_material(surface)
 				if material == null:
 					continue
-				var material_name := (material.resource_name + " " + material.get_name()).to_lower()
+				var material_name := material.resource_name.to_lower()
 				if material_name.contains("skin") or material_name.contains("warm natural"):
 					var standard := material as StandardMaterial3D
 					if standard != null:
