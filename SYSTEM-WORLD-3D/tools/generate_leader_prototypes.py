@@ -35,7 +35,10 @@ def material(name, color, metallic=0.0, roughness=0.48, alpha=1.0):
     bs.inputs["Roughness"].default_value = roughness
     if alpha < 1.0:
         bs.inputs["Alpha"].default_value = alpha
-        mat.surface_render_method = "DITHERED"
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "DITHERED"
+        else:
+            mat.blend_method = "BLEND"
     return mat
 
 
