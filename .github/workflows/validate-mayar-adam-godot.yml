@@ -1,0 +1,63 @@
+name: Validate Mayar and Adam in Godot
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/mayar-adam-cinematic-models-20261130
+    paths:
+      - "SYSTEM-WORLD-3D/assets/assistants/**"
+      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
+      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
+      - "SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd"
+      - "SYSTEM-WORLD-3D/scripts/adam_personality_controller.gd"
+      - "SYSTEM-WORLD-3D/tools/validate_assistant_scenes.gd"
+      - ".github/workflows/validate-mayar-adam-godot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-assistant-scenes:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
+
+      - name: Import GLB assets and scenes
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
+          "$GODOT" --headless --editor --path "$PROJECT" --import
+
+      - name: Instantiate both assistant scenes and verify rigs and animations
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" \
+            --script res://tools/validate_assistant_scenes.gd \
+            2>&1 | tee "$RUNNER_TEMP/assistant-godot-validation.log"
+
+      - name: Upload Godot assistant validation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-WORLD-assistant-godot-validation
+          path: ${{ runner.temp }}/assistant-godot-validation.log
+          if-no-files-found: ignore
+          retention-days: 14
