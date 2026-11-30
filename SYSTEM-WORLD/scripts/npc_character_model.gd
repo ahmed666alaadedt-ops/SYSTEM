@@ -31,6 +31,7 @@ var job_accessory_mesh_count := 0
 var is_player_character := false
 var idle_blink_enabled := false
 var uses_cinematic_assistant_asset := false
+var requires_dedicated_model := false
 var _blink_timer := 3.8
 var _blink_remaining := 0.0
 var _current_expression := "neutral"
@@ -89,7 +90,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	var requested_mobile_path := str(profile.get("model_path_mobile", "")).strip_edges()
 	if OS.has_feature("mobile") and not requested_mobile_path.is_empty():
 		requested_model_path = requested_mobile_path
-	var requires_dedicated_model := bool(profile.get("require_dedicated_model", false)) or requested_role.contains("hunter_guild_leader") or requested_role.contains("hunter_association_leader") or requested_role.contains("power_tower_leader")
+	requires_dedicated_model = bool(profile.get("require_dedicated_model", false)) or requested_role.contains("hunter_guild_leader") or requested_role.contains("hunter_association_leader") or requested_role.contains("power_tower_leader")
 	if requires_dedicated_model:
 		if not requested_model_path.begins_with("res://assets/characters/assistants/"):
 			push_error("SYSTEM assistant: dedicated Mayar/Adam GLB path is required; generic NPC substitution is blocked.")
