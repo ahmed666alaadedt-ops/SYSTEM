@@ -27,11 +27,11 @@ jobs:
           blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
             --character adam --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb \
             --report build/adam_base_audit.json
-      - name: Audit Mayar female comparison base
+      - name: Audit generic female comparison base
         run: |
           blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
-            --character mayar --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb \
-            --report build/mayar_comparison_base_audit.json
+            --character female_comparison --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb \
+            --report build/female_comparison_base_audit.json
       - uses: actions/upload-artifact@v4
         with:
           name: mayar-adam-base-mesh-audit
