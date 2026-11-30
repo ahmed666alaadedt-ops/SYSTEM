@@ -60,6 +60,21 @@ def validate(path: Path, expected_identity: str):
     animations = {item.get("name", "") for item in doc.get("animations", [])}
     material_docs = doc.get("materials", [])
     materials = [item.get("name", "") for item in material_docs]
+    node_extras = [node.get("extras", {}) for node in nodes]
+    mesh_primitives = [
+        primitive
+        for mesh in meshes
+        for primitive in mesh.get("primitives", [])
+    ]
+    weighted_primitives = [
+        primitive for primitive in mesh_primitives
+        if "JOINTS_0" in primitive.get("attributes", {})
+        and "WEIGHTS_0" in primitive.get("attributes", {})
+    ]
+    animation_channels = sum(
+        len(animation.get("channels", []))
+        for animation in doc.get("animations", [])
+    )
     skin_factors = [
         item.get("pbrMetallicRoughness", {}).get("baseColorFactor", [])
         for item in material_docs
@@ -71,9 +86,20 @@ def validate(path: Path, expected_identity: str):
         raise ValueError(f"{path.name}: named assistant rig node missing")
     if len(skins) < 1 or len(skins[0].get("joints", [])) < 20:
         raise ValueError(f"{path.name}: skeletal joint count below 20")
+    if not weighted_primitives:
+        raise ValueError(f"{path.name}: no mesh primitive has JOINTS_0 and WEIGHTS_0 skinning data")
+    identity_matches = [
+        extras for extras in node_extras
+        if extras.get("system_character_id") == expected_identity
+        and extras.get("system_character_identity") == "dedicated_assistant"
+    ]
+    if not identity_matches:
+        raise ValueError(f"{path.name}: dedicated assistant identity metadata is missing")
     missing = sorted(REQUIRED_ANIMATIONS - animations)
     if missing:
         raise ValueError(f"{path.name}: missing animation clips: {', '.join(missing)}")
+    if animation_channels < 8:
+        raise ValueError(f"{path.name}: exported animation channels are unexpectedly empty")
     if not skin_factors:
         raise ValueError(f"{path.name}: skin material is missing")
     # Confirm the exported material is genuinely light/fair, not just named so.
@@ -94,6 +120,8 @@ def validate(path: Path, expected_identity: str):
         "meshes": len(meshes),
         "skins": len(skins),
         "joints": len(skins[0].get("joints", [])),
+        "weighted_primitives": len(weighted_primitives),
+        "animation_channels": animation_channels,
         "animations": sorted(animations),
         "materials": materials,
         "skin_base_color_factors": skin_factors,
