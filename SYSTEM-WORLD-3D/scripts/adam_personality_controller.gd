@@ -94,3 +94,35 @@ func explain_game(
 	)
 
 	say(message, Emotion.THINKING)
+
+
+# Adam presents Power Tower awards only after the existing duel/floor settlement succeeds.
+# This is presentation-only: it never credits the wallet or changes progression.
+var presented_power_tower_reward_ids: Dictionary = {}
+
+func present_power_tower_reward(reward: Dictionary) -> bool:
+	var event_id := str(reward.get("event_id", "")).strip_edges()
+	if event_id.is_empty() or str(reward.get("source", "")) != "power_tower":
+		return false
+	if not bool(reward.get("verified_settlement", false)):
+		return false
+	if presented_power_tower_reward_ids.has(event_id):
+		return false
+
+	presented_power_tower_reward_ids[event_id] = true
+	var floor_number := maxi(0, int(reward.get("floor", 0)))
+	var rank := str(reward.get("rank", ""))
+	var title := str(reward.get("award_title", ""))
+	var xp := maxi(0, int(reward.get("xp", 0)))
+	var credits := maxi(0, int(reward.get("credits", 0)))
+	var message := "بصفتي رئيس برج القوة، أعتمد وأقدّم لك تكريم هذا الانتصار الفردي."
+	if floor_number > 0:
+		message += "\\nالطابق المكتمل: %d" % floor_number
+	if not rank.is_empty():
+		message += "\\nرتبتك: " + rank
+	if not title.is_empty():
+		message += "\\n\\n" + title
+	if xp > 0 or credits > 0:
+		message += "\\nالمكافأة المستحقة: %d XP و %d رصيد SYSTEM." % [xp, credits]
+	say(message, Emotion.HAPPY)
+	return true
