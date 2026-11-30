@@ -606,6 +606,20 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
                 obj.scale *= 1.12
     fingers=add_finger_geometry(name)
     clothes=add_clothes(name)
+    if name == "SYSTEM_Mayar_Cinematic":
+        generated_part_names = {obj.name for obj in clothes}
+        required_tactical_parts = {
+            name + suffix for suffix in (
+                "_ChestArmor", "_AbdomenArmor", "_ShoulderPadL", "_ShoulderPadR",
+                "_ForearmGuard", "_ThighArmor", "_KneeGuard", "_ShinGuard",
+                "_UtilityPouch", "_Holster", "_BackRig", "_CommsEarpiece"
+            )
+        }
+        missing_tactical_parts = sorted(required_tactical_parts - generated_part_names)
+        if missing_tactical_parts:
+            raise RuntimeError(
+                "Mayar tactical outfit is incomplete: " + ", ".join(missing_tactical_parts)
+            )
     groups={
         "FaceSkin":[],
         "Eyes":[],
@@ -711,7 +725,11 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
     if name == "SYSTEM_Mayar_Cinematic":
         arm["system_identity"]="Mayar"
         arm["system_role"]="cinematic_virtual_companion"
-        arm["system_visual_style"]="sapphire_formal_outfit_champagne_gold_trim_long_hair_teal_eyes"
+        arm["system_visual_style"]="graphite_tactical_armor_midnight_suit_cyan_accents_long_hair_teal_eyes"
+        arm["system_outfit_id"]="mayar_elite_tactical_v1"
+        arm["system_outfit_coverage"]="full_coverage_combat_suit_with_segmented_armor"
+        arm["system_armor_parts"]="chest,abdomen,shoulders,forearms,thighs,knees,shins"
+        arm["system_equipment_parts"]="utility_belt,pouches,holsters,back_rig,comms_headset"
         arm["system_signature_animation"]="Mayar_Welcome_Gesture"
     arm["system_gender"]="female" if female else "male"
     arm["system_age_group"]=age_group
