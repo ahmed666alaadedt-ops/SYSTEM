@@ -1,0 +1,88 @@
+name: Build and Validate Original Miyar and Adam 3D Assets
+
+on:
+  push:
+    branches:
+      - work/miyar-adam-interface-restoration-20261129
+    paths:
+      - "SYSTEM-WORLD-3D/tools/blender/generate_miyar_adam_leaders.py"
+      - "SYSTEM-WORLD-3D/tools/validate_leader_glb.py"
+      - ".github/workflows/build-miyar-adam-leader-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miyar-adam-leader-asset-build
+  cancel-in-progress: true
+
+jobs:
+  build-original-leaders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the isolated leader branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/miyar-adam-interface-restoration-20261129
+
+      - name: Check generator and validator syntax
+        run: |
+          python3 -m py_compile SYSTEM-WORLD-3D/tools/blender/generate_miyar_adam_leaders.py
+          python3 -m py_compile SYSTEM-WORLD-3D/tools/validate_leader_glb.py
+
+      - name: Install Blender 4.3.2
+        uses: bradyajohnston/setup-blender@v5
+        with:
+          version: 4.3.2
+
+      - name: Generate the two identity-specific rigged leaders
+        run: |
+          blender --version
+          blender --background --factory-startup --python-exit-code 1 \
+            --python SYSTEM-WORLD-3D/tools/blender/generate_miyar_adam_leaders.py -- \
+            --output SYSTEM-WORLD-3D/assets/leaders
+
+      - name: Validate GLB structure, skeletons, skinning and animation
+        run: |
+          python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb --require-skin --require-animation
+          python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb --require-skin --require-animation
+          python3 SYSTEM-WORLD-3D/tools/validate_leader_glb.py SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb system_miyar
+          python3 SYSTEM-WORLD-3D/tools/validate_leader_glb.py SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb system_adam
+
+      - name: Install Godot 4.3
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import both approved GLB scenes into Godot
+        run: |
+          "$GODOT" --headless --editor --path SYSTEM-WORLD-3D --import
+          "$GODOT" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_leader_identity_spec.gd
+          "$GODOT" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_leader_asset_adapter.gd
+          "$GODOT" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_leader_visual_binding.gd
+
+      - name: Commit generated GLB files to this branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb
+          git add SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+          git diff --cached --quiet || git commit -m "Build original rigged Miyar and Adam leader assets"
+          git push origin HEAD:refs/heads/work/miyar-adam-interface-restoration-20261129
+
+      - name: Upload generated leader models
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-miyar-adam-rigged-glb
+          path: |
+            SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb
+            SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+          if-no-files-found: error
+          retention-days: 30
