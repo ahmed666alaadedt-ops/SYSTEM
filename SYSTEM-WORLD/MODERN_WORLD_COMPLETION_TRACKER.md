@@ -2249,3 +2249,12 @@ Feature HEAD at audit update: `f2522b6a3cf603e3aa13ee1bd17ee0ee9e7fba99`.
 
 - [x] Corrected the isolated airship QA fixture to register its canonical synthetic `baghdad` origin terminal explicitly, so the new fail-closed terminal-presence rule is tested without weakening production checks.
 - [ ] Rerun exact-head Godot and canonical Android validation after the fixture correction; the preceding canonical runtime run failed at the airship-capacity fixture because that fixture omitted its origin airport, not because the production guard accepted a forged payment.
+
+
+## Baghdad close-range flat-roof silhouette detail — 30 November 2026
+
+- [x] Added low parapet geometry around mapped flat-roof building footprints in the detailed 200 m playable cells; the perimeter follows the original OSM polygon edges and respects polygon winding.
+- [x] Batched parapet segments into one cell-level MultiMesh with per-cell/per-building instance limits and building-type material variation; the 1 km regional extrusion LOD remains unchanged.
+- [x] Sensitive security/government shells do not receive source-derived roof details.
+- [x] Extended the facade-detail validator to verify four-sided synthetic apartment parapets, packed instance counts, metadata and the single-draw-call cell budget.
+- [ ] Exact-head Godot 4.3 validation, canonical Android APK export, and visual inspection of roofline intersections/overlaps remain pending. This is a close-range architectural detail pass, not proof of final cinematic building art or walkable interiors.
