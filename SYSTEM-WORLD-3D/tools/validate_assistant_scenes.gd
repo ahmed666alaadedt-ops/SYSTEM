@@ -5,8 +5,8 @@ const REQUIRED_ANIMATIONS := [
 	"Attack_Animation", "Block_Animation", "Facial_Blink", "Facial_Talking"
 ]
 const ASSISTANTS := [
-	{"name": "Mayar", "scene": "res://scenes/miyar_character.tscn", "identity": "SYSTEM_Mayar"},
-	{"name": "Adam", "scene": "res://scenes/adam_character.tscn", "identity": "SYSTEM_Adam"}
+	{"name": "Mayar", "scene": "res://scenes/miyar_character.tscn", "identity": "SYSTEM_Mayar", "required": true},
+	{"name": "Adam", "scene": "res://scenes/adam_character.tscn", "identity": "SYSTEM_Adam", "required": false}
 ]
 
 func _initialize() -> void:
@@ -14,8 +14,17 @@ func _initialize() -> void:
 
 func _run_validation() -> void:
 	var failed := false
+	var validated_count := 0
 	for assistant in ASSISTANTS:
 		var scene_path: String = assistant["scene"]
+		if not FileAccess.file_exists(scene_path):
+			if assistant["required"]:
+				push_error("ASSISTANT QA FAIL: required scene is missing: " + scene_path)
+				failed = true
+			else:
+				print("ASSISTANT QA SKIP: ", assistant["name"], " is not yet supplied; no placeholder substitution")
+			continue
+
 		var packed := load(scene_path) as PackedScene
 		if packed == null:
 			push_error("ASSISTANT QA FAIL: Cannot load " + scene_path)
@@ -24,6 +33,7 @@ func _run_validation() -> void:
 		var instance := packed.instantiate()
 		root.add_child(instance)
 		await process_frame
+		validated_count += 1
 
 		var players := instance.find_children("*", "AnimationPlayer", true, false)
 		var skeletons := instance.find_children("*", "Skeleton3D", true, false)
@@ -71,12 +81,13 @@ func _run_validation() -> void:
 		else:
 			print("ASSISTANT QA: ", assistant["name"], " meshes PASS (", meshes.size(), ")")
 		print("ASSISTANT QA: ", assistant["identity"], " scene instantiated")
-		# Keep the imported GLB instances alive until this short headless QA process exits.
-		# Freeing them between iterations triggers a null-mesh warning in Godot's dummy renderer.
 
+	if validated_count == 0:
+		push_error("SYSTEM ASSISTANT GODOT VALIDATION FAILED: no assistant scene was validated")
+		failed = true
 	if failed:
 		push_error("SYSTEM ASSISTANT GODOT VALIDATION FAILED")
 		quit(1)
 	else:
-		print("SYSTEM ASSISTANT GODOT VALIDATION PASS")
+		print("SYSTEM ASSISTANT GODOT VALIDATION PASS (validated scenes: ", validated_count, ")")
 		quit(0)
