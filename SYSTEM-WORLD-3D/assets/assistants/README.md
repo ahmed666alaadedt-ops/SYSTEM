@@ -14,7 +14,9 @@ Expected source location when supplied to the build workspace:
 
 `SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb`
 
-The repository currently contains the non-destructive preparation script:
+The repository also contains a **code-generated Mayar candidate** restored from `feature/system-character-creator-foundation-20261130` into this branch. Its editable Blender source and GLB are `SYSTEM_Mayar.blend` and `SYSTEM_Mayar.glb`. It is a usable integration candidate, not proof of cinematic approval; its procedural base construction still needs face, hair, clothing, deformation, and visual-quality review. It is not the user's protected 163-bone original source.
+
+The repository also contains the non-destructive preparation script:
 
 `SYSTEM-WORLD/tools/blender/prepare_mayar_base_mesh.py`
 
@@ -25,7 +27,7 @@ It only imports, audits, adds provenance metadata, and exports a separate candid
 - Cartoon assistant GLB/BLEND outputs and their previews were removed from the feature branch.
 - Assistant scene/controller scripts remain preserved.
 - Six generic humanoid GLBs remain in the character asset folders; they are not approved substitutes for the final Mayar or Adam models.
-- The original Mayar source binary is not currently tracked in this repository tree.
+- The original owner-supplied Mayar base binary (`ميار_base_female.glb`, 163 bones) is not currently tracked; the restored `SYSTEM_Mayar.glb` is a separate generated candidate.
 - The previous procedural assistant generator has been retired because its primitive-built characters do not meet the required art direction.
 - Scene import, final visual approval, animation quality, and Android performance are still pending.
 
@@ -53,7 +55,7 @@ Until these checks pass, status remains **in progress — not production approve
 
 ## Current integration blocker (verified on the feature branch)
 
-The repository's assistant directory currently contains design documentation only; it does not contain either `SYSTEM_Adam.glb` or `SYSTEM_Mayar.glb`. The preserved scene files still reference those paths, so the hero-model scene instances are not yet backed by tracked GLB assets. Do not solve this by silently substituting the generic NPC bases.
+The assistant directory now contains `SYSTEM_Mayar.glb` and its editable `SYSTEM_Mayar.blend`, restored from the dedicated assistant-generation branch. This resolves Mayar's missing scene resource path, but the asset remains a generated candidate pending visual/Godot review. `SYSTEM_Adam.glb` is still missing. Do not silently substitute generic NPC bases.
 
 The six GLBs in `SYSTEM-WORLD-3D/assets/characters/` are age/sex comparison assets (adult male/female, child male/female, elder male/female). They do **not** establish the required six body-shape families (slim, athletic/muscular, broad/heavy male; athletic, medium, full female), and must not be represented as having completed that requirement.
 
