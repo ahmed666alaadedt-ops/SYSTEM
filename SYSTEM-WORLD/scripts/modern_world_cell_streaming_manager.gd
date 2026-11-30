@@ -113,15 +113,19 @@ func _refresh_desired_cells(center: Vector2i) -> void:
 
 func _process_cell_queue() -> void:
 	var operations := 0
-	# Load the player's current cell before background work to avoid spawning
-	# or crossing a cell boundary before its ground surface exists.
-	while not pending_loads.is_empty() and operations < MAX_CELL_OPERATIONS_PER_FRAME:
-		var cell: Vector2i = pending_loads.pop_front()
-		_load_cell(cell)
+	# Keep the player's current cell first, but reclaim stale cells before
+	# loading peripheral cells. This bounds memory during rapid boundary churn.
+	if pending_loads.has(_last_center_cell) and operations < MAX_CELL_OPERATIONS_PER_FRAME:
+		pending_loads.erase(_last_center_cell)
+		_load_cell(_last_center_cell)
 		operations += 1
 	while not pending_unloads.is_empty() and operations < MAX_CELL_OPERATIONS_PER_FRAME:
 		var cell: Vector2i = pending_unloads.pop_front()
 		_unload_cell(cell)
+		operations += 1
+	while not pending_loads.is_empty() and operations < MAX_CELL_OPERATIONS_PER_FRAME:
+		var cell: Vector2i = pending_loads.pop_front()
+		_load_cell(cell)
 		operations += 1
 
 
