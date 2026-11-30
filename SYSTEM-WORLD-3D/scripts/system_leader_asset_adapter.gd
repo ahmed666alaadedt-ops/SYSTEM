@@ -22,6 +22,24 @@ const EXPRESSION_ALIASES := {
 }
 
 
+func _ready() -> void:
+	_tag_identity_meshes()
+
+
+func _tag_identity_meshes() -> void:
+	var nodes: Array[Node] = [self]
+	while not nodes.is_empty():
+		var current: Node = nodes.pop_back()
+		if current is MeshInstance3D:
+			var mesh_name := current.name.to_lower()
+			if mesh_name.contains("_body") or mesh_name.contains("_faceskin") or mesh_name.contains("_hands"):
+				current.add_to_group("system_skin_surface")
+			if mesh_name.contains("_jacket") or mesh_name.contains("_trousers") or mesh_name.contains("_trim") or mesh_name.contains("_belt") or mesh_name.contains("_boots") or mesh_name.contains("_cape"):
+				current.add_to_group("system_outfit_modern")
+		for child in current.get_children():
+			nodes.append(child)
+
+
 func apply_system_outfit(outfit_data: Dictionary, world_id: String, outfit_id: String = "") -> bool:
 	if not WORLD_GROUPS.has(world_id):
 		return false
