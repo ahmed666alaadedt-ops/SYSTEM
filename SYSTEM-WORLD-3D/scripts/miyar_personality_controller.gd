@@ -348,6 +348,8 @@ func set_emotion(emotion: Emotion) -> void:
 			emotion_name = "neutral"
 
 	emotion_changed.emit(emotion_name)
+	if is_instance_valid(leader_visual_binder) and leader_visual_binder.has_method("apply_expression_visuals"):
+		leader_visual_binder.call("apply_expression_visuals", emotion_name)
 
 	if not is_speaking:
 		play_animation(animation_name)
