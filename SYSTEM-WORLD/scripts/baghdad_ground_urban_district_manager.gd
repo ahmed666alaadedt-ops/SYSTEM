@@ -197,7 +197,7 @@ func _create_building(node_name: String, point: Vector2, ground_y: float, width:
 
 	_add_facade_windows(building, width, depth, height, floors)
 	_add_balconies(building, width, depth, height, floors)
-	_add_shopfront(building, width, height, seed_value)
+	_add_shopfront(building, width, depth, height, seed_value)
 	_add_rooftop_equipment(building, width, depth, height, seed_value)
 
 func _add_facade_windows(building: Node3D, width: float, depth: float, height: float, floors: int) -> void:
@@ -255,7 +255,7 @@ func _add_balconies(building: Node3D, width: float, depth: float, height: float,
 	balconies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	building.add_child(balconies)
 
-func _add_shopfront(building: Node3D, width: float, height: float, seed_value: float) -> void:
+func _add_shopfront(building: Node3D, width: float, depth: float, height: float, seed_value: float) -> void:
 	var shop := MeshInstance3D.new()
 	shop.name = "GroundFloorShopfront"
 	var glass := BoxMesh.new()
