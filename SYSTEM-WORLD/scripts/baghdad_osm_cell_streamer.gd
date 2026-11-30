@@ -413,6 +413,7 @@ func _add_cell_building_facade_multimeshes(
 	parent: Node3D,
 	window_transforms: Array[Transform3D],
 	balcony_transforms: Array[Transform3D],
+	balcony_rail_transforms: Array[Transform3D],
 	rooftop_tank_transforms: Array[Transform3D]
 ) -> void:
 	if not window_transforms.is_empty():
