@@ -10,6 +10,8 @@ before marking either leader visually complete.
 import bpy
 import math
 import os
+import json
+import struct
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -121,6 +123,41 @@ def bind_parts(parts, rig):
         obj.parent = rig
 
 
+def validate_glb(path, expected_prefix):
+    # Validate the actual exported GLB container, not merely file existence.
+    with open(path, "rb") as stream:
+        header = stream.read(12)
+        if len(header) != 12:
+            raise RuntimeError("GLB header is incomplete: " + path)
+        magic, version, total_length = struct.unpack("<4sII", header)
+        if magic != b"glTF" or version != 2:
+            raise RuntimeError("Invalid GLB 2.0 header: " + path)
+        chunk_header = stream.read(8)
+        if len(chunk_header) != 8:
+            raise RuntimeError("GLB JSON chunk is missing: " + path)
+        chunk_length, chunk_type = struct.unpack("<I4s", chunk_header)
+        if chunk_type != b"JSON":
+            raise RuntimeError("First GLB chunk is not JSON: " + path)
+        document = json.loads(stream.read(chunk_length).decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+    if total_length < os.path.getsize(path) or not document.get("meshes"):
+        raise RuntimeError("GLB has no valid mesh payload: " + path)
+    if not document.get("skins"):
+        raise RuntimeError("GLB is missing its humanoid skin/armature: " + path)
+    morph_meshes = [
+        mesh for mesh in document["meshes"]
+        if any(primitive.get("targets") for primitive in mesh.get("primitives", []))
+    ]
+    if not morph_meshes:
+        raise RuntimeError("GLB is missing exported facial morph targets: " + path)
+    node_names = {node.get("name", "") for node in document.get("nodes", [])}
+    if not any(expected_prefix in name for name in node_names):
+        raise RuntimeError("GLB does not contain expected leader node names: " + path)
+    print("VALIDATED_GLTF2:", path,
+          "meshes=", len(document["meshes"]),
+          "skins=", len(document["skins"]),
+          "morph_meshes=", len(morph_meshes))
+
+
 def export_character(kind):
     clear_scene()
     is_miyar = kind == "miyar"
@@ -200,6 +237,7 @@ def export_character(kind):
                               export_apply=True, export_animations=True, export_skins=True,
                               export_morph=True, export_materials="EXPORT")
     print("EXPORTED_LEADER_PROTOTYPE:", destination)
+    validate_glb(destination, prefix)
 
 
 if __name__ == "__main__":
