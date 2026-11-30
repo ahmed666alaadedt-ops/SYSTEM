@@ -374,6 +374,14 @@ func _run() -> void:
 			_fail(str(spec.name) + " did not publish expression adapter rejection status on binder and model")
 			return
 		attached_model.set("accept_system_expression", true)
+		leader.call("set_emotion", 1)
+		if str(attached_model.get_meta("system_expression_visual_name", "")) != "happy" or str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_applied":
+			_fail(str(spec.name) + " controller did not route the happy emotion to its attached visual adapter")
+			return
+		leader.call("set_emotion", 5)
+		if str(attached_model.get_meta("system_expression_visual_name", "")) != "concerned" or str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_applied":
+			_fail(str(spec.name) + " controller did not route the concerned emotion to its attached visual adapter")
+			return
 		if str(binder.call("get_visual_status")) != "approved_model_attached" or not bool(binder.call("has_approved_model")):
 			_fail(str(spec.name) + " outfit adapter rejection corrupted the approved model attachment state")
 			return
@@ -407,7 +415,7 @@ func _run() -> void:
 			_fail(str(spec.name) + " could not remove the temporary visual-binding QA fixture")
 			return
 
-	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true skinned_mesh_binding_required=true invalid_skin_bind_rejected=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true visual_expression_adapter_contract=true metadata_only_without_adapter=true")
+	print("SYSTEM_LEADER_VISUAL_BINDING_QA PASS dedicated_slots=true generic_substitution=false generic_substitution_rejected=true leader_profiles=true concept_identity_details=true face_identity_constraints=true forbidden_attire_excluded=true four_world_outfits=true animation_aliases=true controller_binding=true lifecycle_signals=true missing_asset_signal=true rejection_signal=true identity_folder_guard=true nested_generic_wrapper_rejected=true empty_visual_rejected=true populated_skeleton_required=true skeletal_mesh_required=true skinned_mesh_binding_required=true invalid_skin_bind_rejected=true initial_wait_state=true empty_path_guard=true normalized_path_guard=true missing_asset_guard=true approved_fixture_attachment=true attached_signal=true attached_model_animation=true wardrobe_visual_metadata=true wardrobe_selection_propagation=true wardrobe_world_change_propagation=true visual_outfit_adapter_contract=true visual_expression_adapter_contract=true controller_expression_routing=true metadata_only_without_adapter=true")
 	quit(0)
 
 
