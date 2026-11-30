@@ -45,6 +45,22 @@ jobs:
           timeout 90s "$GODOT" --headless --path SYSTEM-WORLD \
             --script res://tools/validate_companion_runtime.gd
 
+      - name: Install Blender for dedicated leader prototype generation
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Generate identity-separated Miyar and Adam GLB prototypes
+        shell: bash
+        run: |
+          set -o pipefail
+          blender --background --python SYSTEM-WORLD-3D/tools/generate_leader_prototypes.py
+          test -s SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb
+          test -s SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+          ls -lh SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+
       - name: Import character and wardrobe project
         shell: bash
         run: |
