@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""Non-destructive audit for the approved Adam male base mesh.
-
-Run:
-  blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
-    --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb \
-    --report build/adam_base_audit.json
-
-This tool DOES NOT edit, resculpt, overwrite, or export the source mesh.
-It reports whether the supplied base is suitable for the next character-art
-stage. A passing structural audit is not visual or production approval.
-"""
+"""Non-destructive structural audit of a character GLB; never edits its source."""
 import argparse
 import json
 import os
@@ -23,6 +13,7 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--report", required=True)
+    parser.add_argument("--character", choices=("adam", "mayar"), default="adam")
     parser.add_argument("--expected-bones", type=int, default=0)
     return parser.parse_args(argv)
 
@@ -32,7 +23,7 @@ def main():
     source = os.path.abspath(args.input)
     report = os.path.abspath(args.report)
     if not os.path.isfile(source):
-        raise FileNotFoundError("Adam base mesh not found: " + source)
+        raise FileNotFoundError("Character base mesh not found: " + source)
 
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -41,7 +32,7 @@ def main():
     meshes = [obj for obj in objects if obj.type == "MESH"]
     armatures = [obj for obj in objects if obj.type == "ARMATURE"]
     if not meshes:
-        raise RuntimeError("No mesh objects found in Adam base GLB")
+        raise RuntimeError("No mesh objects found in character GLB")
 
     vertex_count = sum(len(obj.data.vertices) for obj in meshes)
     polygon_count = sum(len(obj.data.polygons) for obj in meshes)
@@ -76,7 +67,7 @@ def main():
 
     actions = sorted(action.name for action in bpy.data.actions)
     report_data = {
-        "character": "adam",
+        "character": args.character,
         "source": source,
         "source_modified": False,
         "mesh_objects": [obj.name for obj in meshes],
@@ -87,19 +78,12 @@ def main():
         "material_names": materials,
         "rigs": rig_reports,
         "animation_actions": actions,
-        "bounds_world": {
-            "min": list(bounds_min),
-            "max": list(bounds_max),
-            "height": bounds_max.z - bounds_min.z,
-        },
+        "bounds_world": {"min": list(bounds_min), "max": list(bounds_max), "height": bounds_max.z - bounds_min.z},
         "structural_checks": {
             "has_mesh": bool(meshes),
             "has_armature": bool(armatures),
             "has_skinned_mesh": any(r["weighted_meshes"] for r in rig_reports),
-            "expected_bone_count_match": (
-                args.expected_bones == 0
-                or any(r["bones"] == args.expected_bones for r in rig_reports)
-            ),
+            "expected_bone_count_match": args.expected_bones == 0 or any(r["bones"] == args.expected_bones for r in rig_reports),
         },
         "visual_review_required": True,
         "status": "AUDIT_ONLY_NOT_CINEMATIC_APPROVAL",
