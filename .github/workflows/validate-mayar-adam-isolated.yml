@@ -1,0 +1,86 @@
+name: SYSTEM Mayar and Adam Isolated Godot QA
+
+on:
+  push:
+    branches:
+      - feature/mayar-adam-cinematic-models-20261130
+    paths:
+      - ".github/workflows/validate-mayar-adam-isolated.yml"
+      - "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb"
+      - "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb"
+      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
+      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
+      - "SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd"
+      - "SYSTEM-WORLD-3D/scripts/adam_personality_controller.gd"
+      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: system-mayar-adam-isolated-qa
+  cancel-in-progress: false
+
+jobs:
+  isolated-godot-import-and-scene-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout assistant files from this feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/mayar-adam-cinematic-models-20261130
+
+      - name: Install Godot 4.3
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
+
+      - name: Build a minimal QA project without the full game autoloads
+        run: |
+          QA="$RUNNER_TEMP/system-assistant-qa"
+          mkdir -p "$QA/scenes" "$QA/scripts" "$QA/assets/assistants" "$QA/tools"
+          cp SYSTEM-WORLD-3D/scenes/miyar_character.tscn "$QA/scenes/"
+          cp SYSTEM-WORLD-3D/scenes/adam_character.tscn "$QA/scenes/"
+          cp SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd "$QA/scripts/"
+          cp SYSTEM-WORLD-3D/scripts/adam_personality_controller.gd "$QA/scripts/"
+          cp SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb "$QA/assets/assistants/"
+          cp SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb "$QA/assets/assistants/"
+          cp SYSTEM-WORLD-3D/tools/validate_assistant_models.gd "$QA/tools/"
+          cat > "$QA/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="SYSTEM Assistant Isolated QA"
+          config/features=PackedStringArray("4.3", "GL Compatibility")
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          [filesystem]
+          import/blender/enabled=false
+          EOF
+          test -s "$QA/assets/assistants/SYSTEM_Mayar.glb"
+          test -s "$QA/assets/assistants/SYSTEM_Adam.glb"
+          echo "QA_PROJECT=$QA" >> "$GITHUB_ENV"
+
+      - name: Import only the two assistant GLBs with a hard timeout
+        run: |
+          timeout --signal=TERM --kill-after=15s 180s "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path "$QA_PROJECT" --import
+
+      - name: Validate both imported scenes, rigs, skin materials and animation clips
+        run: |
+          timeout --signal=TERM --kill-after=15s 120s "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path "$QA_PROJECT" --script res://tools/validate_assistant_models.gd
+
+      - name: Upload isolated QA project and import metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-mayar-adam-isolated-godot-qa
+          path: |
+            ${{ runner.temp }}/system-assistant-qa/project.godot
+            ${{ runner.temp }}/system-assistant-qa/.godot/imported/
+          if-no-files-found: warn
+          retention-days: 14
