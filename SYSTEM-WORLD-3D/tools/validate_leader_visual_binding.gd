@@ -316,6 +316,18 @@ func _run() -> void:
 		if not is_instance_valid(attached_model) or attached_model.get_parent() != binder:
 			_fail(str(spec.name) + " did not mount the validated fixture beneath its dedicated binder")
 			return
+		if str(attached_model.get_meta("system_complexion_visual_status", "")) != "visual_complexion_applied":
+			_fail(str(spec.name) + " did not apply its approved fair complexion to tagged skin surfaces")
+			return
+		var skin_mesh := attached_model.find_child("CharacterMesh", true, false) as MeshInstance3D
+		if skin_mesh == null or not skin_mesh.is_in_group("system_skin_surface"):
+			_fail(str(spec.name) + " fixture is missing its explicit skin-surface group")
+			return
+		var skin_material := skin_mesh.get_surface_override_material(0) as StandardMaterial3D
+		var expected_skin: Dictionary = LeaderProfiles.get_profile(str(spec.id)).get("skin_material", {})
+		if skin_material == null or not skin_material.albedo_color.is_equal_approx(expected_skin.get("base_color", Color.BLACK)):
+			_fail(str(spec.name) + " did not bind the approved ivory skin material to its skin mesh")
+			return
 		var attached_outfit: Dictionary = attached_model.get_meta("system_outfit_data", {})
 		if attached_outfit.is_empty() or str(attached_model.get_meta("system_outfit_world", "")) != "modern":
 			_fail(str(spec.name) + " attached visual did not receive its current-world outfit metadata")
@@ -450,6 +462,7 @@ func _create_test_approved_scene(path: String) -> bool:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "CharacterMesh"
 	mesh_instance.mesh = BoxMesh.new()
+	mesh_instance.add_to_group("system_skin_surface")
 	mesh_instance.skeleton = NodePath("../Skeleton3D")
 	var skin := Skin.new()
 	skin.add_bind(0, Transform3D.IDENTITY)
