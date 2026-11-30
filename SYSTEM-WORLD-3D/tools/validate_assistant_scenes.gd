@@ -37,6 +37,11 @@ func _run_validation() -> void:
 			for player_node in players:
 				for clip in (player_node as AnimationPlayer).get_animation_list():
 					available[String(clip)] = true
+			var actual_names: Array[String] = []
+			for clip_name in available.keys():
+				actual_names.append(String(clip_name))
+			actual_names.sort()
+			print("ASSISTANT QA: ", assistant["name"], " imported animation names: ", ", ".join(actual_names))
 			var missing: Array[String] = []
 			for clip_name in REQUIRED_ANIMATIONS:
 				if not available.has(clip_name):
