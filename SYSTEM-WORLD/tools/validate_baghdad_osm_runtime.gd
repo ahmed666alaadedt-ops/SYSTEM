@@ -145,6 +145,23 @@ func _run_validation() -> void:
 	if not streamer.enabled:
 		_fail("Baghdad OSM cell pack did not enable.")
 		return
+	if not streamer.water_material is StandardMaterial3D:
+		_fail("Close-range Baghdad OSM water material changed unexpectedly.")
+		return
+	var regional_water_probe := BAGHDAD_STREAMER.new()
+	regional_water_probe.overview_mode = true
+	regional_water_probe._create_materials()
+	if not regional_water_probe.water_material is ShaderMaterial:
+		_fail("Regional Baghdad water LOD is missing its animated ShaderMaterial.")
+		regional_water_probe.free()
+		return
+	var regional_water_shader := (regional_water_probe.water_material as ShaderMaterial).shader
+	if regional_water_shader == null or not regional_water_shader.code.contains("TIME") or not regional_water_shader.code.contains("fresnel_power"):
+		_fail("Regional Baghdad water shader is missing animated ripples or Fresnel highlights.")
+		regional_water_probe.free()
+		return
+	regional_water_probe.free()
+	print("Baghdad regional water QA passed: animated world-space ripples and Fresnel highlights; close-range water preserved.")
 	if not streamer.get_streaming_status().get("canonical_origin_frame_valid", false):
 		_fail("OSM cell coordinates do not match the canonical WGS84 origin.")
 		return
