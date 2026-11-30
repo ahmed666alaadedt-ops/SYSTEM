@@ -95,10 +95,17 @@ def split_head_skin(body_obj, identity):
     return head_obj
 
 
-def bone_local_point(root, bone_name, point):
-    if root.type == "ARMATURE" and root.pose and root.pose.bones.get(bone_name):
-        return root.pose.bones[bone_name].matrix.inverted() @ Vector(point)
-    return Vector(point)
+def rig_object_to_bone(obj, root, bone_name):
+    """Bind a rigid armor/hair mesh to a named armature bone using a one-bone vertex group."""
+    obj.parent = root
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    if root.type == "ARMATURE" and root.pose and root.pose.bones.get(bone_name) and obj.type == "MESH":
+        group = obj.vertex_groups.new(name=bone_name)
+        if len(obj.data.vertices) > 0:
+            group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+        modifier = obj.modifiers.new("SYSTEM Bone Attachment", "ARMATURE")
+        modifier.object = root
+    return obj
 
 
 def add_bone_parented_sphere(root, name, location, scale, material, bone_name):
@@ -106,18 +113,13 @@ def add_bone_parented_sphere(root, name, location, scale, material, bone_name):
     obj = bpy.context.object
     obj.name = name
     obj.parent = root
-    if root.type == "ARMATURE" and root.pose and root.pose.bones.get(bone_name):
-        obj.parent_type = "BONE"
-        obj.parent_bone = bone_name
-        obj.matrix_parent_inverse = Matrix.Identity(4)
-        obj.location = bone_local_point(root, bone_name, location)
-    else:
-        obj.location = location
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    obj.location = location
     obj.scale = scale
     obj.data.materials.append(material)
     for polygon in obj.data.polygons:
         polygon.use_smooth = True
-    return obj
+    return rig_object_to_bone(obj, root, bone_name)
 
 
 def add_cape(root, name, width, length, material):
@@ -141,19 +143,12 @@ def add_cape(root, name, width, length, material):
             d = a + columns
             faces.append((a, b, c, d))
     mesh = bpy.data.meshes.new(name + "_Mesh")
-    bone = root.pose.bones.get("chest") if root.type == "ARMATURE" else None
-    if bone:
-        bone_inverse = bone.matrix.inverted()
-        vertices = [tuple(bone_inverse @ Vector(vertex)) for vertex in vertices]
     mesh.from_pydata(vertices, [], faces)
     mesh.materials.append(material)
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
-    obj.parent = root
-    obj.parent_type = "BONE"
-    obj.parent_bone = "chest" if bone else ""
-    obj.matrix_parent_inverse = Matrix.Identity(4)
+    rig_object_to_bone(obj, root, "chest")
     solidify = obj.modifiers.new("Fine cape thickness", "SOLIDIFY")
     solidify.thickness = 0.012
     smooth = obj.modifiers.new("Cape fabric smoothing", "SUBSURF")
@@ -169,21 +164,21 @@ def add_hair_strand(root, name, points, material, radius):
     curve.bevel_resolution = 4
     spline = curve.splines.new("BEZIER")
     spline.bezier_points.add(len(points) - 1)
-    bone = root.pose.bones.get("head") if root.type == "ARMATURE" else None
-    bone_inverse = bone.matrix.inverted() if bone else Matrix.Identity(4)
     for point, coordinate in zip(spline.bezier_points, points):
-        point.co = bone_inverse @ Vector(coordinate)
+        point.co = coordinate
         point.handle_left_type = "AUTO"
         point.handle_right_type = "AUTO"
     curve.materials.append(material)
     obj = bpy.data.objects.new(name, curve)
     bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.object
     obj.parent = root
-    if bone:
-        obj.parent_type = "BONE"
-        obj.parent_bone = "head"
     obj.matrix_parent_inverse = Matrix.Identity(4)
-    return obj
+    return rig_object_to_bone(obj, root, "head")
 
 
 def add_named_armor(identity, root, profile):
