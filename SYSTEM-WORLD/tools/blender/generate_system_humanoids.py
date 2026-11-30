@@ -178,8 +178,6 @@ def add_face_and_hair(name, female=False):
     objs.append(capsule(name+"_MouthLower",(-0.024,1.710,-0.135),(0.024,1.710,-0.135),0.0045,LIPS,12))
     # Deterministic hairstyle and facial-proportion variation across base identities.
     style = 0 if name == "SYSTEM_Mayar_Cinematic" else sum(ord(ch) for ch in name) % 3
-    if name == "SYSTEM_Mayar_Cinematic":
-        global MAYAR_IRIS
     objs.append(uv_sphere(name+"_HairCap",(0,1.965,0.015),(0.15,0.085,0.14),HAIR,24,16))
     if female:
         if style == 0:
