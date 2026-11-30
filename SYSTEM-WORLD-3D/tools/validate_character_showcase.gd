@@ -30,7 +30,8 @@ func _run_validation() -> void:
 	var required_assets := [
 		"SYSTEM_Humanoid_Male.glb", "SYSTEM_Humanoid_Female.glb",
 		"SYSTEM_Humanoid_Elder_Male.glb", "SYSTEM_Humanoid_Elder_Female.glb",
-		"SYSTEM_Humanoid_Child_Male.glb", "SYSTEM_Humanoid_Child_Female.glb"
+		"SYSTEM_Humanoid_Child_Male.glb", "SYSTEM_Humanoid_Child_Female.glb",
+		"SYSTEM_Mayar_Cinematic.glb"
 	]
 	for asset_name in required_assets:
 		if not FileAccess.file_exists("res://assets/characters/" + asset_name):
@@ -38,7 +39,36 @@ func _run_validation() -> void:
 			quit(1)
 			return
 
-	for child in showcase.get_children():
+	# Verify the dedicated Mayar asset is wired into her live assistant scene.
+	var mayar_scene := load("res://scenes/miyar_character.tscn") as PackedScene
+	if mayar_scene == null:
+		push_error("SYSTEM MAYAR QA: live Miyar assistant scene could not be loaded")
+		quit(1)
+		return
+	var mayar_instance := mayar_scene.instantiate()
+	get_root().add_child(mayar_instance)
+	await process_frame
+	var mayar_model := mayar_instance.get_node_or_null("CharacterModelRoot/MayarCinematicModel")
+	if mayar_model == null:
+		push_error("SYSTEM MAYAR QA: dedicated cinematic model is not mounted in Miyar scene")
+		quit(1)
+		return
+	var mayar_skeleton := mayar_model.find_child("Skeleton3D", true, false)
+	var mayar_animation_player := mayar_model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if mayar_skeleton == null or mayar_animation_player == null:
+		push_error("SYSTEM MAYAR QA: cinematic GLB is missing its skeleton or AnimationPlayer")
+		quit(1)
+		return
+	for mayar_clip in ["Idle_Breathing", "Walk_Cycle", "Facial_Talking", "Mayar_Welcome_Gesture"]:
+		if not mayar_animation_player.has_animation(mayar_clip):
+			push_error("SYSTEM MAYAR QA: cinematic model is missing animation clip " + mayar_clip)
+			quit(1)
+			return
+	print("SYSTEM_MAYAR_QA live_scene=true skeleton=true clips=Idle_Breathing,Walk_Cycle,Facial_Talking,Mayar_Welcome_Gesture")
+	mayar_instance.queue_free()
+	await process_frame
+	
+		for child in showcase.get_children():
 		if not child.has_method("get_character_status"):
 			continue
 		character_count += 1
