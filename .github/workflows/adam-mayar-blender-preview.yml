@@ -49,6 +49,12 @@ jobs:
             --python SYSTEM-WORLD/tools/blender/generate_system_humanoids.py -- \
             --output "$RUNNER_TEMP/system-characters"
 
+      - name: Apply Adam's short beard and moustache to the male twin model
+        run: |
+          blender --background --factory-startup --python-exit-code 1 \\
+            --python SYSTEM-WORLD/tools/blender/apply_adam_twin_identity.py -- \\
+            --male-glb "$RUNNER_TEMP/system-characters/SYSTEM_Humanoid_Male.glb"
+
       - name: Render Adam and Mayar review images
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
