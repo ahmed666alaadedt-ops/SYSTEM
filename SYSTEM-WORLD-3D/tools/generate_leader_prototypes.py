@@ -139,23 +139,24 @@ def validate_glb(path, expected_prefix):
         if chunk_type != b"JSON":
             raise RuntimeError("First GLB chunk is not JSON: " + path)
         document = json.loads(stream.read(chunk_length).decode("utf-8").rstrip(" \\t\\r\\n\\0"))
-    if total_length < os.path.getsize(path) or not document.get("meshes"):
+    if total_length != os.path.getsize(path) or not document.get("meshes"):
         raise RuntimeError("GLB has no valid mesh payload: " + path)
-    if not document.get("skins"):
-        raise RuntimeError("GLB is missing its humanoid skin/armature: " + path)
-    morph_meshes = [
+    if not document.get("skins") or not any("skin" in node for node in document.get("nodes", [])):
+        raise RuntimeError("GLB is missing a mesh-to-armature skin binding: " + path)
+    head_meshes = [
         mesh for mesh in document["meshes"]
-        if any(primitive.get("targets") for primitive in mesh.get("primitives", []))
+        if expected_prefix + "_Body_HeadSkin" in mesh.get("name", "")
+        and any(len(primitive.get("targets", [])) >= 2 for primitive in mesh.get("primitives", []))
     ]
-    if not morph_meshes:
-        raise RuntimeError("GLB is missing exported facial morph targets: " + path)
+    if not head_meshes:
+        raise RuntimeError("GLB head mesh is missing both facial morph targets: " + path)
     node_names = {node.get("name", "") for node in document.get("nodes", [])}
     if not any(expected_prefix in name for name in node_names):
         raise RuntimeError("GLB does not contain expected leader node names: " + path)
     print("VALIDATED_GLTF2:", path,
           "meshes=", len(document["meshes"]),
           "skins=", len(document["skins"]),
-          "morph_meshes=", len(morph_meshes))
+          "facial_head_meshes=", len(head_meshes))
 
 
 def export_character(kind):
@@ -234,7 +235,7 @@ def export_character(kind):
     os.makedirs(os.path.join(OUT, kind), exist_ok=True)
     destination = os.path.join(OUT, kind, prefix+"_Leader.glb")
     bpy.ops.export_scene.gltf(filepath=destination, export_format="GLB", use_selection=True,
-                              export_apply=True, export_animations=True, export_skins=True,
+                              export_apply=False, export_animations=True, export_skins=True,
                               export_morph=True, export_materials="EXPORT")
     print("EXPORTED_LEADER_PROTOTYPE:", destination)
     validate_glb(destination, prefix)
