@@ -5,6 +5,8 @@ on:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
       - "SYSTEM-WORLD-3D/scripts/assistant_3d_stage.gd"
+      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
+      - "SYSTEM-WORLD-3D/tools/validate_character_showcase.gd"
       - "SYSTEM-WORLD/tools/validate_glb.py"
       - ".github/workflows/system-world-humanoid-characters.yml"
   workflow_dispatch:
