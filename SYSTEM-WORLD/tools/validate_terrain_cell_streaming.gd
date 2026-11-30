@@ -61,6 +61,49 @@ func _run_tests() -> void:
 	assert(streamer.loaded_cells.size() == 2)
 	streamer.queue_free()
 
+	# Rapid movement must discard obsolete load requests and reclaim stale
+	# cells before filling the new neighborhood.
+	var churn_streamer = STREAMER_SCRIPT.new()
+	root.add_child(churn_streamer)
+	churn_streamer._last_center_cell = Vector2i.ZERO
+	assert(churn_streamer.configure(Callable(self, "_height_at"), 1200.0, 1200.0, 200.0, 20.0, null, 1, 1))
+	churn_streamer._refresh_desired_cells(Vector2i(1, 1))
+	churn_streamer._load_cell(Vector2i(1, 1))
+	churn_streamer._load_cell(Vector2i(0, 1))
+	churn_streamer._refresh_desired_cells(Vector2i(4, 1))
+	assert(churn_streamer.pending_loads.has(Vector2i(4, 1)), "New player cell must be queued after rapid movement.")
+	assert(not churn_streamer.pending_loads.has(Vector2i(0, 1)), "Obsolete peripheral load must be discarded.")
+	assert(churn_streamer.pending_unloads.has(Vector2i(0, 1)), "Old loaded cell must be queued for reclamation.")
+	var before_churn_count := churn_streamer.loaded_cells.size()
+	churn_streamer._process_cell_queue()
+	assert(churn_streamer.loaded_cells.has(Vector2i(4, 1)), "Current player cell must load before stale-cell cleanup.")
+	assert(churn_streamer.loaded_cells.size() <= before_churn_count + 1, "A single queue tick exceeded the one-cell operation budget.")
+	churn_streamer._refresh_desired_cells(Vector2i(5, 1))
+	assert(not churn_streamer.pending_loads.has(Vector2i(4, 1)), "A superseded center must not remain in the pending load queue.")
+	assert(churn_streamer.pending_unloads.has(Vector2i(1, 1)), "Previously loaded cells outside the new radius must be reclaimed.")
+	for pending_cell in churn_streamer.pending_loads:
+		assert(churn_streamer.desired_cells.has(pending_cell), "Pending load queue contains a cell outside the desired window.")
+	churn_streamer.queue_free()
+
+	# Partial edge cells at all four world boundaries must stay within the
+	# configured world rectangle and retain valid height-map dimensions.
+	var bounds_streamer = STREAMER_SCRIPT.new()
+	root.add_child(bounds_streamer)
+	bounds_streamer._last_center_cell = Vector2i.ZERO
+	assert(bounds_streamer.configure(Callable(self, "_height_at"), 660.0, 460.0, 200.0, 20.0, null, 1, 1))
+	for edge_cell in [Vector2i(0, 0), Vector2i(3, 0), Vector2i(0, 2), Vector2i(3, 2)]:
+		bounds_streamer._load_cell(edge_cell)
+		assert(bounds_streamer.loaded_cells.has(edge_cell), "A valid partial edge cell failed to load: %s" % [edge_cell])
+		var edge_node: Node3D = bounds_streamer.loaded_cells[edge_cell]
+		var edge_mesh: ArrayMesh = edge_node.get_node("TerrainVisual").mesh
+		var edge_positions: PackedVector3Array = edge_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var edge_width := float(edge_node.get_meta("cell_width"))
+		var edge_depth := float(edge_node.get_meta("cell_depth"))
+		for vertex in edge_positions:
+			assert(vertex.x >= 0.0 and vertex.x <= edge_width + 0.001)
+			assert(vertex.z >= 0.0 and vertex.z <= edge_depth + 0.001)
+	bounds_streamer.queue_free()
+
 	var edge_streamer = STREAMER_SCRIPT.new()
 	root.add_child(edge_streamer)
 	edge_streamer._last_center_cell = Vector2i(3, 2)
