@@ -214,8 +214,8 @@ func _run() -> void:
 	if landscape_panel_size.x > 470.0 or landscape_panel_size.y > 328.0:
 		_fail("Baghdad tower operations panel exceeds a 780x360 phone landscape viewport.")
 		return
-	if int(status.get("tower_count", 0)) != 6:
-		_fail("Operations manager did not resolve all six managed facilities (five Baghdad towers plus the independent Power Tower).")
+	if int(status.get("tower_count", 0)) != 5:
+		_fail("Baghdad operations manager must resolve exactly five civic towers; Power Tower is managed separately.")
 		return
 	operations.call("open_tower", "hunter_association_tower_baghdad")
 	if operations.find_child("HunterRankBoardButton", true, false) == null:
