@@ -33,18 +33,26 @@
     "adam": {
       "display_name": "آدم",
       "age_appearance": "young adult",
-      "face_reference": "male twin of Mayar: preserve her recognizable underlying facial proportions, eye shape and spacing, brow placement, nose structure, cheek structure and natural skin-tone family. Masculine translation only: a slightly stronger jaw and chin, subtly broader brow and masculine facial planes. Dark expressive eyes, calm focused expression, short neat dark beard and connected moustache.",
+      "face_reference": "male twin of Mayar: preserve her recognizable underlying facial proportions, eye shape and spacing, brow placement, nose structure, cheek structure and natural skin-tone family. Masculine translation only: a slightly stronger jaw and chin, subtly broader brow and masculine facial planes. Dark expressive eyes, calm focused expression, completely clean-shaven with no beard and no moustache.",
       "body": "athletic adult male build: broad but proportionate shoulders, defined chest and back, firm arms, narrow athletic waist and balanced muscular legs; fit and agile, not bodybuilder-bulky.",
       "hair": "deep dark brown to black, medium-short layered hair with a naturally tousled top and clean masculine sides; keep the approved dark family.",
-      "facial_hair": {
-        "beard": "short, neat, close-trimmed dark beard following the jaw and chin",
-        "mustache": "neatly shaped dark moustache connected naturally to the beard",
-        "rule": "never render Adam clean-shaven"
-      },
       "outfit": {
         "style": "black and charcoal futuristic tactical-fantasy armor",
-        "materials": ["matte black cloth", "dark metallic plates", "brushed gold trim", "cyan emissive accents"],
-        "features": ["raised high collar", "structured shoulder armor fitted to athletic proportions", "layered chest armor", "armored forearms and gloves", "utility belt", "reinforced trousers and boots", "long coat or cape panels"],
+        "materials": [
+          "matte black cloth",
+          "dark metallic plates",
+          "brushed gold trim",
+          "cyan emissive accents"
+        ],
+        "features": [
+          "raised high collar",
+          "structured shoulder armor fitted to athletic proportions",
+          "layered chest armor",
+          "armored forearms and gloves",
+          "utility belt",
+          "reinforced trousers and boots",
+          "long coat or cape panels"
+        ],
         "chest_mark": "SYSTEM emblem with restrained cyan glow"
       },
       "palette": {
@@ -62,8 +70,19 @@
       "hair": "long dark brown to black hair, full and softly wavy, face-framing strands",
       "outfit": {
         "style": "elegant black-and-gold futuristic fantasy armor dress",
-        "materials": ["black satin-like fabric", "brushed gold filigree", "dark metallic details", "translucent ice-blue and white cape fabric"],
-        "features": ["fitted armored bodice", "gold decorative edging", "long flowing cape sleeves", "elegant leg armor or boots", "subtle earrings and jewelry"]
+        "materials": [
+          "black satin-like fabric",
+          "brushed gold filigree",
+          "dark metallic details",
+          "translucent ice-blue and white cape fabric"
+        ],
+        "features": [
+          "fitted armored bodice",
+          "gold decorative edging",
+          "long flowing cape sleeves",
+          "elegant leg armor or boots",
+          "subtle earrings and jewelry"
+        ]
       },
       "palette": {
         "primary": "#10141D",
@@ -78,7 +97,7 @@
     "Use the original image references above; do not invent replacement identities.",
     "Mayar's approved image remains unchanged and is the primary guide for the shared twin identity.",
     "Adam must be a masculine twin of Mayar, not a generic male NPC and not a copy of a different face.",
-    "Keep Adam's short neat beard and moustache.",
+    "Adam must always be clean-shaven: no beard, no moustache, and no facial-hair meshes or textures.",
     "Use the athletic adult male body proportions for Adam; do not make him bulky or overweight.",
     "Keep Adam and Mayar as named character variants separate from the six reusable generic body templates.",
     "Do not mark either character visually complete until rendered Blender previews are compared side by side against the original references.",
