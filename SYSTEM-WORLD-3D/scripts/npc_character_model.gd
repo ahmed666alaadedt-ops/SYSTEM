@@ -19,6 +19,7 @@ var current_activity := "idle"
 var selected_model_path := ""
 var age_group := "adult"
 var body_type := "average"
+var is_female_character := false
 var height_type := "average"
 var appearance_profile: Dictionary = {}
 var hair_style := "short"
@@ -37,6 +38,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
 	if gender_text.is_empty():
 		is_female = (palette_index % 2) == 1
+	is_female_character = is_female
 	var age_value = float(profile.get("age", 30.0))
 	age_group = str(profile.get("age_group", "")).to_lower()
 	if age_group.is_empty():
@@ -121,21 +123,9 @@ func _load_imported_model(path: String) -> bool:
 		return false
 
 	imported_model.name = "RiggedGLBCharacter"
-	var body_width := 1.0
-	var body_depth := 1.0
-	match body_type:
-		"heavy":
-			body_width = 1.22
-			body_depth = 1.18
-		"slim":
-			body_width = 0.82
-			body_depth = 0.88
-		"athletic":
-			body_width = 1.07
-			body_depth = 1.02
-		"muscular":
-			body_width = 1.16
-			body_depth = 1.10
+	var body_dimensions := _get_body_dimensions()
+	var body_width := body_dimensions.x
+	var body_depth := body_dimensions.y
 	var stature := 1.0
 	match height_type:
 		"short":
@@ -154,21 +144,9 @@ func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 	add_child(fallback_model)
 	if fallback_model.has_method("configure"):
 		fallback_model.call("configure", profile, palette_index)
-	var width_scale := 1.0
-	var depth_scale := 1.0
-	match body_type:
-		"heavy":
-			width_scale = 1.22
-			depth_scale = 1.18
-		"slim":
-			width_scale = 0.82
-			depth_scale = 0.88
-		"athletic":
-			width_scale = 1.07
-			depth_scale = 1.02
-		"muscular":
-			width_scale = 1.16
-			depth_scale = 1.10
+	var body_dimensions := _get_body_dimensions()
+	var width_scale := body_dimensions.x
+	var depth_scale := body_dimensions.y
 	var height_scale := 1.0
 	match height_type:
 		"short":
@@ -177,6 +155,34 @@ func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 			height_scale = 1.09
 	var age_scale := 0.68 if age_group == "child" else (0.93 if age_group == "elder" else 1.0)
 	fallback_model.scale = Vector3(width_scale * age_scale, height_scale * age_scale, depth_scale * age_scale)
+
+func _get_body_dimensions() -> Vector2:
+	# Six primary adult silhouettes share the same rig and animation skeleton,
+	# while sex-specific proportions keep each base family visually distinct.
+	if is_female_character:
+		match body_type:
+			"slim":
+				return Vector2(0.86, 0.90)
+			"athletic":
+				return Vector2(1.06, 1.02)
+			"heavy":
+				return Vector2(1.20, 1.16)
+			"muscular":
+				return Vector2(1.12, 1.08)
+			_:
+				return Vector2(0.98, 0.98)
+	match body_type:
+		"slim":
+			return Vector2(0.84, 0.88)
+		"athletic":
+			return Vector2(1.08, 1.03)
+		"heavy":
+			return Vector2(1.24, 1.20)
+		"muscular":
+			return Vector2(1.16, 1.12)
+		_:
+			return Vector2(1.0, 1.0)
+
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	for child in root.get_children():
