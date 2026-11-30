@@ -54,6 +54,14 @@ def import_character(path, identity, x):
     for obj in created:
         if obj.type != "MESH":
             continue
+        # The generator exports its voxel-remeshed base body as a generic
+        # "Sphere" mesh. In the current rig export this duplicate under-layer
+        # renders as an oversized opaque shell and hides the fitted clothing.
+        # Keep it in the GLB/rig assets, but exclude it from presentation renders;
+        # the face, hands, sleeves, trousers and other fitted parts remain visible.
+        if obj.name.split(".")[0] == "Sphere":
+            obj.hide_render = True
+            print("SHOWCASE_HIDE_OCCLUDING_BASE_BODY", identity, obj.name)
         for slot in obj.material_slots:
             if not slot.material:
                 continue
