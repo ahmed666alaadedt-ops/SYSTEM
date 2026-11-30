@@ -45,6 +45,10 @@ func _run() -> void:
 	if generated_architecture.is_empty() or generated_architecture.size() > 12:
 		_fail("Modern apartment facade must generate 1..12 lightweight architectural fins/cornices.")
 		return
+	var generated_parapets: Array = streamer.get_meta("system_roof_parapet_transforms", [])
+	if generated_parapets.size() != 4:
+		_fail("Mapped flat apartment roof must generate one perimeter parapet for each of its four footprint edges.")
+		return
 	var generated_transforms: Array = streamer.get_meta("system_facade_window_transforms", [])
 	if generated_transforms.is_empty() or generated_transforms.size() > 32:
 		_fail("Generated facade transforms are outside the mobile-safe 1..32 per-building budget.")
@@ -77,6 +81,14 @@ func _run() -> void:
 	streamer.call("_flush_facade_window_multimesh", streamer)
 	streamer.call("_flush_apartment_balcony_multimeshes", streamer)
 	streamer.call("_flush_facade_architecture_multimesh", streamer)
+	streamer.call("_flush_flat_roof_parapet_multimesh", streamer)
+	var parapets := streamer.get_node_or_null("BaghdadCellFlatRoofParapets") as MultiMeshInstance3D
+	if parapets == null or parapets.multimesh == null or parapets.multimesh.instance_count != generated_parapets.size():
+		_fail("Flat-roof parapet geometry must be packed into one cell-level MultiMesh.")
+		return
+	if str(parapets.get_meta("system_roof_detail_type", "")) != "mapped_flat_roof_perimeter_parapets" or int(parapets.get_meta("system_roof_parapet_draw_calls_per_cell", 0)) != 1:
+		_fail("Flat-roof parapet MultiMesh is missing its mobile-safe detail classification.")
+		return
 	var balcony_slabs := streamer.get_node_or_null("BaghdadCellApartmentBalconySlabs") as MultiMeshInstance3D
 	var balcony_rails := streamer.get_node_or_null("BaghdadCellApartmentBalconyRails") as MultiMeshInstance3D
 	if balcony_slabs == null or balcony_rails == null or balcony_slabs.multimesh == null or balcony_rails.multimesh == null:
