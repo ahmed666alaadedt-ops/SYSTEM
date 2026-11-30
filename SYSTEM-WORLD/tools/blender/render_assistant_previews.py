@@ -54,10 +54,10 @@ def make_studio():
     floor.name = "REVIEW_ONLY_StudioFloor"
     floor.data.materials.append(floor_mat)
 
-    area_light("REVIEW_Key", (-3.5, -4.5, 4.0), 850, 4.0, (1.0, 0.82, 0.68))
-    area_light("REVIEW_Fill", (3.5, -2.8, 3.0), 600, 3.5, (0.68, 0.80, 1.0))
-    area_light("REVIEW_Rim", (0.5, 3.5, 2.8), 1000, 3.0, (1.0, 0.72, 0.48))
-    area_light("REVIEW_Front", (0.0, -1.9, 4.0), 180, 2.0, (1.0, 1.0, 1.0))
+    area_light("REVIEW_Key", (-3.5, 4.5, 4.0), 850, 4.0, (1.0, 0.82, 0.68))
+    area_light("REVIEW_Fill", (3.5, 2.8, 3.0), 600, 3.5, (0.68, 0.80, 1.0))
+    area_light("REVIEW_Rim", (0.5, -3.5, 2.8), 1000, 3.0, (1.0, 0.72, 0.48))
+    area_light("REVIEW_Front", (0.0, 1.9, 4.0), 180, 2.0, (1.0, 1.0, 1.0))
 
 def render_view(name, target, location, lens, resolution, output):
     started = __import__("time").monotonic()
@@ -89,8 +89,8 @@ def main():
         bpy.ops.wm.open_mainfile(filepath=str(source))
         make_studio()
         prefix = Path(a.output_dir) / identity.lower()
-        render_view(identity + "_FullBody", (0, 0, 1.0), (2.45, -6.8, 1.55), 52, (900, 1200), str(prefix) + "_full.png")
-        render_view(identity + "_Portrait", (0, 0, 1.78), (0.45, -2.25, 1.88), 72, (900, 900), str(prefix) + "_portrait.png")
+        render_view(identity + "_FullBody", (0, 0, 1.0), (2.45, 6.8, 1.55), 52, (900, 1200), str(prefix) + "_full.png")
+        render_view(identity + "_Portrait", (0, 0, 1.78), (0.45, 2.25, 1.88), 72, (900, 900), str(prefix) + "_portrait.png")
         print("ASSISTANT_VISUAL_REVIEW_RENDERED", identity, flush=True)
 
 if __name__ == "__main__":
