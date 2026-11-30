@@ -106,10 +106,13 @@ def add_bone_parented_sphere(root, name, location, scale, material, bone_name):
     obj = bpy.context.object
     obj.name = name
     obj.parent = root
-    obj.parent_type = "BONE"
-    obj.parent_bone = bone_name
-    obj.matrix_parent_inverse = Matrix.Identity(4)
-    obj.location = bone_local_point(root, bone_name, location)
+    if root.type == "ARMATURE" and root.pose and root.pose.bones.get(bone_name):
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone_name
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.location = bone_local_point(root, bone_name, location)
+    else:
+        obj.location = location
     obj.scale = scale
     obj.data.materials.append(material)
     for polygon in obj.data.polygons:
