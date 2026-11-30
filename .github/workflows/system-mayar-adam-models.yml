@@ -7,7 +7,7 @@ on:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
-      - ".github/workflows/system-mayar-adam-models.yml"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
+      - ".github/workflows/system-mayar-adam-models.yml"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
   workflow_dispatch:
 
 permissions:
