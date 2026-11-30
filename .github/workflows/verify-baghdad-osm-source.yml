@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - feature/world-map-streaming-continuation-20261130
     paths:
       - ".github/workflows/verify-baghdad-osm-source.yml"
       - "SYSTEM-WORLD/data/geography/real_world_registry.json"
@@ -355,6 +356,24 @@ jobs:
               assert 24709603 in river_ids, f"Tigris River geometry missing from cell 17_-6: {river_ids}"
               print("Validated Baghdad core + Republic Bridge metric cell pack:", path.stat().st_size, "bytes;", len(tile_names), "occupied cells; bridge and Tigris present.")
           PY
+
+      - name: Install Baghdad metric cells and validate Godot OSM building facades
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          CELL_PACK="$RUNNER_TEMP/baghdad-source/baghdad-metric-cell-pack-bridge-extended.zip"
+          mkdir -p "$PROJECT/data/geography/baghdad/cell_pack"
+          unzip -q -o "$CELL_PACK" -d "$PROJECT/data/geography/baghdad/cell_pack"
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$GODOT" --headless --editor --path "$PROJECT" --import
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_osm_runtime.gd
 
       - name: Add attribution and source notes
         shell: bash
