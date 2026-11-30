@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "system": "SYSTEM WORLD",
+  "status": "approved_foundation",
+  "base_archetypes": [
+    {
+      "id": "student_male",
+      "gender": "male",
+      "age_archetype": "student",
+      "display_name": "Student"
+    },
+    {
+      "id": "young_adult_male",
+      "gender": "male",
+      "age_archetype": "young_adult",
+      "display_name": "Young Adult"
+    },
+    {
+      "id": "mature_male",
+      "gender": "male",
+      "age_archetype": "mature",
+      "display_name": "Mature Adult"
+    },
+    {
+      "id": "student_female",
+      "gender": "female",
+      "age_archetype": "student",
+      "display_name": "Student"
+    },
+    {
+      "id": "young_adult_female",
+      "gender": "female",
+      "age_archetype": "young_adult",
+      "display_name": "Young Adult"
+    },
+    {
+      "id": "mature_female",
+      "gender": "female",
+      "age_archetype": "mature",
+      "display_name": "Mature Adult"
+    }
+  ],
+  "body_controls": {
+    "height": [
+      "short",
+      "average",
+      "tall"
+    ],
+    "build": [
+      "slim",
+      "average",
+      "stocky",
+      "athletic"
+    ],
+    "muscle_definition": {
+      "min": 0,
+      "max": 1,
+      "default": 0.35
+    },
+    "proportion_controls": [
+      "shoulder_width",
+      "torso_length",
+      "waist_width",
+      "hip_width",
+      "arm_length",
+      "leg_length",
+      "limb_volume"
+    ],
+    "implementation": "authored_shape_keys_with_correctives; coarse_procedural_adjustments_only_within_safe_limits"
+  },
+  "face_customization": {
+    "separate_from_body": true,
+    "manual_editor_available": true,
+    "camera_capture_optional": true,
+    "gallery_import_optional": true,
+    "raw_photo_storage_default": false,
+    "npc_reuse_of_player_photo": false,
+    "minor_face_capture": "disabled_until_guardian_consent_and_child_privacy_review"
+  },
+  "wardrobe": {
+    "modular": true,
+    "requires_rig_compatibility": true,
+    "requires_body_shape_fit_tests": true,
+    "categories": [
+      "school",
+      "modern",
+      "historical",
+      "fantasy",
+      "armor",
+      "combat",
+      "hair",
+      "accessories"
+    ]
+  },
+  "rig": {
+    "shared_skeleton_preferred": true,
+    "stable_bone_names_required": true,
+    "corrective_deformation_required": true
+  },
+  "identity": {
+    "stable_player_identity": true,
+    "stable_seeded_npc_appearance": true,
+    "persist_raw_face_photo": false,
+    "persist_profile_version": true
+  },
+  "protected_characters": {
+    "mayar": {
+      "separate_identity": true,
+      "randomizer_eligible": false
+    },
+    "adam": {
+      "separate_identity": true,
+      "randomizer_eligible": false,
+      "body_template_may_inform_young_adult_male": true,
+      "face_and_identity_reuse_forbidden": true
+    }
+  },
+  "acceptance_gates": [
+    "source_exists",
+    "technical_validation",
+    "in_game_functional_test",
+    "visual_review",
+    "android_performance_test",
+    "protected_identity_regression"
+  ]
+}
