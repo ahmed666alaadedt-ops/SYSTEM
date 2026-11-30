@@ -206,7 +206,7 @@ func _create_building(node_name: String, point: Vector2, ground_y: float, width:
 	_add_facade_windows(building, width, depth, height, floors)
 	_add_balconies(building, width, depth, height, floors)
 	_add_shopfront(building, width, depth, height, seed_value)
-	_add_rooftop_equipment(building, width, depth, height, seed_value)
+	_add_rooftop_equipment(building, width, depth, height, floors, seed_value)
 	building_count += 1
 
 func _add_facade_windows(building: Node3D, width: float, depth: float, height: float, floors: int) -> void:
@@ -310,7 +310,7 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	sign.modulate = Color(0.98, 0.88, 0.65)
 	building.add_child(sign)
 
-func _add_rooftop_equipment(building: Node3D, width: float, depth: float, height: float, seed_value: float) -> void:
+func _add_rooftop_equipment(building: Node3D, width: float, depth: float, height: float, floors: int, seed_value: float) -> void:
 	var tank := MeshInstance3D.new()
 	tank.name = "RooftopWaterTank"
 	var tank_mesh := CylinderMesh.new()
