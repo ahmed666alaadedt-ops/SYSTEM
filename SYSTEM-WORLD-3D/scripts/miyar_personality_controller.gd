@@ -43,7 +43,7 @@ enum MovementState {
 
 @export_group("Animation Names")
 @export var idle_animation: StringName = &"Idle_Breathing"
-@export var walk_animation: StringName = &"Walk_Cycle"
+@export var walk_animation: StringName = &"Walk"
 @export var talk_animation: StringName = &"Facial_Talking"
 @export var happy_animation: StringName = &"Idle_Breathing"
 @export var laugh_animation: StringName = &"Facial_Talking"
