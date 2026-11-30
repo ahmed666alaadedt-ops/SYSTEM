@@ -333,6 +333,54 @@ def _cinematic_clothes(name):
             obj.scale.x *= 0.88
         elif "glove" in lowered:
             obj.scale *= 0.92
+    # Continuous dark technical under-suit: close the exposed skin gaps visible
+    # between armor plates while keeping each section weighted to the existing rig.
+    # The pieces are deliberately simple and low-poly for the Android budget.
+    underlayer = base.material(
+        name + " - fitted technical under-suit",
+        profile.get("cloth", (0.012, 0.018, 0.030)), 0.62, 0.0
+    )
+    if profile.get("id") == "miyar":
+        torso_scale = (0.172, 0.305, 0.122)
+        hip_scale = (0.168, 0.145, 0.118)
+        arm_radius, forearm_radius = 0.067, 0.050
+        thigh_radius, calf_radius = 0.092, 0.056
+    else:
+        torso_scale = (0.190, 0.315, 0.132)
+        hip_scale = (0.180, 0.150, 0.125)
+        arm_radius, forearm_radius = 0.071, 0.053
+        thigh_radius, calf_radius = 0.090, 0.058
+    # Torso and pelvis shells provide a continuous fabric foundation under armor.
+    parts.append(base.uv_sphere(
+        name + "_Jacket_UndersuitTorso", (0.0, 1.235, 0.006),
+        torso_scale, underlayer, 20, 14
+    ))
+    parts.append(base.uv_sphere(
+        name + "_Jacket_UndersuitPelvis", (0.0, 0.965, 0.004),
+        hip_scale, underlayer, 20, 14
+    ))
+    for side in (-1, 1):
+        parts.append(base.capsule(
+            name + f"_Sleeve_UndersuitUpper_{side}",
+            (side * 0.235, 1.49, 0.0), (side * 0.295, 1.18, 0.0),
+            arm_radius, underlayer, 12
+        ))
+        parts.append(base.capsule(
+            name + f"_Sleeve_UndersuitForearm_{side}",
+            (side * 0.295, 1.18, 0.0), (side * 0.310, 0.91, -0.004),
+            forearm_radius, underlayer, 12
+        ))
+        parts.append(base.capsule(
+            name + f"_Trousers_UndersuitThigh_{side}",
+            (side * 0.12, 0.96, 0.0), (side * 0.13, 0.53, 0.0),
+            thigh_radius, underlayer, 12
+        ))
+        parts.append(base.capsule(
+            name + f"_Shin_UndersuitCalf_{side}",
+            (side * 0.13, 0.53, 0.0), (side * 0.13, 0.14, 0.0),
+            calf_radius, underlayer, 12
+        ))
+
     accent_color = profile.get("accent", (0.08, 0.35, 0.95))
     accent = base.material(
         name + " - emissive suit piping", accent_color, 0.28, 0.28
