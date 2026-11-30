@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate dedicated ivory-skinned Mayar and Adam assistant models.
+"""Generate dedicated ivory-skinned Mayar and Adam assistant models.\n# Dedicated assistant generation pipeline revision: 2026-11-30.
 
 This deliberately reuses the proven humanoid rig/animation builder while keeping
 assistant materials and output assets separate from generic NPC models.
