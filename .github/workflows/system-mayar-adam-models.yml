@@ -62,7 +62,7 @@ jobs:
       - name: Render full-body and portrait visual review images
         run: |
           mkdir -p SYSTEM-WORLD-3D/assets/assistants/previews
-          blender --background --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_assistant_previews.py -- --input-dir SYSTEM-WORLD-3D/assets/assistants --output-dir SYSTEM-WORLD-3D/assets/assistants/previews
+          timeout --signal=TERM --kill-after=20s 900s blender --background --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_assistant_previews.py -- --input-dir SYSTEM-WORLD-3D/assets/assistants --output-dir SYSTEM-WORLD-3D/assets/assistants/previews
 
       - name: Install Godot 4.3
         run: |
