@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
