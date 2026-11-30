@@ -245,6 +245,7 @@ def export_character(kind):
     rig = build_rig(prefix)
     bind_parts(parts, rig)
     # Create independent idle, walk and run actions on the humanoid rig.
+    bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="POSE")
