@@ -13,3 +13,10 @@
 - MeshInstance3D مرئي مربوط بـSkin صالح، وخامات PBR للبشرة والشعر والقماش والذهب.
 - حركات idle / walk / run / talk / presenting، ودعم التعابير وتبديل الملابس بصرياً.
 - لا يعد نجاح الاستيراد وحده إثباتاً للمطابقة؛ يلزم فحص الوجه والملابس والحركة داخل Godot وعلى Android.
+
+## ربط الخامات والتعابير والملابس
+- أرفق سكربت `res://scripts/system_leader_asset_adapter.gd` بجذر مشهد الشخصية المغلف `.tscn`.
+- ضع MeshInstance3D للبشرة (الوجه/الأذنان/الرقبة/اليدان/الجسم) في المجموعة `system_skin_surface` حتى يطبق Binder لون البشرة العاجي المعتمد.
+- يجب أن تحتوي Meshes الوجه على Blend Shapes فعلية لأسماء مثل `smile`, `mouth_smile`, `brow_concerned`, `thinking`؛ الأسماء وحدها دون أشكال Morph Targets حقيقية لا تكفي.
+- اجعل قطع الملابس المرئية ضمن مجموعات العالم: `system_outfit_modern`, `system_outfit_history`, `system_outfit_fantasy`, `system_outfit_greed`.
+- لا تضع الوجه ضمن مجموعة الملابس، ولا تضع الجلد ضمن مجموعة الملابس؛ تبقى البشرة موحدة عبر العوالم الأربعة.
