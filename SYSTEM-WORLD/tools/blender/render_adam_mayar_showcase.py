@@ -75,7 +75,7 @@ def import_character(path, identity, x):
 def scene_setup(output):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 96
+    scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = 1500
     scene.render.resolution_y = 1800
     scene.render.resolution_percentage = 100
@@ -128,16 +128,16 @@ def main():
     scene, camera = scene_setup(args.output)
     adam_roots, adam_objects = import_character(male_path, "adam", -0.82)
     mayar_roots, mayar_objects = import_character(female_path, "mayar", 0.82)
-    scene.render.resolution_x = 2200
-    scene.render.resolution_y = 1400
+    scene.render.resolution_x = 1400
+    scene.render.resolution_y = 900
     scene.render.filepath = os.path.join(args.output, "Adam_Mayar_Duo.png")
     bpy.ops.render.render(write_still=True)
     for obj in mayar_objects:
         obj.hide_render = True
     for root in adam_roots:
         root.location.x += 0.82
-    scene.render.resolution_x = 1400
-    scene.render.resolution_y = 1800
+    scene.render.resolution_x = 1000
+    scene.render.resolution_y = 1300
     scene.render.filepath = os.path.join(args.output, "Adam_Portrait.png")
     bpy.ops.render.render(write_still=True)
     for obj in mayar_objects:
