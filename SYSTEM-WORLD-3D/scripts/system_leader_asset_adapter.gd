@@ -14,8 +14,13 @@ const WORLD_GROUPS := {
 const EXPRESSION_ALIASES := {
 	"happy": ["smile", "mouth_smile", "expr_happy"],
 	"warm_smile": ["smile", "mouth_smile", "expr_happy"],
+	"laughing": ["laughing", "smile", "mouth_smile"],
+	"shy": ["shy", "smile", "mouth_smile"],
+	"excited": ["excited", "smile", "mouth_smile"],
 	"confident": ["confident", "brow_confident", "expr_confident"],
+	"serious": ["serious", "confident", "brow_confident"],
 	"concerned": ["concerned", "brow_concerned", "expr_concerned"],
+	"surprised": ["surprised", "concerned", "brow_concerned"],
 	"thinking": ["thinking", "brow_thinking", "expr_thinking"],
 	"presenting": ["presenting", "expr_presenting"],
 	"neutral": []
