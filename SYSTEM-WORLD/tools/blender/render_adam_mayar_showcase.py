@@ -72,7 +72,7 @@ def import_character(path, identity, x, profile):
         # renders as an oversized opaque shell and hides the fitted clothing.
         # Keep it in the GLB/rig assets, but exclude it from presentation renders;
         # the face, hands, sleeves, trousers and other fitted parts remain visible.
-        if obj.name.split(".")[0] == "Sphere":
+        if obj.data and obj.data.name.split(".")[0] == "Sphere":
             obj.hide_render = True
             print("SHOWCASE_HIDE_OCCLUDING_BASE_BODY", identity, obj.name)
         for slot in obj.material_slots:
