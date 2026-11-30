@@ -7,7 +7,10 @@ on:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
-      - ".github/workflows/system-mayar-adam-models.yml"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
+      - ".github/workflows/system-mayar-adam-models.yml"
+      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
+      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
+      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
   workflow_dispatch:
 
 permissions:
@@ -20,41 +23,65 @@ concurrency:
 jobs:
   generate-dedicated-assistants:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout this feature branch only
         uses: actions/checkout@v4
         with:
           ref: feature/mayar-adam-cinematic-models-20261130
           fetch-depth: 0
+
       - name: Check generator syntax
         run: python3 -m py_compile SYSTEM-WORLD/tools/blender/generate_mayar_adam.py SYSTEM-WORLD/tools/blender/generate_system_humanoids.py
+
       - name: Install Blender 4.3.2
         uses: bradyajohnston/setup-blender@v5
         with:
           version: 4.3.2
+
       - name: Confirm Blender
         run: blender --version
+
       - name: Generate Mayar and Adam separately from generic NPC assets
         run: |
           mkdir -p SYSTEM-WORLD-3D/assets/assistants
           blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/generate_mayar_adam.py -- --output SYSTEM-WORLD-3D/assets/assistants
+
       - name: Validate both assistant GLB files
         run: |
           python3 SYSTEM-WORLD/tools/validate_glb.py --self-test
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb --require-skin --require-animation
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb --require-skin --require-animation
-      - name: Install Godot 4.3 for import and runtime verification\n        run: |\n          mkdir -p "$RUNNER_TEMP/godot"\n          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"\n          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"\n          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"\n      - name: Import assistant GLBs into Godot 4.3\n        run: |\n          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path SYSTEM-WORLD-3D --import\n      - name: Verify Mayar and Adam scenes, skeletons, ivory skin and animations\n        run: |\n          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_assistant_models.gd\n      - name: Upload editable Blender sources and GLB models
+
+      - name: Install Godot 4.3 for import and runtime verification
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Import assistant GLBs into Godot 4.3
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path SYSTEM-WORLD-3D --import
+
+      - name: Verify Mayar and Adam scenes, skeletons, ivory skin and animations
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_assistant_models.gd
+
+      - name: Upload editable Blender sources and GLB models
         uses: actions/upload-artifact@v4
         with:
           name: system-mayar-adam-cinematic-models
           path: SYSTEM-WORLD-3D/assets/assistants/
           if-no-files-found: error
           retention-days: 30
+
       - name: Commit generated models to this feature branch only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add SYSTEM-WORLD-3D/assets/assistants/
           git diff --cached --quiet || git commit -m "Generate dedicated cinematic Mayar and Adam 3D models"
+          git fetch origin feature/mayar-adam-cinematic-models-20261130
+          git rebase origin/feature/mayar-adam-cinematic-models-20261130
           git push origin HEAD:feature/mayar-adam-cinematic-models-20261130
