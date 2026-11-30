@@ -334,7 +334,7 @@ func _build_building_feature(
 			footprint_center.y
 		)
 		var estimated_floors := maxi(1, int(ceil(height / 3.2)))
-		_collect_osm_building_facade_details(ring, height, estimated_floors, kind, footprint_center, facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms)
+		_collect_osm_building_facade_details(ring, height, estimated_floors, kind, footprint_center, facade_window_transforms, facade_balcony_transforms, facade_balcony_rail_transforms, rooftop_tank_transforms)
 		body.set_meta("system_location_position", footprint_position)
 		body.set_meta("system_building_height_m", height)
 		body.set_meta("system_estimated_floors", estimated_floors)
