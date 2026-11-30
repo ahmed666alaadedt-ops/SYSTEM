@@ -231,32 +231,52 @@ def _cinematic_build_body(name, female=False):
 
 
 def _add_hair_chain(name, points, radius, material):
-    """Create one continuous tapered strand instead of stacked capsule beads."""
-    curve_data = bpy.data.curves.new(name + "_ContinuousHairCurve", type="CURVE")
-    curve_data.dimensions = "3D"
-    curve_data.resolution_u = 16
-    curve_data.bevel_depth = radius
-    curve_data.bevel_resolution = 4
-    spline = curve_data.splines.new("BEZIER")
-    spline.bezier_points.add(len(points) - 1)
-    for index, (point, coordinate) in enumerate(zip(spline.bezier_points, points)):
-        point.co = coordinate
-        point.handle_left_type = "AUTO"
-        point.handle_right_type = "AUTO"
-        point.radius = 1.0 - 0.48 * index / max(1, len(points) - 1)
-    strand = bpy.data.objects.new(name + "_ContinuousHair", curve_data)
+    """Build a tapered, flattened hair ribbon with a softly rounded edge."""
+    verts, faces = [], []
+    count = len(points)
+    for index, coordinate in enumerate(points):
+        point = Vector(coordinate)
+        before = Vector(points[max(0, index - 1)])
+        after = Vector(points[min(count - 1, index + 1)])
+        tangent = (after - before).normalized()
+        # A ribbon width vector follows the local head-facing plane rather than
+        # creating a round tube; this reads as a lock of hair at portrait scale.
+        width_axis = Vector((tangent.y, -tangent.x, 0.0))
+        if width_axis.length < 0.001:
+            width_axis = Vector((1.0, 0.0, 0.0))
+        width_axis.normalize()
+        taper = 1.0 - 0.72 * index / max(1, count - 1)
+        half_width = radius * 1.75 * taper
+        half_depth = radius * 0.20
+        left = point - width_axis * half_width
+        right = point + width_axis * half_width
+        verts.extend([
+            (left.x, left.y, left.z - half_depth),
+            (right.x, right.y, right.z - half_depth),
+            (left.x, left.y, left.z + half_depth),
+            (right.x, right.y, right.z + half_depth),
+        ])
+    for index in range(count - 1):
+        a = index * 4
+        b = (index + 1) * 4
+        faces.extend([
+            (a, a + 1, b + 1, b),
+            (a + 2, b + 2, b + 3, a + 3),
+            (a, b, b + 2, a + 2),
+            (a + 1, a + 3, b + 3, b + 1),
+        ])
+    mesh = bpy.data.meshes.new(name + "_TaperedHairRibbonMesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(material)
+    mesh.update()
+    strand = bpy.data.objects.new(name + "_TaperedHairRibbon", mesh)
     bpy.context.collection.objects.link(strand)
-    curve_data.materials.append(material)
-    bpy.ops.object.select_all(action="DESELECT")
-    strand.select_set(True)
-    bpy.context.view_layer.objects.active = strand
-    bpy.ops.object.convert(target="MESH")
-    strand = bpy.context.object
-    strand.name = name + "_ContinuousHair"
-    for polygon in strand.data.polygons:
+    for polygon in mesh.polygons:
         polygon.use_smooth = True
+    bevel = strand.modifiers.new("Soft hair ribbon edges", "BEVEL")
+    bevel.width = max(0.001, radius * 0.16)
+    bevel.segments = 2
     return [strand]
-
 
 def _cinematic_face_and_hair(name, female=False):
     parts = _ORIGINAL_FACE_AND_HAIR(name, female)
@@ -274,26 +294,26 @@ def _cinematic_face_and_hair(name, female=False):
             obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.99
             obj.location.z *= 0.98
             if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl")):
-                obj.scale *= 0.78
+                obj.scale.x *= 0.82\n                obj.scale.y *= 0.78\n                obj.scale.z *= 0.56
             elif "eyebrow" in lowered or "eyelid" in lowered:
                 obj.scale *= 0.84
             elif "nose" in lowered or "nostril" in lowered:
-                obj.scale *= 0.70
+                obj.scale.x *= 0.62\n                obj.scale.y *= 0.72\n                obj.scale.z *= 0.48
             elif "ear" in lowered:
-                obj.scale *= 0.82
+                obj.scale.x *= 0.82\n                obj.scale.y *= 0.88\n                obj.scale.z *= 0.62
         retained.append(obj)
 
     hair = base.HAIR
     hair_parts = []
     hair_parts.append(base.uv_sphere(
         name + "_HairCap", (0.0, 1.955, 0.012),
-        (0.112, 0.026, 0.096), hair, 32, 24
+        (0.108, 0.018, 0.088), hair, 32, 24
     ))
     if profile.get("id") == "miyar":
         # Long, centre-parted, softly waved dark hair framing both sides of the face.
         hair_parts.append(base.uv_sphere(
             name + "_HairBackMass", (0.0, 1.63, 0.105),
-            (0.132, 0.285, 0.075), hair, 28, 20
+            (0.116, 0.235, 0.046), hair, 28, 20
         ))
         for side in (-1, 1):
             for strand in range(3):
@@ -321,7 +341,7 @@ def _cinematic_face_and_hair(name, female=False):
         # Short, textured, side-swept waves with neat temples and a natural hairline.
         hair_parts.append(base.uv_sphere(
             name + "_HairBackMass", (0.0, 1.83, 0.075),
-            (0.126, 0.145, 0.065), hair, 28, 20
+            (0.112, 0.115, 0.045), hair, 28, 20
         ))
         for index in range(7):
             x = -0.105 + index * 0.035
