@@ -341,15 +341,15 @@ def _cinematic_clothes(name):
         profile.get("cloth", (0.012, 0.018, 0.030)), 0.62, 0.0
     )
     if profile.get("id") == "miyar":
-        torso_scale = (0.172, 0.305, 0.122)
-        hip_scale = (0.168, 0.145, 0.118)
-        arm_radius, forearm_radius = 0.067, 0.050
-        thigh_radius, calf_radius = 0.092, 0.056
+        torso_scale = (0.184, 0.325, 0.134)
+        hip_scale = (0.185, 0.160, 0.132)
+        arm_radius, forearm_radius = 0.076, 0.058
+        thigh_radius, calf_radius = 0.104, 0.064
     else:
-        torso_scale = (0.190, 0.315, 0.132)
-        hip_scale = (0.180, 0.150, 0.125)
-        arm_radius, forearm_radius = 0.071, 0.053
-        thigh_radius, calf_radius = 0.090, 0.058
+        torso_scale = (0.202, 0.335, 0.144)
+        hip_scale = (0.196, 0.165, 0.138)
+        arm_radius, forearm_radius = 0.079, 0.060
+        thigh_radius, calf_radius = 0.101, 0.066
     # Torso and pelvis shells provide a continuous fabric foundation under armor.
     parts.append(base.uv_sphere(
         name + "_Jacket_UndersuitTorso", (0.0, 1.235, 0.006),
