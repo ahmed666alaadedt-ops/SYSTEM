@@ -1,7 +1,7 @@
 extends SceneTree
 
 const REQUIRED_ANIMATIONS := [
-	"Idle_Breathing", "Walk_Cycle", "Run_Cycle", "Jump_Animation",
+	"Idle_Breathing", "Walk", "Run", "Jump_Animation",
 	"Attack_Animation", "Block_Animation", "Facial_Blink", "Facial_Talking"
 ]
 const ASSISTANTS := [
