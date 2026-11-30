@@ -1,15 +1,10 @@
 name: Generate Mayar and Adam assistant models
 
 on:
+  # Manual fallback only. The primary system-mayar-adam-models workflow
+  # performs generation plus Godot import/scene verification; avoid duplicate
+  # concurrent generators committing the same assistant assets.
   workflow_dispatch:
-  push:
-    branches:
-      - feature/mayar-adam-cinematic-models-20261130
-    paths:
-      - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
-      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
-      - "SYSTEM-WORLD/tools/blender/validate_mayar_adam_glb.py"
-      - ".github/workflows/generate-mayar-adam-models.yml"
 
 permissions:
   contents: write
