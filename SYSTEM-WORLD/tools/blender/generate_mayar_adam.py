@@ -203,7 +203,9 @@ def _cinematic_build_body(name, female=False):
     bpy.ops.object.join()
     body = bpy.context.object
     body.name = name + "_Body"
-    body.data.remesh_voxel_size = 0.018
+    # Keep the continuous anatomical silhouette while reducing body-only
+    # geometry enough to satisfy the validated Android triangle budget.
+    body.data.remesh_voxel_size = 0.022
     bpy.ops.object.voxel_remesh()
     smooth = body.modifiers.new("Anatomical surface relaxation", "SMOOTH")
     smooth.factor = 0.72
@@ -212,7 +214,7 @@ def _cinematic_build_body(name, female=False):
     polish.levels = 1
     polish.render_levels = 1
     decimate = body.modifiers.new("Android polygon budget", "DECIMATE")
-    decimate.ratio = 0.82
+    decimate.ratio = 0.68
     for polygon in body.data.polygons:
         polygon.use_smooth = True
     body["system_body_surface"] = "continuous_anatomical_loft"
