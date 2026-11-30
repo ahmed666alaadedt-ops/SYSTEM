@@ -1,6 +1,7 @@
 name: Validate Miyar and Adam Assistant Interface
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/miyar-adam-interface-restoration-20261129
@@ -60,6 +61,16 @@ jobs:
           test -s SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb
           test -s SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
           ls -lh SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+
+      - name: Preserve generated leader GLB prototypes for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: miyar-adam-glb-prototypes
+          path: |
+            SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb
+            SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Import character and wardrobe project
         shell: bash
