@@ -1,36 +1,52 @@
-# Dedicated Mayar and Adam 3D assistant assets
+# Mayar and Adam — realistic cinematic character pipeline
 
-This folder is reserved for the two named SYSTEM WORLD assistant characters. It is intentionally separate from `assets/characters/`, which contains generic age/gender NPC base models.
+## Non-negotiable art direction
 
-Generated outputs:
-- `SYSTEM_Mayar.glb` and editable `SYSTEM_Mayar.blend`
-- `SYSTEM_Adam.glb` and editable `SYSTEM_Adam.blend`
+Mayar and Adam must be original, realistic human 3D characters. The visual target is the fidelity level of *Where Winds Meet*: natural human proportions, believable facial anatomy, detailed skin and eyes, strand-based or carefully groomed hair, physically based fabrics and materials, and natural body/face animation.
 
-Both profiles use a light ivory-white skin material and separate modern cinematic clothing/hair palettes. The generation workflow reuses the existing humanoid skeleton and animation builder without changing the generic NPC assets.
+No cartoon, anime, chibi, toy-like proportions, oversized facial parts, primitive armor silhouettes, or procedural sphere-based faces are accepted as final character art.
 
-The automated GLB check verifies container, skinned mesh, joint and animation structure. It does not certify exact likeness to the original face references, final cinematic quality, or Android visual performance. Those require Godot import/runtime and visual review.
+## Protected source asset
 
+Mayar's owner-supplied female base mesh is the approved starting point. Its original binary must remain untouched and must never be overwritten by a generated replacement.
 
-## Generate and verify (Blender 4.3)
+Expected source location when supplied to the build workspace:
 
-From the repository root:
+`SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb`
 
-```bash
-blender --background --factory-startup --python-exit-code 1 \
-  --python SYSTEM-WORLD/tools/blender/generate_mayar_adam.py -- \
-  --output SYSTEM-WORLD-3D/assets/assistants
-```
+The repository currently contains the non-destructive preparation script:
 
-The generator runs the structural validator before returning success. To rerun
-the validator independently:
+`SYSTEM-WORLD/tools/blender/prepare_mayar_base_mesh.py`
 
-```bash
-python3 SYSTEM-WORLD/tools/blender/validate_mayar_adam_glb.py \
-  SYSTEM-WORLD-3D/assets/assistants
-```
+It only imports, audits, adds provenance metadata, and exports a separate candidate. It does not sculpt the face, change the rig, improve weights, create hair, add clothing, or create animation. Therefore, a successful preparation is not a cinematic-quality completion.
 
-The existing `scenes/miyar_character.tscn` and
-`scenes/adam_character.tscn` already reference these exact GLB filenames.
-After generation, import both scenes in Godot 4.3 and inspect facial appearance,
-ivory skin under neutral/cinematic lighting, and all eight clips. Final likeness
-approval and Android performance remain separate manual gates.
+## Current verified repository state
+
+- Cartoon assistant GLB/BLEND outputs and their previews were removed from the feature branch.
+- Assistant scene/controller scripts remain preserved.
+- Six generic humanoid GLBs remain in the character asset folders; they are not approved substitutes for the final Mayar or Adam models.
+- The original Mayar source binary is not currently tracked in this repository tree.
+- The previous procedural assistant generator has been retired because its primitive-built characters do not meet the required art direction.
+- Scene import, final visual approval, animation quality, and Android performance are still pending.
+
+## Required production steps
+
+1. Restore the exact untouched Mayar source GLB to the source location above.
+2. Inspect the source mesh, UVs, materials, 163-bone rig, skin weights, face topology, and forward axis in Blender 4.3.
+3. Create a separate working copy; sculpt realistic facial anatomy and refine topology without modifying the protected original.
+4. Build detailed eyes, brows, eyelids, lips, ears, realistic skin shaders, groomed hair, and original modern clothing.
+5. Create Adam from a verified realistic male base mesh; do not reuse a female base or invent a low-quality procedural substitute.
+6. Retarget and author compatible idle, walk, run, talk, facial, and role-specific animations.
+7. Export GLB candidates and validate in Godot 4.3, then inspect actual rendered close-ups and full-body views.
+8. Profile texture memory, triangles, materials, draw calls, and animation cost on Android.
+
+## Acceptance gate
+
+A model is not called complete merely because a GLB exists, imports, or has a skeleton. Completion requires:
+- visual review of face close-up, full body, hair, clothing, and neutral lighting;
+- clean deformation at shoulders, elbows, wrists, hips, knees, neck, jaw, and facial controls;
+- tested animation clips in Godot 4.3;
+- no cartoon/stylized proportions;
+- Android performance evidence.
+
+Until these checks pass, status remains **in progress — not production approved**.
