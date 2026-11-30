@@ -215,6 +215,12 @@ func _build_character_visual(
 	if _contains_mesh(model_root):
 		return
 
+	# Prefer the dedicated Blender-exported Mayar character when the generated
+	# GLB is present. Keep the procedural avatar as a safe fallback for builds
+	# where the character-generation workflow has not published its artifact yet.
+	if assistant_id == "miyar" and _mount_cinematic_mayar(model_root):
+		return
+
 	var is_adam := assistant_id == "adam"
 
 	var outfit_color := (
@@ -282,6 +288,51 @@ func _build_character_visual(
 		model_root, "ChestEmblem", 0.105,
 		Vector3(0, 1.28, -0.315), accent_color
 	)
+
+
+func _mount_cinematic_mayar(model_root: Node3D) -> bool:
+	const MAYAR_GLB_PATH := "res://assets/characters/SYSTEM_Mayar_Cinematic.glb"
+
+	if not ResourceLoader.exists(MAYAR_GLB_PATH):
+		return false
+
+	var character_scene := load(MAYAR_GLB_PATH) as PackedScene
+
+	if character_scene == null:
+		push_warning("SYSTEM: Mayar cinematic GLB could not be loaded.")
+		return false
+
+	var visual := character_scene.instantiate() as Node3D
+
+	if visual == null:
+		push_warning("SYSTEM: Mayar cinematic GLB root is not Node3D.")
+		return false
+
+	visual.name = "MayarCinematicGLB"
+	visual.position = Vector3.ZERO
+	visual.scale = Vector3.ONE
+	model_root.add_child(visual)
+	model_root.set_meta("system_visual_asset", MAYAR_GLB_PATH)
+
+	# NLA strips are exported as named AnimationPlayer clips. Start with the
+	# signature welcome gesture, then settle into the breathing idle loop.
+	var players := visual.find_children("*", "AnimationPlayer", true, false)
+	for item in players:
+		var player := item as AnimationPlayer
+		if player == null:
+			continue
+		if player.has_animation("Mayar_Welcome_Gesture"):
+			player.play("Mayar_Welcome_Gesture")
+			if player.has_animation("Idle_Breathing"):
+				player.queue("Idle_Breathing")
+			return true
+		if player.has_animation("Idle_Breathing"):
+			player.play("Idle_Breathing")
+			return true
+
+	# A valid skinned model is still preferable to the primitive fallback even
+	# if an exporter changes the animation-player clip names.
+	return true
 
 
 func _contains_mesh(root: Node) -> bool:
