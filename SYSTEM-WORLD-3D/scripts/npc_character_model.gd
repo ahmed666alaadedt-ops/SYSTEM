@@ -50,9 +50,9 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	else:
 		age_group = "adult"
 	if age_group == "child":
-		selected_model_path = CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH
+		selected_model_path = _resolve_character_asset_path(CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH)
 	elif age_group == "elder":
-		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
+		selected_model_path = _resolve_character_asset_path(ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH)
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
 
@@ -84,6 +84,16 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		set_outfit(outfit_id, palette_index)
 		return
 	_build_fallback(profile, palette_index)
+
+func _resolve_character_asset_path(path: String) -> String:
+	if FileAccess.file_exists(path):
+		return path
+	# Backward-compatible read path for previously generated NPC age assets.
+	var legacy_path := path.replace("npc_age_variants/", "")
+	if FileAccess.file_exists(legacy_path):
+		return legacy_path
+	return path
+
 
 func _resolve_outfit_id(profile: Dictionary) -> String:
 	if age_group == "child":
