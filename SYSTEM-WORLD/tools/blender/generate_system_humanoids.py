@@ -3,6 +3,7 @@ import math
 import os
 import bpy
 from mathutils import Vector, Matrix
+from mathutils.kdtree import KDTree
 
 def parse_args():
     argv = __import__("sys").argv
@@ -251,28 +252,51 @@ def parent_rigid_to_bone(obj, arm, bone_name):
     obj.matrix_world = world_matrix
 
 def weight_body(body, arm):
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True); arm.select_set(True)
-    bpy.context.view_layer.objects.active=arm
-    try:
-        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    except Exception:
-        body.parent=arm
-        mod=body.modifiers.new("Humanoid Armature","ARMATURE")
-        mod.object=arm
-        # deterministic nearest-bone fallback weights
-        bones=[b for b in arm.data.bones if b.name!="root"]
-        groups={b.name:body.vertex_groups.new(name=b.name) for b in bones}
-        for v in body.data.vertices:
-            co=body.matrix_world @ v.co
-            nearest=sorted(bones,key=lambda b:(co-(arm.matrix_world @ b.head_local)).length)[:2]
-            if nearest:
-                groups[nearest[0].name].add([v.index],0.78,"REPLACE")
-                if len(nearest)>1:
-                    groups[nearest[1].name].add([v.index],0.22,"ADD")
-    # Ensure armature modifier and deform
-    if not any(m.type=="ARMATURE" for m in body.modifiers):
-        mod=body.modifiers.new("Humanoid Armature","ARMATURE"); mod.object=arm
+    # Avoid Blender's automatic heat-weight solver: it can stall on
+    # voxel-remeshed meshes in headless CI. Use deterministic nearest-joint
+    # weights and batch writes to Blender's vertex groups.
+    bones = [bone for bone in arm.data.bones if bone.name != "root"]
+    if not bones:
+        raise RuntimeError("Humanoid rig has no deform bones")
+
+    body.parent = arm
+    modifier = body.modifiers.new("Humanoid Armature", "ARMATURE")
+    modifier.object = arm
+
+    bone_positions = [
+        (bone.name, arm.matrix_world @ bone.head_local)
+        for bone in bones
+    ]
+    vertex_groups = {
+        name: body.vertex_groups.new(name=name)
+        for name, _position in bone_positions
+    }
+    # A KD-tree keeps the nearest-two-joint search logarithmic rather than
+    # scanning every deform bone for every voxel-remeshed vertex.
+    tree = KDTree(len(bone_positions))
+    for index, (bone_name, bone_position) in enumerate(bone_positions):
+        tree.insert(bone_position, index)
+    tree.balance()
+
+    primary = {name: [] for name, _position in bone_positions}
+    secondary = {name: [] for name, _position in bone_positions}
+    body_world = body.matrix_world
+
+    for vertex in body.data.vertices:
+        co = body_world @ vertex.co
+        nearest = tree.find_n(co, min(2, len(bone_positions)))
+        if nearest:
+            primary[bone_positions[nearest[0][1]][0]].append(vertex.index)
+        if len(nearest) > 1:
+            secondary[bone_positions[nearest[1][1]][0]].append(vertex.index)
+
+    for bone_name, indices in primary.items():
+        if indices:
+            vertex_groups[bone_name].add(indices, 0.78, "REPLACE")
+    for bone_name, indices in secondary.items():
+        if indices:
+            vertex_groups[bone_name].add(indices, 0.22, "ADD")
+    print("BODY_WEIGHTING_COMPLETE", body.name, len(body.data.vertices), len(bones))
 
 def combine_bone_parts(name, parts, arm):
     if not parts:

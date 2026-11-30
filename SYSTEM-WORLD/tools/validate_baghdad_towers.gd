@@ -8,9 +8,8 @@ const BAGHDAD_DISTRICT_TOWER_IDS := [
 	"technology_tower_baghdad"
 ]
 
-# Power Tower is validated as a separate facility, never as a sixth Baghdad tower.
-const STANDALONE_FACILITY_IDS := ["power_tower_baghdad"]
-const ALL_VALIDATED_FACILITY_IDS := BAGHDAD_DISTRICT_TOWER_IDS + STANDALONE_FACILITY_IDS
+# Baghdad validation covers exactly its five civic towers; Power Tower is a separate destination.
+const ALL_VALIDATED_FACILITY_IDS := BAGHDAD_DISTRICT_TOWER_IDS
 
 const TOWER_NODE_NAMES := {
 	"hunter_association_tower_baghdad": "HunterAssociationTower",
@@ -114,8 +113,8 @@ func _run_validation() -> void:
 			return
 
 	var records: Array = tower_manager.call("get_tower_positions")
-	if records.size() != ALL_VALIDATED_FACILITY_IDS.size():
-		_fail("Expected five Baghdad district towers plus one separate Power Tower facility; found %d." % records.size())
+	if records.size() != BAGHDAD_DISTRICT_TOWER_IDS.size():
+		_fail("Expected exactly five Baghdad district tower records; found %d." % records.size())
 		return
 
 	var found_ids: Dictionary = {}
@@ -200,10 +199,6 @@ func _run_validation() -> void:
 		if int(facade_accents.get_meta("system_vertical_light_count", 0)) != 4 or int(facade_accents.get_meta("system_skyline_halo_count", 0)) != 3:
 			_fail("A Baghdad district tower has incomplete cinematic facade accents: " + district_id)
 			return
-	var standalone_power_tower := tower_manager.get_node_or_null("PowerTower") as Node3D
-	if standalone_power_tower == null or standalone_power_tower.get_node_or_null("CinematicFacadeAccents") != null:
-		_fail("The standalone Power Tower must remain visually separate from the five-tower Baghdad district treatment.")
-		return
 	var central_hunter := tower_manager.get_node_or_null("HunterAssociationTower") as Node3D
 	if central_hunter == null or absf(central_hunter.position.y - 419.2) > 0.1:
 		_fail("The functional Hunter Association Tower is not physically seated on the uppermost 418 m Baghdad sky-city platform.")
@@ -218,11 +213,6 @@ func _run_validation() -> void:
 	if tower_manager.get_node_or_null("BaghdadUpperSkyCity/BaghdadSYSTEMCentralSpire") != null:
 		_fail("The obsolete decorative central S spire must not coexist with the functional Hunter Association Tower.")
 		return
-
-	for district_record in tower_manager.district_tower_positions:
-		if str(district_record.get("id", "")) == "power_tower_baghdad":
-			_fail("Power Tower was incorrectly added to the connected district.")
-			return
 
 	for tower_id in ALL_VALIDATED_FACILITY_IDS:
 		var tower := tower_manager.get_node_or_null(str(TOWER_NODE_NAMES[tower_id])) as Node3D
@@ -277,7 +267,6 @@ func _run_validation() -> void:
 		"shopping_tower_baghdad": ["RetailGalleryRing_00", "RetailGalleryRing_01", "RetailGalleryRing_02", "ShoppingAtriumSign", "ShoppingTowerWeaponBlade_left", "ShoppingTowerWeaponBlade_right", "ShoppingTowerElixirBeacon"],
 		"antiques_heritage_tower_baghdad": ["HeritageMuseumPodium", "HeritageMuseumEntranceCanopy", "HeritageGalleryWing_left", "HeritageGalleryWing_right", "HeritageGalleryColumn_left", "HeritageGalleryColumn_right", "HeritageArchiveCrown"],
 		"technology_tower_baghdad": ["InnovationAntenna_00", "InnovationAntenna_01", "InnovationAntenna_02", "InnovationLabSkyRibbon"],
-		"power_tower_baghdad": ["TournamentBlade_left", "TournamentBlade_right", "PowerTowerChampionCrown"]
 	}
 	for tower_id in ALL_VALIDATED_FACILITY_IDS:
 		var architecture_tower := tower_manager.get_node_or_null(str(TOWER_NODE_NAMES[tower_id])) as Node3D
@@ -549,18 +538,6 @@ func _run_validation() -> void:
 		_fail("Obsolete standalone Weapons/Equipment/Elixirs Tower must not exist in Baghdad.")
 		return
 
-	if (tower_manager.get_node_or_null("PowerTower") as Node3D).get_node_or_null("TowerSkyGardens") != null:
-		_fail("Standalone Power Tower must not inherit the five civic sky-garden destinations.")
-		return
-
-	var power_tower := tower_manager.get_node_or_null("PowerTower")
-	if int(power_tower.get_meta("tower_floor_count", 0)) != 200:
-		_fail("Standalone Power Tower must retain 200 floors.")
-		return
-	if bool(power_tower.get_meta("tower_is_connected_district_member", true)):
-		_fail("Power Tower must remain outside the connected five-tower district.")
-		return
-
 	var public_board := region.get_node_or_null("SYSTEMPublicEventBoard")
 	if public_board == null:
 		_fail("SYSTEMPublicEventBoard was not created.")
@@ -578,7 +555,6 @@ func _run_validation() -> void:
 		"shopping_tower_baghdad": ["RetailGalleryRing_00", "RetailGalleryRing_01", "RetailGalleryRing_02", "ShoppingAtriumSign", "ShoppingTowerWeaponBlade_left", "ShoppingTowerWeaponBlade_right", "ShoppingTowerElixirBeacon"],
 		"antiques_heritage_tower_baghdad": ["HeritageMuseumPodium", "HeritageMuseumEntranceCanopy", "HeritageGalleryWing_left", "HeritageGalleryWing_right", "HeritageGalleryColumn_left", "HeritageGalleryColumn_right", "HeritageArchiveCrown"],
 		"technology_tower_baghdad": ["InnovationAntenna_00", "InnovationAntenna_01", "InnovationAntenna_02", "InnovationLabSkyRibbon"],
-		"power_tower_baghdad": ["TournamentBlade_left", "TournamentBlade_right", "PowerTowerChampionCrown"]
 	}
 	for architecture_tower_id in ALL_VALIDATED_FACILITY_IDS:
 		var architecture_tower := tower_manager.get_node_or_null(str(TOWER_NODE_NAMES[architecture_tower_id])) as Node3D
@@ -628,12 +604,8 @@ func _run_validation() -> void:
 	if hunter_architecture == null or str(hunter_architecture.get_meta("system_hunter_guild_insignia", "")) != "XSX" or int(hunter_architecture.get_meta("system_hunter_guild_identity_facades", 0)) != 4:
 		_fail("Hunter Association Tower must retain the four-sided approved XSX identity.")
 		return
-	var power_architecture := tower_manager.get_node_or_null("PowerTower") as Node3D
-	if power_architecture == null or int(power_architecture.get_meta("tower_floor_count", 0)) != 200 or bool(power_architecture.get_meta("tower_is_connected_district_member", true)):
-		_fail("Power Tower must remain an independent 200-floor structure outside the five Baghdad civic towers.")
-		return
 
-	print("Baghdad tower validation passed: verified Republic Bridge and Tigris runtime geometry, five towers on both riverbanks/bridge, upper sky city, standalone Power Tower, Hunter rooftop helicopter controller, internal/external ads, tunnel anchor, five Baghdad tower lobby kiosks plus one separate Power Tower kiosk and Shopping Tower facilities.")
+	print("Baghdad tower validation passed: verified Republic Bridge and Tigris runtime geometry, exactly five Baghdad civic towers, upper sky city, Hunter rooftop helicopter controller, internal/external ads, tunnel anchor, five Baghdad tower lobby kiosks and Shopping Tower facilities.")
 	# This is a short-lived headless validation process; avoid forcing dummy-renderer teardown of placeholder meshes.
 	quit(0)
 

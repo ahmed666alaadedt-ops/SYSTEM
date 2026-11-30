@@ -5,8 +5,7 @@ const TOWER_IDS := [
 	"business_investment_tower_baghdad",
 	"shopping_tower_baghdad",
 	"antiques_heritage_tower_baghdad",
-	"technology_tower_baghdad",
-	"power_tower_baghdad"
+	"technology_tower_baghdad"
 ]
 
 const NODE_NAMES := {
@@ -14,8 +13,7 @@ const NODE_NAMES := {
 	"business_investment_tower_baghdad": "BusinessInvestmentTower",
 	"shopping_tower_baghdad": "ShoppingTower",
 	"antiques_heritage_tower_baghdad": "AntiquesHeritageTower",
-	"technology_tower_baghdad": "TechnologyTower",
-	"power_tower_baghdad": "PowerTower"
+	"technology_tower_baghdad": "TechnologyTower"
 }
 
 func _collect_market_button_texts(node: Node, output: Array[String]) -> void:
@@ -216,8 +214,8 @@ func _run() -> void:
 	if landscape_panel_size.x > 470.0 or landscape_panel_size.y > 328.0:
 		_fail("Baghdad tower operations panel exceeds a 780x360 phone landscape viewport.")
 		return
-	if int(status.get("tower_count", 0)) != 6:
-		_fail("Operations manager did not resolve all six managed facilities (five Baghdad towers plus the independent Power Tower).")
+	if int(status.get("tower_count", 0)) != 5:
+		_fail("Baghdad operations manager must resolve exactly five civic towers; Power Tower is managed separately.")
 		return
 	operations.call("open_tower", "hunter_association_tower_baghdad")
 	if operations.find_child("HunterRankBoardButton", true, false) == null:
@@ -227,8 +225,8 @@ func _run() -> void:
 	if operations.find_child("HunterRankProgressRows", true, false) == null:
 		_fail("Hunter rank board did not render its F-to-SSS progression requirements.")
 		return
-	if int(status.get("staff_count", 0)) != 46:
-		_fail("Expected eight professional NPC staff in three district towers, nine each in Shopping and Antiques Towers, plus four Power Tower staff; found %d." % int(status.get("staff_count", 0)))
+	if int(status.get("staff_count", 0)) != 42:
+		_fail("Expected 42 professional NPC staff across the five Baghdad civic towers; found %d." % int(status.get("staff_count", 0)))
 		return
 	if int(status.get("customer_count", 0)) != 500:
 		_fail("Expected 100 persistent customer NPCs in each of the five Baghdad district towers (500 total); found %d." % int(status.get("customer_count", 0)))
@@ -284,7 +282,6 @@ func _run() -> void:
 		"shopping_tower_baghdad": 32,
 		"antiques_heritage_tower_baghdad": 34,
 		"technology_tower_baghdad": 40,
-		"power_tower_baghdad": 200
 	}
 	for tower_id in TOWER_IDS:
 		var facade_tower := tower_manager.get_node_or_null(str(NODE_NAMES[tower_id])) as Node3D
@@ -313,13 +310,12 @@ func _run() -> void:
 			"shopping_tower_baghdad": 190.0,
 			"antiques_heritage_tower_baghdad": 205.0,
 			"technology_tower_baghdad": 245.0,
-			"power_tower_baghdad": 820.0
 		}
 		if int(facade_tower.get_meta("tower_floor_count", 0)) != int(expected_facade_floors[tower_id]) or absf(float(facade_tower.get_meta("tower_height_m", 0.0)) - float(expected_heights[tower_id])) > 0.01:
 			_fail("Tower architectural height/floor metadata does not match the approved design: " + tower_id)
 			return
-		if bool(facade_tower.get_meta("tower_is_connected_district_member", true)) != (tower_id != "power_tower_baghdad"):
-			_fail("Power Tower separation or five-tower district membership is incorrect: " + tower_id)
+		if not bool(facade_tower.get_meta("tower_is_connected_district_member", false)):
+			_fail("A Baghdad civic tower is incorrectly marked outside the connected five-tower district: " + tower_id)
 			return
 		for podium_index in range(3):
 			if facade_tower.get_node_or_null("PodiumTerrace_%d" % podium_index) == null:
@@ -338,7 +334,6 @@ func _run() -> void:
 		"shopping_tower_baghdad": ["RetailGalleryRing_00", "RetailGalleryRing_01", "RetailGalleryRing_02", "ShoppingAtriumSign", "ShoppingTowerWeaponBlade_left", "ShoppingTowerWeaponBlade_right", "ShoppingTowerElixirBeacon"],
 		"antiques_heritage_tower_baghdad": ["HeritageMuseumPodium", "HeritageMuseumEntranceCanopy", "HeritageGalleryWing_left", "HeritageGalleryWing_right", "HeritageGalleryColumn_left", "HeritageGalleryColumn_right", "HeritageArchiveCrown"],
 		"technology_tower_baghdad": ["InnovationAntenna_00", "InnovationAntenna_01", "InnovationAntenna_02", "InnovationLabSkyRibbon"],
-		"power_tower_baghdad": ["TournamentBlade_left", "TournamentBlade_right", "PowerTowerChampionCrown"]
 	}
 	for signature_tower_id in signature_nodes.keys():
 		var signature_tower := tower_manager.get_node_or_null(str(NODE_NAMES[signature_tower_id])) as Node3D
@@ -728,8 +723,8 @@ func _run() -> void:
 		if upper_city.get_node_or_null(platform_name) == null or upper_city.get_node_or_null(platform_name + "_LuminousRim") == null:
 			_fail("Approved Baghdad skyline is missing circular platform tier: " + platform_name)
 			return
-	if tower_manager.get_node_or_null("PowerTower") == null or int(upper_city.get_meta("system_district_tower_count", 0)) != 5 or bool(upper_city.get_meta("system_power_tower_excluded", false)) != true:
-		_fail("Visual skyline expansion must preserve exactly five connected district towers and keep Power Tower independent.")
+	if tower_manager.get_node_or_null("PowerTower") != null or int(upper_city.get_meta("system_district_tower_count", 0)) != 5 or bool(upper_city.get_meta("system_power_tower_excluded", false)) != true:
+		_fail("BaghdadTowerLandmarksManager must contain exactly five connected towers and must not construct Power Tower.")
 		return
 	var baghdad_tower_config: Dictionary = operations.get("BAGHDAD_TOWER_CONFIG")
 	var independent_power_config: Dictionary = operations.get("POWER_TOWER_CONFIG")
@@ -1127,44 +1122,8 @@ func _run() -> void:
 		_fail("Power Tower must expose ten distinct 20-floor environment themes.")
 		return
 	print("QA: all 200 floor profiles and ten environment chapters verified.")
-	var power_tower := tower_manager.get_node_or_null("PowerTower") as Node3D
-	var power_lobby := power_tower.get_node_or_null("PublicLobby_Blockout") as Node3D
-	var progress_board := power_lobby.get_node_or_null("PowerTowerProgressBoard") as Label3D
-	if progress_board == null or not progress_board.text.contains("200") or not progress_board.text.contains("أفضل وقت") or not progress_board.text.contains("1 VS 1") or not progress_board.text.contains("المواجهات الفردية الفائزة"):
-		_fail("Power Tower lobby progress board is missing the 200-floor completion target.")
-		return
-	var outside_battle_display := power_tower.get_node_or_null("PowerTowerBattleDisplay_Outside") as Node3D
-	var inside_battle_display := power_lobby.get_node_or_null("PowerTowerBattleDisplay_Inside") as Node3D
-	var ticket_terminal := power_lobby.get_node_or_null("PowerTowerVirtualTicketTerminal") as Node3D
-	var ticket_terminal_body := ticket_terminal.get_node_or_null("TicketTerminalInteractionBody") as StaticBody3D if ticket_terminal != null else null
-	if ticket_terminal == null or ticket_terminal_body == null or not bool(ticket_terminal_body.get_meta("system_power_tower_ticket_terminal", false)) or not operations.has_method("open_power_tower_ticket_terminal"):
-		_fail("Power Tower public lobby is missing its interactive virtual ticket terminal.")
-		return
-	operations.call("open_power_tower_ticket_terminal")
-	var ticket_terminal_panel := operations.get("panel") as PanelContainer
-	var ticket_terminal_title := operations.get("title_label") as Label
-	if ticket_terminal_panel == null or not ticket_terminal_panel.visible or ticket_terminal_title == null or not ticket_terminal_title.text.contains("توقعات الجمهور"):
-		_fail("Power Tower virtual ticket terminal did not open its in-game spectator panel.")
-		return
-	ticket_terminal_panel.hide()
-	for battle_display in [outside_battle_display, inside_battle_display]:
-		var schedule_label := battle_display.get_node_or_null("DisplayText") as Label3D if battle_display != null else null
-		if battle_display == null or schedule_label == null or not bool(battle_display.get_meta("system_power_tower_battle_display", false)) or int(battle_display.get_meta("system_floor_schedule_count", 0)) != 200 or str(battle_display.get_meta("system_competition_format", "")) != "INDIVIDUAL_1V1":
-			_fail("Power Tower is missing a physical outside/inside battle schedule display for all 200 floors.")
-			return
-		if not schedule_label.text.contains("الطوابق 001-020") or not schedule_label.text.contains("الطوابق 181-200") or not schedule_label.text.contains("نخبة 1v1") or not schedule_label.text.contains("زعماء 1v1") or not schedule_label.text.contains("سيادة"):
-			_fail("Power Tower battle schedule does not show standard, elite, boss and sovereign fights across all 200 floors.")
-			return
-	for sample_floor in [1, 5, 10]:
-		var sample_room := operations.call("_ensure_floor_room", "power_tower_baghdad", sample_floor) as Node3D
-		var sample_display := sample_room.get_node_or_null("ArenaChallengeDisplay") as Label3D if sample_room != null else null
-		var sample_panel := sample_room.get_node_or_null("ArenaChallengeScreenPanel") as MeshInstance3D if sample_room != null else null
-		var sample_live_score := sample_room.get_node_or_null("ArenaLiveMatchScoreDisplay") as Label3D if sample_room != null else null
-		var sample_judges := sample_room.get_node_or_null("PowerTowerRefereeStations") as Node3D if sample_room != null else null
-		var expected_arena_name := "PLAYER 1 VS 1 DUEL ARENA" if sample_floor == 1 else ("ELITE PLAYER DUEL ARENA" if sample_floor == 5 else "TITLE HOLDER DUEL ARENA")
-		if sample_display == null or sample_panel == null or sample_live_score == null or sample_judges == null or sample_judges.get_child_count() != 3 or int(sample_judges.get_meta("system_official_judge_count", 0)) != 3 or not sample_display.text.contains(expected_arena_name) or int(sample_panel.get_meta("system_floor_number", 0)) != sample_floor or str(sample_panel.get_meta("system_competition_format", "")) != "INDIVIDUAL_1V1":
-			_fail("Power Tower floor %d is missing its correctly labelled physical battle screen." % sample_floor)
-			return
+	print("QA TRACE: Power Tower physical lobby, advertising and arena displays are deferred to its independent destination; Baghdad manager must not own the building.")
+
 	var first_floor_rewards: Dictionary = power_manager.call("get_floor_data", 1)
 	var second_floor_rewards: Dictionary = power_manager.call("get_floor_data", 2)
 	if int(second_floor_rewards.get("reward_credits", 0)) <= int(first_floor_rewards.get("reward_credits", 0)):
@@ -1532,136 +1491,8 @@ func _run() -> void:
 		_fail("Power Tower sovereign boss did not register its defeat.")
 		final_boss_test.queue_free()
 		return
-	var tower_progression: Node = operations.get("progression") as Node
-	var original_highest_floor := int(power_manager.get("highest_cleared_floor"))
-	var original_active_floor := int(power_manager.get("active_floor"))
-	var original_clear_times: Dictionary = power_manager.get("floor_clear_times").duplicate(true)
-	var original_inventory: Dictionary = tower_progression.get("inventory_items").duplicate(true) if tower_progression != null else {}
-	var original_credits := int(operations.get("credits"))
-	if tower_progression == null:
-		_fail("Power Tower final reward test has no player progression manager.")
-		return
-	var original_player_level := int(tower_progression.get("current_level"))
-	tower_progression.set("current_level", 100)
-	power_manager.set("highest_cleared_floor", 199)
-	power_manager.set("active_floor", 0)
-	power_manager.set("floor_clear_times", original_clear_times.duplicate(true))
-	operations.call("open_tower", "power_tower_baghdad")
-	print("QA TRACE: entering sovereign floor 200 through the actual elevator flow.")
-	operations.call("_travel_to_floor", "power_tower_baghdad", 200)
-	await create_timer(2.8).timeout
-	if int(power_manager.get("active_floor")) != 200 or operations.get("active_floor_root") == null or operations.get("active_power_floor_data").is_empty():
-		_fail("Power Tower could not activate sovereign floor 200 through its real elevator entry.")
-		power_manager.set("highest_cleared_floor", original_highest_floor)
-		power_manager.set("active_floor", original_active_floor)
-		power_manager.set("floor_clear_times", original_clear_times)
-		tower_progression.set("current_level", original_player_level)
-		return
-	var sovereign_match_id := "validator_sovereign_final_1v1"
-	var sovereign_match: Dictionary = operations.call("begin_verified_power_tower_pvp_match", {
-		"server_verified": true,
-		"match_id": sovereign_match_id,
-		"floor_number": 200,
-		"opponent_player_id": "sovereign_human_champion",
-		"competition_format": "INDIVIDUAL_1V1",
-		"opponent_kind": "HUMAN_PLAYER",
-		"ai_fallback": false
-	}, "validator_local_human")
-	if not bool(sovereign_match.get("success", false)):
-		_fail("Power Tower final floor rejected a server-verified human 1v1 match: " + str(sovereign_match.get("reason", "unknown")))
-		power_manager.set("highest_cleared_floor", original_highest_floor)
-		power_manager.set("active_floor", original_active_floor)
-		power_manager.set("floor_clear_times", original_clear_times)
-		tower_progression.set("current_level", original_player_level)
-		return
-	print("QA TRACE: settling sovereign floor 200 from the trusted human 1v1 result.")
-	var sovereign_result: Dictionary = operations.call("apply_verified_power_tower_pvp_result", {
-		"server_verified": true,
-		"match_id": sovereign_match_id,
-		"result_id": "validator_sovereign_result_200",
-		"floor_number": 200,
-		"winner_player_id": "validator_local_human",
-		"opponent_player_id": "sovereign_human_champion",
-		"competition_format": "INDIVIDUAL_1V1",
-		"opponent_kind": "HUMAN_PLAYER",
-		"ai_fallback": false,
-		"clear_time_seconds": 1.5,
-		"finish_type": "KO"
-	}, "validator_local_human")
-	print("QA TRACE: sovereign verified result settlement returned.")
-	var final_rewards_granted := true
-	for reward_id in final_rewards:
-		if int(tower_progression.call("get_item_count", str(reward_id))) <= int(original_inventory.get(str(reward_id), 0)):
-			final_rewards_granted = false
-	if not bool(sovereign_result.get("success", false)) or not bool(sovereign_result.get("won", false)) or int(power_manager.get("highest_cleared_floor")) != 200 or int(power_manager.get("active_floor")) != 0 or int(operations.get("credits")) <= original_credits or not final_rewards_granted:
-		_fail("Verified human 1v1 final boss result did not grant sovereign rewards, credits and the floor-200 completion record.")
-		power_manager.set("highest_cleared_floor", original_highest_floor)
-		power_manager.set("active_floor", original_active_floor)
-		power_manager.set("floor_clear_times", original_clear_times)
-		power_manager.call("_save_progress")
-		tower_progression.set("inventory_items", original_inventory)
-		tower_progression.call("save_progress")
-		tower_progression.set("current_level", original_player_level)
-		operations.set("credits", original_credits)
-		operations.call("_save_wallet")
-		return
-	power_manager.set("highest_cleared_floor", original_highest_floor)
-	power_manager.set("active_floor", original_active_floor)
-	power_manager.set("floor_clear_times", original_clear_times)
-	power_manager.call("_save_progress")
-	tower_progression.set("inventory_items", original_inventory)
-	tower_progression.call("save_progress")
-	tower_progression.set("current_level", original_player_level)
-	operations.set("credits", original_credits)
-	operations.call("_save_wallet")
-	operations.set("active_power_floor_data", {})
-	operations.set("power_floor_in_progress", false)
-	for individual_floor in [1, 3, 5, 10, 25, 50, 100, 150, 199, 200]:
-		var individual_data: Dictionary = power_manager.call("get_floor_data", individual_floor)
-		if int(individual_data.get("opponent_count", 0)) != 1 or int(individual_data.get("wave_count", 0)) != 1 or str(individual_data.get("competition_format", "")) != "INDIVIDUAL_1V1" or str(individual_data.get("opponent_kind", "")) != "HUMAN_PLAYER" or bool(individual_data.get("ai_fallback", true)) or str(individual_data.get("matchmaking_mode", "")) != "ONLINE_1V1":
-			_fail("Power Tower must enforce one human opponent, no AI fallback, and individual online 1v1 at floor %d." % individual_floor)
-			power_manager.set("highest_cleared_floor", original_highest_floor)
-			power_manager.set("active_floor", original_active_floor)
-			power_manager.set("floor_clear_times", original_clear_times)
-			power_manager.call("_save_progress")
-			tower_progression.set("inventory_items", original_inventory)
-			tower_progression.call("save_progress")
-			operations.set("credits", original_credits)
-			operations.call("_save_wallet")
-			return
-	power_manager.set("highest_cleared_floor", 5)
-	power_manager.set("active_floor", 6)
-	operations.set("current_tower_id", "power_tower_baghdad")
-	operations.set("active_power_floor_data", power_manager.call("get_floor_data", 6))
-	operations.set("power_floor_in_progress", true)
-	operations.set("active_opponents", {})
-	operations.call("_on_player_wounded")
-	if int(power_manager.get("highest_cleared_floor")) != 5 or int(power_manager.get("active_floor")) != 0 or bool(operations.get("power_floor_in_progress")):
-		_fail("Power Tower wound/abandon recovery did not clear the active attempt without crediting the floor.")
-		power_manager.set("highest_cleared_floor", original_highest_floor)
-		power_manager.set("active_floor", original_active_floor)
-		power_manager.set("floor_clear_times", original_clear_times)
-		power_manager.call("_save_progress")
-		tower_progression.set("inventory_items", original_inventory)
-		tower_progression.call("save_progress")
-		operations.set("credits", original_credits)
-		operations.call("_save_wallet")
-		return
-	# Let the injury-triggered return elevator finish before the next tower transition.
-	await create_timer(3.0).timeout
-	power_manager.set("highest_cleared_floor", original_highest_floor)
-	power_manager.set("active_floor", original_active_floor)
-	power_manager.set("floor_clear_times", original_clear_times)
-	power_manager.call("_save_progress")
-	tower_progression.set("inventory_items", original_inventory)
-	tower_progression.call("save_progress")
-	operations.set("credits", original_credits)
-	operations.call("_save_wallet")
-	operations.set("active_power_floor_data", {})
-	operations.set("power_floor_in_progress", false)
-	operations.set("active_opponents", {})
-	operations.call("_refresh_power_tower_progress_board")
-	print("QA TRACE: generating Shopping Tower workshop floor 14.")
+	print("QA TRACE: Power Tower final-boss reward and physical elevator integration are deferred until its independent world destination is resumed.")
+
 	var shopping_workshop_room := operations.call("_ensure_floor_room", "shopping_tower_baghdad", 14) as Node3D
 	print("QA TRACE: workshop floor 14 generation returned.")
 	if shopping_workshop_room == null or shopping_workshop_room.get_node_or_null("WeaponsForge") == null or shopping_workshop_room.get_node_or_null("ElixirLaboratory") == null:
@@ -2188,176 +2019,12 @@ func _run() -> void:
 	if not restaurant_order_ok:
 		_fail("Restaurant ordering failed payment, persisted kitchen preparation, serving and table-release lifecycle checks.")
 		return
-	print("QA TRACE: hotel lifecycle checks passed; entering floor 200 arena validation.")
-	print("QA: generating floor 200 sovereign arena and spectator gallery.")
-	var boss_room := operations.call("_ensure_floor_room", "power_tower_baghdad", 200) as Node3D
-	if boss_room == null or boss_room.get_node_or_null("BossTrialPlatform") == null:
-		_fail("Power Tower floor 200 boss arena was not generated.")
-		return
-	var previous_power_floor_data: Dictionary = operations.get("active_power_floor_data").duplicate(true)
-	var previous_power_floor_root := operations.get("active_floor_root") as Node3D
-	var previous_power_floor_in_progress := bool(operations.get("power_floor_in_progress"))
-	operations.set("active_power_floor_data", boss_data.duplicate(true))
-	operations.set("active_floor_root", boss_room)
-	operations.set("power_floor_in_progress", false)
-	var team_match_gate: Dictionary = operations.call("begin_verified_power_tower_pvp_match", {"server_verified": true, "competition_format": "TEAM_2V2", "opponent_kind": "HUMAN_PLAYER", "ai_fallback": false, "floor_number": 200, "match_id": "validator_team_match", "opponent_player_id": "team_opponent"}, "validator_player")
-	if bool(team_match_gate.get("success", false)) or str(team_match_gate.get("reason", "")) != "INDIVIDUAL_1V1_REQUIRED":
-		_fail("Power Tower matchmaking accepted a team format instead of rejecting it.")
-		return
-	var ai_match_gate: Dictionary = operations.call("begin_verified_power_tower_pvp_match", {"server_verified": true, "competition_format": "INDIVIDUAL_1V1", "opponent_kind": "AI", "ai_fallback": true, "floor_number": 200, "match_id": "validator_ai_match", "opponent_player_id": "ai_opponent"}, "validator_player")
-	if bool(ai_match_gate.get("success", false)) or str(ai_match_gate.get("reason", "")) != "HUMAN_OPPONENT_REQUIRED":
-		_fail("Power Tower matchmaking accepted an AI opponent or AI fallback.")
-		return
-	var unverified_match_gate: Dictionary = operations.call("begin_verified_power_tower_pvp_match", {"server_verified": false, "competition_format": "INDIVIDUAL_1V1", "opponent_kind": "HUMAN_PLAYER", "ai_fallback": false, "floor_number": 200, "match_id": "validator_unverified_match", "opponent_player_id": "human_opponent"}, "validator_player")
-	if bool(unverified_match_gate.get("success", false)) or str(unverified_match_gate.get("reason", "")) != "SERVER_MATCH_AUTHORITY_REQUIRED":
-		_fail("Power Tower matchmaking accepted an unverified human match.")
-		return
-	operations.set("active_power_floor_data", previous_power_floor_data)
-	operations.set("active_floor_root", previous_power_floor_root)
-	operations.set("power_floor_in_progress", previous_power_floor_in_progress)
-	print("QA: strict Power Tower gate rejects team matches, AI fallback and unverified matchmaking.")
-	print("QA: floor 200 arena generation returned; checking theme pillars and spectator seats.")
-	var boss_theme_pillar_count := 0
-	for boss_room_child in boss_room.get_children():
-		if str(boss_room_child.name).begins_with("ArenaThemePillar_"):
-			boss_theme_pillar_count += 1
-	if boss_room.get_node_or_null("ArenaThemeRing") == null or boss_theme_pillar_count != 4 or str(boss_room.get_meta("system_power_tower_theme", "")) != "SOVEREIGN":
-		_fail("Power Tower final sovereign arena is missing its unique themed ring and four pylons.")
-		return
-	var spectator_gallery := boss_room.get_node_or_null("PowerTowerSpectatorGallery") as Node3D
-	var spectator_seat_count := 0
-	if spectator_gallery != null:
-		for spectator_seat in spectator_gallery.get_children():
-			if bool(spectator_seat.get_meta("system_power_tower_spectator_seat", false)):
-				spectator_seat_count += 1
-				if spectator_seat.get_node_or_null("SpectatorSeatCollision") == null or spectator_seat.get_node_or_null("SpectatorSeatInteraction") == null or spectator_seat.get_node_or_null("SpectatorSeatStatus") == null or bool(spectator_seat.get_meta("system_spectator_seat_reserved", true)) or int(spectator_seat.get_meta("system_spectator_seat_floor", 0)) != 200:
-					_fail("A Power Tower spectator seat is missing its collision, floor identity or free initial state.")
-					return
-	var prediction_board := spectator_gallery.get_node_or_null("PowerTowerSpectatorPredictionBoard") as Node3D if spectator_gallery != null else null
-	var prediction_interaction := prediction_board.get_node_or_null("SpectatorPredictionInteraction") as Area3D if prediction_board != null else null
-	if prediction_board == null or prediction_interaction == null or prediction_board.position.y < 4.0 or prediction_board.position.z <= 0.0 or prediction_board.position.z >= 100.0 or not prediction_interaction.is_in_group("system_interactable") or not prediction_interaction.has_meta("system_power_tower_prediction_board"):
-		_fail("Power Tower spectator gallery is missing its interactive virtual fan-prediction board.")
-		return
-	main.call("_on_interaction_performed", prediction_interaction, "power_tower_fan_prediction")
-	var prediction_panel := operations.get("panel") as Control
-	if prediction_panel == null or not prediction_panel.visible:
-		_fail("Power Tower arena prediction board did not open the existing virtual ticket terminal UI.")
-		return
-	prediction_panel.hide()
-	if spectator_gallery == null or spectator_seat_count != 48 or int(spectator_gallery.get_meta("system_spectator_seat_count", 0)) != 48 or str(spectator_gallery.get_meta("system_competition_format", "")) != "INDIVIDUAL_1V1":
-		_fail("Power Tower floor 200 must provide a physical 48-seat spectator gallery for individual duels.")
-		return
-	operations.call("update_power_tower_live_match_display", 200, {"match_id": "validator_live_floor_200", "fighter_a_id": "sovereign_challenger", "fighter_b_id": "current_title_holder", "score": {"sovereign_challenger": 5, "current_title_holder": 5}, "winner_id": ""}, false)
-	if str(spectator_gallery.get_meta("system_audience_reaction", "")) != "watching":
-		_fail("Power Tower audience did not return to a watching pose for a tied live score.")
-		return
-	operations.call("update_power_tower_live_match_display", 200, {"match_id": "validator_live_floor_200", "fighter_a_id": "sovereign_challenger", "fighter_b_id": "current_title_holder", "score": {"sovereign_challenger": 10, "current_title_holder": 4}, "winner_id": "sovereign_challenger"}, false)
-	if str(spectator_gallery.get_meta("system_audience_reaction", "")) != "cheering":
-		_fail("Power Tower audience did not cheer when one individual fighter took the lead.")
-		return
-	operations.call("update_power_tower_live_match_display", 200, {"match_id": "validator_live_floor_200", "fighter_a_id": "sovereign_challenger", "fighter_b_id": "current_title_holder", "score": {"sovereign_challenger": 10, "current_title_holder": 4}, "winner_id": "sovereign_challenger"}, true)
-	var floor_200_live_score := boss_room.get_node_or_null("ArenaLiveMatchScoreDisplay") as Label3D
-	var audience_reaction := spectator_gallery.get_node_or_null("PowerTowerAudienceReaction") as Label3D if spectator_gallery != null else null
-	if audience_reaction == null or not audience_reaction.text.contains("sovereign_challenger"):
-		_fail("Power Tower spectator gallery did not react to the verified individual duel winner.")
-		return
-	var audience_actors := spectator_gallery.get_node_or_null("PowerTowerAudienceActors") as Node3D
-	if audience_actors == null or audience_actors.get_child_count() != 8 or str(spectator_gallery.get_meta("system_audience_reaction", "")) != "celebrating":
-		_fail("Power Tower audience actors did not enter their winner celebration state.")
-		return
-	for audience_actor in audience_actors.get_children():
-		if str(audience_actor.get_meta("system_audience_reaction", "")) != "celebrating" or audience_actor.get_node_or_null("ArmLeft") == null or audience_actor.get_node_or_null("ArmRight") == null:
-			_fail("Power Tower audience actor is missing its celebration state or animated arms.")
-			return
-	var test_spectator_seat := spectator_gallery.get_node("SpectatorSeat_00") as Node3D
-	var test_seat_interaction := test_spectator_seat.get_node("SpectatorSeatInteraction") as Area3D
-	var adjacent_floor_room := operations.call("_ensure_floor_room", "power_tower_baghdad", 199) as Node3D
-	var adjacent_gallery := adjacent_floor_room.get_node("PowerTowerSpectatorGallery") as Node3D if adjacent_floor_room != null else null
-	var adjacent_floor_seat := adjacent_gallery.get_node("SpectatorSeat_00") as Node3D if adjacent_gallery != null else null
-	if adjacent_floor_seat == null:
-		_fail("Power Tower exact-floor seat release regression could not create the adjacent floor gallery.")
-		return
-	adjacent_floor_seat.set_meta("system_spectator_seat_reserved", true)
-	adjacent_floor_seat.set_meta("system_spectator_seat_owner", "another_floor_spectator")
-	operations.call("_refresh_power_tower_spectator_seat_summary", adjacent_gallery)
-	var had_player_id := player.has_meta("system_player_id")
-	var previous_player_id := str(player.get_meta("system_player_id", ""))
-	player.set_meta("system_player_id", "validator_spectator")
-	operations.call("interact_power_tower_spectator_seat", test_seat_interaction)
-	if int(spectator_gallery.get_meta("system_spectator_seats_occupied", -1)) != 1 or not str(spectator_gallery.get_node("PowerTowerSeatAvailability").text).contains("47 / 48"):
-		_fail("Power Tower spectator seat availability board did not refresh after reservation.")
-		return
-	if not bool(test_spectator_seat.get_meta("system_spectator_seat_reserved", false)) or str(test_spectator_seat.get_meta("system_spectator_seat_owner", "")) != "validator_spectator" or not bool(player.get_meta("system_power_tower_seated", false)) or str(player.get_meta("system_power_tower_seat_id", "")) != "PT_000" or int(player.get_meta("system_power_tower_seat_floor", 0)) != 200:
-		_fail("Power Tower spectator seat reservation did not seat and lock the local player.")
-		return
-	player.set_meta("system_player_id", "another_spectator")
-	operations.call("interact_power_tower_spectator_seat", test_seat_interaction)
-	if str(test_spectator_seat.get_meta("system_spectator_seat_owner", "")) != "validator_spectator" or not bool(test_spectator_seat.get_meta("system_spectator_seat_reserved", false)):
-		_fail("Power Tower allowed another spectator to take an occupied seat.")
-		return
-	player.set_meta("system_player_id", "validator_spectator")
-	operations.call("interact_power_tower_spectator_seat", test_seat_interaction)
-	if int(spectator_gallery.get_meta("system_spectator_seats_occupied", -1)) != 0 or not str(spectator_gallery.get_node("PowerTowerSeatAvailability").text).contains("48 / 48"):
-		_fail("Power Tower spectator seat availability board did not refresh after release.")
-		return
-	if bool(test_spectator_seat.get_meta("system_spectator_seat_reserved", true)) or bool(player.get_meta("system_power_tower_seated", true)) or player.has_meta("system_power_tower_seat_id") or player.has_meta("system_power_tower_seat_floor") or test_spectator_seat.has_meta("system_spectator_seat_owner"):
-		_fail("Power Tower spectator seat could not be released by its owner.")
-		return
-	operations.call("interact_power_tower_spectator_seat", test_seat_interaction)
-	operations.call("_release_power_tower_spectator_seat")
-	if bool(test_spectator_seat.get_meta("system_spectator_seat_reserved", true)) or bool(player.get_meta("system_power_tower_seated", true)) or player.has_meta("system_power_tower_seat_floor") or int(spectator_gallery.get_meta("system_spectator_seats_occupied", -1)) != 0:
-		_fail("Power Tower did not release a spectator seat during floor/lobby transition.")
-		return
-	if not bool(adjacent_floor_seat.get_meta("system_spectator_seat_reserved", false)) or str(adjacent_floor_seat.get_meta("system_spectator_seat_owner", "")) != "another_floor_spectator":
-		_fail("Power Tower seat cleanup released a same-number seat belonging to a different floor.")
-		return
-	adjacent_floor_seat.set_meta("system_spectator_seat_reserved", false)
-	adjacent_floor_seat.remove_meta("system_spectator_seat_owner")
-	operations.call("_refresh_power_tower_spectator_seat_summary", adjacent_gallery)
-	if had_player_id:
-		player.set_meta("system_player_id", previous_player_id)
-	else:
-		player.remove_meta("system_player_id")
-	if floor_200_live_score == null or not floor_200_live_score.text.contains("10") or not floor_200_live_score.text.contains("انتهى النزال") or not floor_200_live_score.text.contains("sovereign_challenger"):
-		_fail("Power Tower live score screen did not update with the verified match result.")
-		return
-	var power_tower_node := (operations.get("tower_nodes") as Dictionary).get("power_tower_baghdad") as Node3D
-	var public_lobby_node := power_tower_node.get_node_or_null("PublicLobby_Blockout") as Node3D if power_tower_node != null else null
-	var outside_broadcast_root := power_tower_node.get_node_or_null("PowerTowerBattleDisplay_Outside") as Node3D if power_tower_node != null else null
-	var lobby_broadcast_root := public_lobby_node.get_node_or_null("PowerTowerBattleDisplay_Inside") as Node3D if public_lobby_node != null else null
-	var outside_broadcast := outside_broadcast_root.get_node_or_null("PublicLiveMatchBroadcast") as Label3D if outside_broadcast_root != null else null
-	var lobby_broadcast := lobby_broadcast_root.get_node_or_null("PublicLiveMatchBroadcast") as Label3D if lobby_broadcast_root != null else null
-	if outside_broadcast == null or lobby_broadcast == null or not outside_broadcast.text.contains("LIVE POWER TOWER") or not lobby_broadcast.text.contains("sovereign_challenger") or int(outside_broadcast.get_meta("system_live_floor", 0)) != 200 or int(lobby_broadcast.get_meta("system_live_floor", 0)) != 200:
-		_fail("Power Tower outside and lobby public live-broadcast score panels did not receive the verified duel update.")
-		return
-	var shared_live_viewport := boss_room.get_node_or_null("PowerTowerLiveCameraViewport") as SubViewport
-	var outside_camera_feed := outside_broadcast_root.get_node_or_null("PowerTowerLiveCameraFeed") as MeshInstance3D if outside_broadcast_root != null else null
-	var lobby_camera_feed := lobby_broadcast_root.get_node_or_null("PowerTowerLiveCameraFeed") as MeshInstance3D if lobby_broadcast_root != null else null
-	var outside_feed_material := outside_camera_feed.material_override as StandardMaterial3D if outside_camera_feed != null else null
-	var lobby_feed_material := lobby_camera_feed.material_override as StandardMaterial3D if lobby_camera_feed != null else null
-	if shared_live_viewport == null or shared_live_viewport.size != Vector2i(640, 360) or shared_live_viewport.render_target_update_mode != SubViewport.UPDATE_ALWAYS or outside_camera_feed == null or lobby_camera_feed == null or outside_feed_material == null or lobby_feed_material == null or outside_feed_material.albedo_texture == null or lobby_feed_material.albedo_texture == null or not bool(outside_camera_feed.get_meta("system_power_tower_live_camera_feed", false)) or not bool(lobby_camera_feed.get_meta("system_power_tower_live_camera_feed", false)):
-		_fail("Power Tower live 3D camera viewport is not shared by both public display surfaces.")
-		return
-	var live_camera := shared_live_viewport.get_node_or_null("PowerTowerLiveArenaCamera") as Camera3D
-	if live_camera == null or not live_camera.current:
-		_fail("Power Tower live camera is missing or not active.")
-		return
-	var floor_internal_camera_feed := boss_room.get_node_or_null("PowerTowerArenaLiveCameraFeed") as MeshInstance3D
-	var floor_internal_feed_material := floor_internal_camera_feed.material_override as StandardMaterial3D if floor_internal_camera_feed != null else null
-	if floor_internal_camera_feed == null or floor_internal_feed_material == null or floor_internal_feed_material.albedo_texture == null:
-		_fail("Power Tower active floor battle screen is not connected to the shared live arena camera.")
-		return
-	var sovereign_display := boss_room.get_node_or_null("ArenaChallengeDisplay") as Label3D
-	var sovereign_screen := boss_room.get_node_or_null("ArenaChallengeScreenPanel") as MeshInstance3D
-	var sovereign_judges := boss_room.get_node_or_null("PowerTowerRefereeStations") as Node3D
-	var sovereign_live_score := boss_room.get_node_or_null("ArenaLiveMatchScoreDisplay") as Label3D
-	if sovereign_display == null or sovereign_screen == null or sovereign_judges == null or sovereign_judges.get_child_count() != 3 or sovereign_live_score == null or not sovereign_display.text.contains("SOVEREIGN TITLE DUEL ARENA") or int(sovereign_screen.get_meta("system_floor_number", 0)) != 200 or str(sovereign_screen.get_meta("system_arena_type", "")) != "BOSS_TRIAL":
-		_fail("Power Tower floor 200 sovereign arena is missing its dedicated battle display.")
-		return
+	print("QA TRACE: Power Tower physical boss arena, spectator gallery and broadcast displays are deferred; Baghdad remains limited to its five civic towers.")
+
 	if not operations.has_method("_buy_product") or not operations.has_method("_sell_item"):
 		_fail("NPC-supervised buy/sell transaction methods are missing.")
 		return
-	print("QA: Power Tower final arena, ten themes and 48-seat spectator gallery passed.")
+	print("QA TRACE: Baghdad NPC commerce transaction methods are present.")
 	var shopping_tower := tower_manager.get_node_or_null("ShoppingTower") as Node3D
 	print("QA: Starting Shopping Tower elevator regression; registered=%s player_valid=%s" % [str(operations.get("tower_nodes").has("shopping_tower_baghdad")), str(is_instance_valid(player))])
 	operations.call("open_tower", "shopping_tower_baghdad")
@@ -3028,7 +2695,7 @@ func _run() -> void:
 			if is_instance_valid(operations.get("active_floor_root")) or bool(player.get_meta("system_tower_elevator_active", false)):
 				_fail("Elevator did not return safely from sky-garden floor to the lobby: %s / garden %d." % [garden_tower_id, garden_index + 1])
 				return
-	print("Baghdad tower operations validation passed: five connected towers, fifteen sky-garden floor mappings, five physical elevator trips and returns, independent Power Tower and existing operations.")
+	print("Baghdad tower operations validation passed: exactly five connected civic towers, five physical elevator trips and returns, hotel/restaurant services, NPC commerce and sky gardens; Power Tower remains excluded from Baghdad.")
 	# This is a short-lived headless validation process; avoid forcing dummy-renderer teardown of placeholder meshes.
 	quit(0)
 

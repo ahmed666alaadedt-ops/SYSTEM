@@ -1,0 +1,106 @@
+{
+  "schema_version": 2,
+  "purpose": "Canonical visual identity references for the named SYSTEM WORLD characters Adam and Mayar. These profiles guide dedicated character variants and must not replace the six reusable humanoid body templates.",
+  "source_references": [
+    {
+      "file_id": "file_0000000002148210bd44130d2b5b565a",
+      "library_name": "بطل مدرّع بتقنية مستقبلية مضيئة.png",
+      "role": "Adam's approved fantasy armor and original male-character styling reference; do not let it override the newly approved twin-face direction."
+    },
+    {
+      "file_id": "file_00000000c6648210b4b837fd6dd480a2",
+      "library_name": "واجهة عالم النظام: ميار المختارة.png",
+      "role": "Mayar's approved identity reference and the primary source for the shared sibling facial identity."
+    },
+    {
+      "file_id": "file_00000000e10881f4a73e1953efc4e3fa",
+      "library_name": "ثنائي رومانسي أمام مبنى تاريخي.png",
+      "role": "Paired photographic reference for checking natural facial resemblance and proportions."
+    }
+  ],
+  "twin_identity": {
+    "relationship": "Adam and Mayar are designed as male/female twins with the same recognizable underlying facial identity.",
+    "shared_traits": [
+      "preserve the same overall face shape and facial proportions",
+      "preserve recognizable eye shape, eye spacing, brow placement, nose structure and cheek structure",
+      "keep the same natural skin-tone family and coherent visual identity",
+      "do not generate an unrelated generic male face for Adam"
+    ],
+    "gender_translation": "Translate the shared face into a naturally masculine presentation for Adam through a slightly stronger jaw and chin, subtly broader brow and masculine facial planes; do not change the underlying identity.",
+    "visual_review_rule": "Review Adam and Mayar side by side; they must read as twins at first glance while remaining clearly male and female."
+  },
+  "characters": {
+    "adam": {
+      "display_name": "آدم",
+      "age_appearance": "young adult",
+      "face_reference": "male twin of Mayar: preserve her recognizable underlying facial proportions, eye shape and spacing, brow placement, nose structure, cheek structure and natural skin-tone family. Masculine translation only: a slightly stronger jaw and chin, subtly broader brow and masculine facial planes. Dark expressive eyes, calm focused expression, completely clean-shaven with no beard and no moustache.",
+      "body": "athletic adult male build: broad but proportionate shoulders, defined chest and back, firm arms, narrow athletic waist and balanced muscular legs; fit and agile, not bodybuilder-bulky.",
+      "hair": "deep dark brown to black, medium-short layered hair with a naturally tousled top and clean masculine sides; keep the approved dark family.",
+      "outfit": {
+        "style": "black and charcoal futuristic tactical-fantasy armor",
+        "materials": [
+          "matte black cloth",
+          "dark metallic plates",
+          "brushed gold trim",
+          "cyan emissive accents"
+        ],
+        "features": [
+          "raised high collar",
+          "structured shoulder armor fitted to athletic proportions",
+          "layered chest armor",
+          "armored forearms and gloves",
+          "utility belt",
+          "reinforced trousers and boots",
+          "long coat or cape panels"
+        ],
+        "chest_mark": "SYSTEM emblem with restrained cyan glow"
+      },
+      "palette": {
+        "primary": "#101722",
+        "secondary": "#202B3A",
+        "metal": "#B58A45",
+        "emissive": "#29D9FF"
+      }
+    },
+    "mayar": {
+      "display_name": "ميار",
+      "age_appearance": "young adult",
+      "face_reference": "Preserve the exact approved Mayar identity reference: soft oval feminine face, natural skin tone, dark expressive eyes, defined brows, delicate nose, natural rosy lips, calm confident friendly expression. Do not alter her face to force a match with Adam.",
+      "body": "adult feminine proportions; preserve the approved face and silhouette rather than generic NPC variation",
+      "hair": "long dark brown to black hair, full and softly wavy, face-framing strands",
+      "outfit": {
+        "style": "elegant black-and-gold futuristic fantasy armor dress",
+        "materials": [
+          "black satin-like fabric",
+          "brushed gold filigree",
+          "dark metallic details",
+          "translucent ice-blue and white cape fabric"
+        ],
+        "features": [
+          "fitted armored bodice",
+          "gold decorative edging",
+          "long flowing cape sleeves",
+          "elegant leg armor or boots",
+          "subtle earrings and jewelry"
+        ]
+      },
+      "palette": {
+        "primary": "#10141D",
+        "secondary": "#26384B",
+        "metal": "#C9A45B",
+        "fabric": "#B9E9F4",
+        "emissive": "#42CFF5"
+      }
+    }
+  },
+  "implementation_rules": [
+    "Use the original image references above; do not invent replacement identities.",
+    "Mayar's approved image remains unchanged and is the primary guide for the shared twin identity.",
+    "Adam must be a masculine twin of Mayar, not a generic male NPC and not a copy of a different face.",
+    "Adam must always be clean-shaven: no beard, no moustache, and no facial-hair meshes or textures.",
+    "Use the athletic adult male body proportions for Adam; do not make him bulky or overweight.",
+    "Keep Adam and Mayar as named character variants separate from the six reusable generic body templates.",
+    "Do not mark either character visually complete until rendered Blender previews are compared side by side against the original references.",
+    "Keep all existing rig, animation and six-template assets; no destructive replacement."
+  ]
+}
