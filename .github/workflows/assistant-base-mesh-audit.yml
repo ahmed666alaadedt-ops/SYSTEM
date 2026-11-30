@@ -1,0 +1,46 @@
+name: Assistant Base Mesh Audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "SYSTEM-WORLD-3D/assets/characters/*.glb"
+      - "SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py"
+      - ".github/workflows/assistant-base-mesh-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Audit male base for Adam preparation
+        run: |
+          blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
+            --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb \
+            --report build/adam_base_audit.json
+
+      - name: Audit female base for Mayar comparison only
+        run: |
+          blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
+            --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb \
+            --report build/mayar_comparison_base_audit.json
+
+      - name: Upload structural audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: mayar-adam-base-mesh-audit
+          path: build/*.json
+          if-no-files-found: error
+          retention-days: 30
