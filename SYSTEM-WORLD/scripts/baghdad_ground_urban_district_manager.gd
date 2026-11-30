@@ -293,6 +293,14 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	shop.position = Vector3(0.0, 1.75, depth * 0.5 + 0.14)
 	shop.material_override = shop_glass_material
 	building.add_child(shop)
+	var entry_door := MeshInstance3D.new()
+	entry_door.name = "GroundFloorEntryDoor"
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(1.35, 2.55, 0.18)
+	entry_door.mesh = door_mesh
+	entry_door.position = Vector3(width * 0.30, 1.65, depth * 0.5 + 0.18)
+	entry_door.material_override = window_material
+	building.add_child(entry_door)
 	var canopy := MeshInstance3D.new()
 	canopy.name = "ShopAwning"
 	var awning := BoxMesh.new()
@@ -303,7 +311,7 @@ func _add_shopfront(building: Node3D, width: float, depth: float, height: float,
 	building.add_child(canopy)
 	var sign := Label3D.new()
 	sign.name = "ShopIdentitySign"
-	sign.text = "محلات بغداد  |  BAGHDAD SHOPS"
+	sign.text = "محلات بغداد  |  BAGHDAD SHOPS" if seed_value > 0.56 else "مساكن بغداد  |  BAGHDAD RESIDENCES"
 	sign.font_size = 22
 	sign.pixel_size = 0.012
 	sign.position = Vector3(0.0, 3.65, depth * 0.5 + 0.32)
