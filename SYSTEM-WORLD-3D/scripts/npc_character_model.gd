@@ -123,17 +123,18 @@ func _load_imported_model(path: String) -> bool:
 		return false
 
 	imported_model.name = "RiggedGLBCharacter"
-	var body_dimensions := _get_body_dimensions()
-	var body_width := body_dimensions.x
-	var body_depth := body_dimensions.y
 	var stature := 1.0
 	match height_type:
 		"short":
 			stature = 0.91
 		"tall":
 			stature = 1.09
-	imported_model.scale = Vector3(body_width, stature, body_depth)
+	# Preserve natural head and hand proportions; shape the body at rig joints.
+	imported_model.scale = Vector3(1.0, stature, 1.0)
 	add_child(imported_model)
+	var body_skeleton := _find_skeleton(imported_model)
+	if is_instance_valid(body_skeleton):
+		_apply_body_silhouette(body_skeleton)
 	animation_player = _find_animation_player(imported_model)
 	set_activity(current_activity)
 	return true
@@ -155,6 +156,72 @@ func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 			height_scale = 1.09
 	var age_scale := 0.68 if age_group == "child" else (0.93 if age_group == "elder" else 1.0)
 	fallback_model.scale = Vector3(width_scale * age_scale, height_scale * age_scale, depth_scale * age_scale)
+
+func _apply_body_silhouette(skeleton: Skeleton3D) -> void:
+	var chest_width := 1.0
+	var chest_depth := 1.0
+	var pelvis_width := 1.0
+	var pelvis_depth := 1.0
+	var upper_arm_width := 1.0
+	var thigh_width := 1.0
+	if is_female_character:
+		match body_type:
+			"athletic":
+				chest_width = 1.04
+				chest_depth = 1.03
+				pelvis_width = 1.08
+				upper_arm_width = 1.02
+				thigh_width = 1.05
+			"heavy":
+				chest_width = 1.12
+				chest_depth = 1.10
+				pelvis_width = 1.20
+				pelvis_depth = 1.12
+				upper_arm_width = 1.10
+				thigh_width = 1.14
+			"slim":
+				chest_width = 0.91
+				chest_depth = 0.94
+				pelvis_width = 0.94
+				upper_arm_width = 0.94
+				thigh_width = 0.96
+	else:
+		match body_type:
+			"slim":
+				chest_width = 0.90
+				chest_depth = 0.94
+				pelvis_width = 0.92
+				upper_arm_width = 0.94
+				thigh_width = 0.95
+			"athletic", "muscular":
+				chest_width = 1.12 if body_type == "muscular" else 1.09
+				chest_depth = 1.08 if body_type == "muscular" else 1.04
+				pelvis_width = 1.02
+				upper_arm_width = 1.08 if body_type == "muscular" else 1.04
+				thigh_width = 1.06
+			"heavy":
+				chest_width = 1.16
+				chest_depth = 1.12
+				pelvis_width = 1.22
+				pelvis_depth = 1.14
+				upper_arm_width = 1.12
+				thigh_width = 1.15
+
+	var bone_scales := {
+		"chest": Vector3(chest_width, 1.0, chest_depth),
+		"pelvis": Vector3(pelvis_width, 1.0, pelvis_depth),
+		"clavicle.L": Vector3(chest_width, 1.0, 1.0),
+		"clavicle.R": Vector3(chest_width, 1.0, 1.0),
+		"upper_arm.L": Vector3(upper_arm_width, 1.0, upper_arm_width),
+		"upper_arm.R": Vector3(upper_arm_width, 1.0, upper_arm_width),
+		"thigh.L": Vector3(thigh_width, 1.0, thigh_width),
+		"thigh.R": Vector3(thigh_width, 1.0, thigh_width)
+	}
+	for bone_name in bone_scales:
+		var bone_index := skeleton.find_bone(bone_name)
+		if bone_index >= 0:
+			skeleton.set_bone_pose_scale(bone_index, bone_scales[bone_name])
+
 
 func _get_body_dimensions() -> Vector2:
 	# Six primary adult silhouettes share the same rig and animation skeleton,
