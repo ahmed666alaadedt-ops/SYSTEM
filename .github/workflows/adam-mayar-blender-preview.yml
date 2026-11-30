@@ -1,6 +1,12 @@
 name: Adam and Mayar Blender Visual Review
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
+      - ".github/workflows/adam-mayar-blender-preview.yml"
   push:
     branches:
       - feature/npc-autonomous-appearance-world-map-20261130
