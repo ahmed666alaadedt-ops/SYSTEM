@@ -65,6 +65,13 @@ jobs:
           timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
             --script res://tools/validate_world_leaders.gd
 
+      - name: Validate leader asset outfit and facial expression adapter
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 60s "$GODOT" --headless --path SYSTEM-WORLD-3D \
+            --script res://tools/validate_leader_asset_adapter.gd
+
       - name: Validate approved leader complexion and facial identity specifications
         shell: bash
         run: |
