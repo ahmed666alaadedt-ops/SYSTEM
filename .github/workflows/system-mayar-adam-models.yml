@@ -7,7 +7,7 @@ on:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
-      - ".github/workflows/system-mayar-adam-models.yml"
+      - ".github/workflows/system-mayar-adam-models.yml"\n      - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"\n      - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"\n      - "SYSTEM-WORLD-3D/tools/validate_assistant_models.gd"
   workflow_dispatch:
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
           python3 SYSTEM-WORLD/tools/validate_glb.py --self-test
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb --require-skin --require-animation
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb --require-skin --require-animation
-      - name: Upload editable Blender sources and GLB models
+      - name: Install Godot 4.3 for import and runtime verification\n        run: |\n          mkdir -p "$RUNNER_TEMP/godot"\n          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"\n          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"\n          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"\n      - name: Import assistant GLBs into Godot 4.3\n        run: |\n          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path SYSTEM-WORLD-3D --import\n      - name: Verify Mayar and Adam scenes, skeletons, ivory skin and animations\n        run: |\n          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_assistant_models.gd\n      - name: Upload editable Blender sources and GLB models
         uses: actions/upload-artifact@v4
         with:
           name: system-mayar-adam-cinematic-models
