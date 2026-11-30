@@ -376,7 +376,7 @@ func _run() -> void:
 		attached_model.set("accept_system_expression", true)
 		leader.call("set_emotion", 1)
 		if str(attached_model.get_meta("system_expression_visual_name", "")) != "happy" or str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_applied":
-			_fail(str(spec.name) + " controller did not route the happy emotion to its attached visual adapter")
+			_fail(str(spec.name) + " controller did not route happy: emotion=" + str(leader.get("current_emotion")) + " binder_valid=" + str(is_instance_valid(leader.get("leader_visual_binder"))) + " binder_matches=" + str(leader.get("leader_visual_binder") == binder) + " binder_name=" + str(binder.get_meta("system_expression_visual_name", "")) + " binder_status=" + str(binder.get_meta("system_expression_visual_status", "")) + " model_name=" + str(attached_model.get_meta("system_expression_visual_name", "")) + " model_status=" + str(attached_model.get_meta("system_expression_visual_status", "")))
 			return
 		leader.call("set_emotion", 5)
 		if str(attached_model.get_meta("system_expression_visual_name", "")) != "concerned" or str(attached_model.get_meta("system_expression_visual_status", "")) != "visual_expression_applied":
