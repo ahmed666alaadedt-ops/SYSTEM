@@ -51,7 +51,7 @@ jobs:
       - name: Generate Mayar and Adam separately from generic NPC assets
         run: |
           mkdir -p SYSTEM-WORLD-3D/assets/assistants
-          blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/generate_mayar_adam.py -- --output SYSTEM-WORLD-3D/assets/assistants
+          timeout --signal=TERM --kill-after=30s 1800s blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/generate_mayar_adam.py -- --output SYSTEM-WORLD-3D/assets/assistants
 
       - name: Validate both assistant GLB files
         run: |
