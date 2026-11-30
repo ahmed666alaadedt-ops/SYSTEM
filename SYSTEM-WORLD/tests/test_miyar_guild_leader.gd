@@ -154,6 +154,23 @@ func _run_miyar_acceptance() -> void:
 	wrapper.call("clear_visemes")
 	wrapper.queue_free()
 
+	# A named assistant must never silently become a generic NPC when its
+	# dedicated source asset is absent.
+	var strict_assistant := NPC_CHARACTER_MODEL.new()
+	add_child(strict_assistant)
+	strict_assistant.call("configure", {
+		"name": "Missing Dedicated Assistant Acceptance",
+		"gender": "female",
+		"job": "hunter_guild_leader",
+		"require_dedicated_model": true,
+		"model_path": "res://assets/characters/assistants/desktop/MISSING_Miyar.glb"
+	})
+	var strict_status: Dictionary = strict_assistant.call("get_character_status")
+	if str(strict_status.get("model_source", "")) != "missing_required_asset" or is_instance_valid(strict_assistant.get("fallback_model")):
+		_fail("Named assistant silently fell back to a generic NPC when its dedicated GLB was missing.")
+		return
+	strict_assistant.queue_free()
+
 	var elder_visual := NPC_FALLBACK_VISUAL.new()
 	add_child(elder_visual)
 	elder_visual.call("configure", {
@@ -208,6 +225,9 @@ func _run_miyar_acceptance() -> void:
 	var miyar_character_status: Dictionary = miyar_model.call("get_character_status")
 	if str(miyar_character_status.get("model_source", "")) != "glb":
 		_fail("Mayar did not load the rigged female GLB model.")
+		return
+	if not bool(miyar_character_status.get("requires_dedicated_model", false)) or not bool(miyar_character_status.get("dedicated_model_loaded", false)):
+		_fail("Mayar is not locked to her own dedicated cinematic GLB.")
 		return
 	if not str(miyar_character_status.get("model_path", "")).ends_with("SYSTEM_Miyar_Cinematic.glb"):
 		_fail("Mayar did not load her dedicated cinematic GLB model.")
