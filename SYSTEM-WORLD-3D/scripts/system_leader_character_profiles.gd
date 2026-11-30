@@ -45,9 +45,13 @@ static func get_miyar_profile() -> Dictionary:
 static func get_adam_profile() -> Dictionary:
  return ADAM.duplicate(true)
 static func get_profile(character_id: String) -> Dictionary:
- match character_id.to_lower():
-  "miyar","system_miyar": return get_miyar_profile()
-  "adam","system_adam": return get_adam_profile()
-  _: return {}
+	match character_id.to_lower():
+		"miyar", "system_miyar":
+			return get_miyar_profile()
+		"adam", "system_adam":
+			return get_adam_profile()
+		_:
+			return {}
+
 static func get_leader_ids() -> Array:
- return ["system_miyar","system_adam"]
+	return ["system_miyar", "system_adam"]
