@@ -182,6 +182,25 @@ func apply_outfit_visuals(outfit_data: Dictionary, world_id: String, outfit_id: 
 	return bool(applied)
 
 
+
+func apply_expression_visuals(expression_name: String) -> bool:
+	if not is_instance_valid(attached_model):
+		return false
+	var normalized_expression := expression_name.strip_edges().to_lower()
+	if normalized_expression.is_empty():
+		return false
+	set_meta("system_expression_visual_name", normalized_expression)
+	if not attached_model.has_method("apply_system_expression"):
+		set_meta("system_expression_visual_status", "metadata_only_expression_adapter_missing")
+		attached_model.set_meta("system_expression_visual_status", "metadata_only_expression_adapter_missing")
+		return false
+	var applied: Variant = attached_model.call("apply_system_expression", normalized_expression)
+	var expression_status := "visual_expression_applied" if bool(applied) else "visual_expression_adapter_rejected"
+	set_meta("system_expression_visual_status", expression_status)
+	attached_model.set_meta("system_expression_visual_status", expression_status)
+	return bool(applied)
+
+
 func has_approved_model() -> bool:
 	return is_instance_valid(attached_model)
 
