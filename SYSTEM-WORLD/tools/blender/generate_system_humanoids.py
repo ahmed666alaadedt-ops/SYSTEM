@@ -239,11 +239,15 @@ def add_clothes(name):
     accent = MAYAR_GLOW if is_mayar else TRIM
 
     if is_mayar:
-        # Modern elite-operator kit: fitted full-coverage tactical suit,
-        # segmented graphite armor, compact utility rig and cyan/gold identity accents.
-        objs.append(uv_sphere(name+"_Jacket",(0,1.31,0),(0.264,0.395,0.164),outfit,32,20))
+        # Modern feminine combat silhouette: a fitted cropped tactical jacket
+        # leaves a narrow, intentional side-waist reveal above the utility belt.
+        # Chest and abdomen remain protected by segmented graphite armor.
+        objs.append(uv_sphere(name+"_Jacket",(0,1.40,0),(0.264,0.30,0.164),outfit,32,20))
         objs.append(uv_sphere(name+"_ChestArmor",(0,1.48,-0.135),(0.235,0.145,0.047),MAYAR_ARMOR,32,20))
         objs.append(uv_sphere(name+"_AbdomenArmor",(0,1.285,-0.142),(0.205,0.105,0.035),MAYAR_ARMOR,28,16))
+        # Cyan seam details frame the subtle side-waist openings without exposing the chest.
+        for side in (-1,1):
+            objs.append(capsule(name+"_WaistSeam",(side*0.205,1.145,-0.035),(side*0.225,1.075,-0.035),0.008,accent,10))
         # Modest longline tactical overshirt panels add coverage over the hips and upper thighs while keeping the legs free for animation.
         for side in (-1,1):
             objs.append(uv_sphere(name+"_LonglineCoatPanel",(side*0.105,0.91,-0.082),(0.112,0.225,0.045),MAYAR_FABRIC,24,16))
@@ -734,8 +738,8 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
         arm["system_role"]="cinematic_virtual_companion"
         arm["system_visual_style"]="graphite_tactical_armor_midnight_suit_cyan_accents_long_hair_teal_eyes"
         arm["system_outfit_id"]="mayar_elite_tactical_v1"
-        arm["system_outfit_coverage"]="modest_full_coverage_tactical_suit_with_longline_hip_panels_and_segmented_armor"
-        arm["system_outfit_style"]="modern_elegant_non_revealing_female_operator"
+        arm["system_outfit_coverage"]="fitted_tactical_top_with_subtle_side_waist_reveal_longline_hip_panels_and_segmented_armor"
+        arm["system_outfit_style"]="modern_feminine_attractive_tactical_operator_subtle_waist_reveal"
         arm["system_armor_parts"]="chest,abdomen,shoulders,forearms,thighs,knees,shins"
         arm["system_equipment_parts"]="utility_belt,pouches,holsters,back_rig,comms_headset"
         arm["system_signature_animation"]="Mayar_Welcome_Gesture"
