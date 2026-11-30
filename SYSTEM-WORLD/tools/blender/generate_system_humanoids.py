@@ -503,7 +503,7 @@ def add_walk_animation(arm):
         track.name=clip_name
         track.strips.new(clip_name,1,clip_action)
 
-def generate_character(name, female, output, age_group="adult"):
+def generate_character(name, female, output, age_group="adult", export_assets=True):
     clear_scene()
     arm=make_armature(name,female)
     body=build_body(name,female)
@@ -642,12 +642,13 @@ def generate_character(name, female, output, age_group="adult"):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in assembly: obj.select_set(True)
     bpy.context.view_layer.objects.active=arm
-    os.makedirs(output,exist_ok=True)
-    blend=os.path.join(output,name+".blend")
-    glb=os.path.join(output,name+".glb")
-    bpy.ops.wm.save_as_mainfile(filepath=blend)
-    bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_skins=True,export_apply=True)
-    print("GENERATED_CHARACTER",name,glb)
+    if export_assets:
+        os.makedirs(output,exist_ok=True)
+        blend=os.path.join(output,name+".blend")
+        glb=os.path.join(output,name+".glb")
+        bpy.ops.wm.save_as_mainfile(filepath=blend)
+        bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_skins=True,export_apply=True)
+        print("GENERATED_CHARACTER",name,glb)
 
 def main():
     args=parse_args()
