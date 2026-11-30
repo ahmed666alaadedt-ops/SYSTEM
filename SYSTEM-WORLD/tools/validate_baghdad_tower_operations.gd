@@ -2020,9 +2020,10 @@ func _run() -> void:
 		return
 	print("QA TRACE: Power Tower physical boss arena, spectator gallery and broadcast displays are deferred; Baghdad remains limited to its five civic towers.")
 
+	if not operations.has_method("_buy_product") or not operations.has_method("_sell_item"):
 		_fail("NPC-supervised buy/sell transaction methods are missing.")
 		return
-	print("QA: Power Tower final arena, ten themes and 48-seat spectator gallery passed.")
+	print("QA TRACE: Baghdad NPC commerce transaction methods are present.")
 	var shopping_tower := tower_manager.get_node_or_null("ShoppingTower") as Node3D
 	print("QA: Starting Shopping Tower elevator regression; registered=%s player_valid=%s" % [str(operations.get("tower_nodes").has("shopping_tower_baghdad")), str(is_instance_valid(player))])
 	operations.call("open_tower", "shopping_tower_baghdad")
