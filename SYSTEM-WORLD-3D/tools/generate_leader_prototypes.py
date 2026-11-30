@@ -179,8 +179,8 @@ def export_character(kind):
         return obj
 
     # Distinct silhouette and proportions; deliberately a first-pass blockout.
-    add(uv_part(prefix+"_Outfit_Torso", (0, 0, 1.48), (0.34, 0.19, 0.48), dark), "chest")
-    add(uv_part(prefix+"_Outfit_Pelvis", (0, 0, 0.99), (0.29, 0.18, 0.22), dark), "root")
+    add(uv_part(prefix+"_WorldModern_Jacket_Torso", (0, 0, 1.48), (0.34, 0.19, 0.48), dark), "chest")
+    add(uv_part(prefix+"_WorldModern_Trousers_Pelvis", (0, 0, 0.99), (0.29, 0.18, 0.22), dark), "root")
     add(uv_part(prefix+"_Body_HeadSkin", (0, -0.015, 2.20), (0.205, 0.19, 0.29 if is_miyar else 0.30), skin, 32, 24), "head")
     add(uv_part(prefix+"_FaceSkin_Neck", (0, 0, 1.94), (0.09, 0.09, 0.17), skin), "neck")
     # Facial landmarks are intentionally separate, so the head can be sculpted later.
@@ -188,13 +188,13 @@ def export_character(kind):
         add(uv_part(prefix+"_EyeSocket_"+str(side), (side*0.078, -0.187, 2.245), (0.044, 0.018, 0.025), dark, 20, 12), "head")
         add(uv_part(prefix+"_Eye_"+str(side), (side*0.078, -0.203, 2.245), (0.025, 0.012, 0.014), blue, 16, 10), "head")
         add(uv_part(prefix+"_Ear_"+str(side), (side*0.198, 0, 2.19), (0.035, 0.045, 0.065), skin), "head")
-        add(uv_part(prefix+"_Shoulder_"+str(side), (side*0.31, 0, 1.70), (0.16, 0.17, 0.17), dark), "chest")
-        add(cylinder_part(prefix+"_UpperArm_"+str(side), (side*0.34,0,1.68), (side*0.49,0,1.36), 0.085, dark), "upper_arm.L" if side > 0 else "upper_arm.R")
-        add(cylinder_part(prefix+"_Forearm_"+str(side), (side*0.49,0,1.36), (side*0.53,-0.01,1.08), 0.067, dark), "forearm.L" if side > 0 else "forearm.R")
+        add(uv_part(prefix+"_WorldModern_Jacket_Shoulder_"+str(side), (side*0.31, 0, 1.70), (0.16, 0.17, 0.17), dark), "chest")
+        add(cylinder_part(prefix+"_WorldModern_Jacket_Sleeve_"+str(side), (side*0.34,0,1.68), (side*0.49,0,1.36), 0.085, dark), "upper_arm.L" if side > 0 else "upper_arm.R")
+        add(cylinder_part(prefix+"_WorldModern_Jacket_Forearm_"+str(side), (side*0.49,0,1.36), (side*0.53,-0.01,1.08), 0.067, dark), "forearm.L" if side > 0 else "forearm.R")
         add(uv_part(prefix+"_Hands_"+str(side), (side*0.53,-0.01,1.02), (0.065,0.045,0.09), skin), "hand.L" if side > 0 else "hand.R")
-        add(cylinder_part(prefix+"_Thigh_"+str(side), (side*0.15,0,0.94), (side*0.16,0,0.53), 0.105, dark), "thigh.L" if side > 0 else "thigh.R")
-        add(cylinder_part(prefix+"_Shin_"+str(side), (side*0.16,0,0.53), (side*0.16,0,0.13), 0.075, dark), "shin.L" if side > 0 else "shin.R")
-        add(uv_part(prefix+"_Boot_"+str(side), (side*0.16,-0.075,0.09), (0.095,0.17,0.08), dark), "foot.L" if side > 0 else "foot.R")
+        add(cylinder_part(prefix+"_WorldModern_Trousers_Thigh_"+str(side), (side*0.15,0,0.94), (side*0.16,0,0.53), 0.105, dark), "thigh.L" if side > 0 else "thigh.R")
+        add(cylinder_part(prefix+"_WorldModern_Trousers_Shin_"+str(side), (side*0.16,0,0.53), (side*0.16,0,0.13), 0.075, dark), "shin.L" if side > 0 else "shin.R")
+        add(uv_part(prefix+"_WorldModern_Boot_"+str(side), (side*0.16,-0.075,0.09), (0.095,0.17,0.08), dark), "foot.L" if side > 0 else "foot.R")
     add(uv_part(prefix+"_Nose", (0,-0.205,2.19), (0.035,0.045,0.065), skin, 16, 12), "head")
     add(uv_part(prefix+"_Hair_Cap", (0,0.015,2.405), (0.215,0.19,0.13), hair, 24, 16), "head")
     # Hair locks: long for Miyar, medium swept silhouette for Adam.
@@ -204,16 +204,50 @@ def export_character(kind):
         z_end = 1.78 if is_miyar else 2.16
         add(cylinder_part(prefix+"_Hair_Lock_"+str(i), (x,0.02,2.39), (x*1.15,0.055,z_end), 0.018 if is_miyar else 0.022, hair, 10), "head")
     # Gold tailoring and blue insignia.
-    add(uv_part(prefix+"_Gold_Belt", (0,-0.185,1.02), (0.29,0.025,0.035), gold), "root")
+    add(uv_part(prefix+"_WorldModern_Belt", (0,-0.185,1.02), (0.29,0.025,0.035), gold), "root")
     add(uv_part(prefix+"_Blue_Insignia", (0,-0.198,1.65), (0.055,0.018,0.075), blue), "chest")
     for side in (-1,1):
         add(uv_part(prefix+"_Gold_Cuff_"+str(side), (side*0.51,-0.01,1.13), (0.075,0.075,0.025), gold), "forearm.L" if side > 0 else "forearm.R")
     if is_miyar:
-        add(uv_part(prefix+"_Translucent_Cape", (0,0.13,1.43), (0.34,0.035,0.62), cape), "spine")
+        add(uv_part(prefix+"_WorldModern_Cape", (0,0.13,1.43), (0.34,0.035,0.62), cape), "spine")
         for side in (-1,1):
             add(uv_part(prefix+"_Blue_Earring_"+str(side), (side*0.215,-0.025,2.12), (0.018,0.018,0.045), blue), "head")
     else:
-        add(uv_part(prefix+"_High_Collar", (0,-0.12,1.86), (0.22,0.08,0.15), dark), "neck")
+        add(uv_part(prefix+"_WorldModern_Coat_Collar", (0,-0.12,1.86), (0.22,0.08,0.15), dark), "neck")
+
+    # Distinct world-specific garment meshes. These are first-pass fitted blockouts;
+    # each world has its own visible geometry group, not just catalogue metadata.
+    world_palettes = {
+        "History": ((0.48, 0.035, 0.09), (0.82, 0.57, 0.19), (1.0, 0.83, 0.48)),
+        "Fantasy": ((0.19, 0.055, 0.36), (0.42, 0.20, 0.78), (0.55, 0.88, 1.0)),
+        "Greed": ((0.025, 0.025, 0.045), (0.20, 0.17, 0.29), (0.70, 0.65, 0.88)),
+    }
+    if not is_miyar:
+        world_palettes = {
+            "History": ((0.28, 0.10, 0.045), (0.65, 0.38, 0.12), (0.90, 0.73, 0.38)),
+            "Fantasy": ((0.12, 0.08, 0.25), (0.30, 0.22, 0.58), (0.55, 0.82, 1.0)),
+            "Greed": ((0.025, 0.025, 0.04), (0.22, 0.18, 0.27), (0.78, 0.68, 0.48)),
+        }
+    for world_name, palette in world_palettes.items():
+        garment = material(prefix + "_World" + world_name + "_Garment", palette[0], roughness=0.62)
+        trim = material(prefix + "_World" + world_name + "_Trim", palette[1], metallic=0.45, roughness=0.32)
+        accent = material(prefix + "_World" + world_name + "_Accent", palette[2], metallic=0.25, roughness=0.30)
+        add(uv_part(prefix+"_World"+world_name+"_Tunic_Torso", (0,0,1.48), (0.355,0.205,0.49), garment), "chest")
+        add(uv_part(prefix+"_World"+world_name+"_Robe_Pelvis", (0,0,0.99), (0.305,0.19,0.24), garment), "root")
+        add(uv_part(prefix+"_World"+world_name+"_Shoulder_Trim", (0,0,1.73), (0.37,0.205,0.105), trim), "chest")
+        add(uv_part(prefix+"_World"+world_name+"_Chest_Insignia", (0,-0.211,1.62), (0.075,0.018,0.09), accent), "chest")
+        for side in (-1, 1):
+            add(cylinder_part(prefix+"_World"+world_name+"_Sleeve_"+str(side),
+                              (side*0.34,0,1.67), (side*0.49,0,1.34), 0.091, garment), 
+                "upper_arm.L" if side > 0 else "upper_arm.R")
+            add(uv_part(prefix+"_World"+world_name+"_Glove_"+str(side),
+                         (side*0.53,-0.01,1.02), (0.068,0.048,0.092), trim), 
+                "hand.L" if side > 0 else "hand.R")
+            add(uv_part(prefix+"_World"+world_name+"_Boot_"+str(side),
+                         (side*0.16,-0.075,0.09), (0.098,0.175,0.083), trim), 
+                "foot.L" if side > 0 else "foot.R")
+        if is_miyar or world_name != "Greed":
+            add(uv_part(prefix+"_World"+world_name+"_Mantle", (0,0.145,1.43), (0.36,0.045,0.60), trim), "spine")
 
     # Facial shape keys on the actual head mesh; coordinates are local to the head.
     head_obj = next(obj for obj, _ in parts if obj.name == prefix+"_Body_HeadSkin")
