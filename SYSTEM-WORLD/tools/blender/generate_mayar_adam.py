@@ -128,6 +128,17 @@ def main():
     for profile in profiles:
         generate(profile, output)
 
+    # Structural gate: do not report a successful generation unless both exports
+    # contain the expected rig, weighted skin, and all assistant animation clips.
+    sys.path.insert(0, str(HERE))
+    import validate_mayar_adam_glb as validator  # noqa: E402
+    for profile in profiles:
+        report = validator.validate(
+            Path(output) / (profile["file_name"] + ".glb"),
+            profile["id"],
+        )
+        print("VALIDATED_DEDICATED_ASSISTANT", report)
+
 
 if __name__ == "__main__":
     main()
