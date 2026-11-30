@@ -294,14 +294,21 @@ def import_character(path, identity, x, profile, output):
 
 
 def export_named_glb(path, roots, created):
+    if not roots:
+        raise RuntimeError("Cannot export named character without armature root.")
+    original_locations = [(root, root.location.copy()) for root in roots]
+    for root in roots:
+        root.location.x = 0.0
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="DESELECT")
     export_objects = [obj for obj in created if obj.name in bpy.data.objects]
     for obj in export_objects:
         obj.select_set(True)
-    if not roots:
-        raise RuntimeError("Cannot export named character without armature root.")
     bpy.context.view_layer.objects.active = roots[0]
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=True)
+    for root, location in original_locations:
+        root.location = location
+    bpy.context.view_layer.update()
     print("NAMED_CHARACTER_GLB_EXPORTED", path, len(export_objects))
 
 
