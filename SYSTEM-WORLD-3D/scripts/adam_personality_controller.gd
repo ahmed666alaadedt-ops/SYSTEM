@@ -117,12 +117,12 @@ func present_power_tower_reward(reward: Dictionary) -> bool:
 	var credits := maxi(0, int(reward.get("credits", 0)))
 	var message := "بصفتي رئيس برج القوة، أعتمد وأقدّم لك تكريم هذا الانتصار الفردي."
 	if floor_number > 0:
-		message += "\\nالطابق المكتمل: %d" % floor_number
+		message += "\nالطابق المكتمل: %d" % floor_number
 	if not rank.is_empty():
-		message += "\\nرتبتك: " + rank
+		message += "\nرتبتك: " + rank
 	if not title.is_empty():
-		message += "\\n\\n" + title
+		message += "\n\n" + title
 	if xp > 0 or credits > 0:
-		message += "\\nالمكافأة المستحقة: %d XP و %d رصيد SYSTEM." % [xp, credits]
+		message += "\nالمكافأة المستحقة: %d XP و %d رصيد SYSTEM." % [xp, credits]
 	say(message, Emotion.HAPPY)
 	return true
