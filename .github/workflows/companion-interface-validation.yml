@@ -16,7 +16,7 @@ on:
       - ".github/workflows/companion-interface-validation.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate-companion-interface:
@@ -77,6 +77,22 @@ jobs:
             SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit generated leader GLB assets to the isolated branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SYSTEM-WORLD-3D/assets/leaders/miyar/Miyar_Leader.glb SYSTEM-WORLD-3D/assets/leaders/adam/Adam_Leader.glb
+          if git diff --cached --quiet; then
+            echo "Leader GLB assets are already current."
+          else
+            git commit -m "Add generated Miyar and Adam GLB prototypes [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Import character and wardrobe project
         shell: bash
