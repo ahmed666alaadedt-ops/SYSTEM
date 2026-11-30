@@ -217,11 +217,10 @@ func _add_facade_windows(building: Node3D, width: float, depth: float, height: f
 		for side in range(4):
 			var angle := float(side) * PI * 0.5
 			var side_basis := Basis(Vector3.UP, angle)
-			var horizontal_count := 3
-			for column in range(horizontal_count):
+			var face_offset: float = depth * 0.5 if side % 2 == 0 else width * 0.5
+			for column in range(3):
 				var horizontal := (float(column) - 1.0) * minf(width * 0.28, 8.2)
-				var face_offset: float = depth * 0.5 if side % 2 == 0 else width * 0.5
-			var local_position := side_basis * Vector3(horizontal, y, face_offset + 0.085)
+				var local_position := side_basis * Vector3(horizontal, y, face_offset + 0.085)
 				transforms.append(Transform3D(side_basis, local_position))
 	if transforms.is_empty():
 		return
