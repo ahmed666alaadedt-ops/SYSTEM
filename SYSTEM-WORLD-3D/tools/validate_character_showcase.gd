@@ -28,14 +28,17 @@ func _run_validation() -> void:
 	var character_count := 0
 	var hairstyle_variants: Dictionary = {}
 	var required_assets := [
-		"SYSTEM_Humanoid_Male.glb", "SYSTEM_Humanoid_Female.glb",
-		"SYSTEM_Humanoid_Elder_Male.glb", "SYSTEM_Humanoid_Elder_Female.glb",
-		"SYSTEM_Humanoid_Child_Male.glb", "SYSTEM_Humanoid_Child_Female.glb",
-		"SYSTEM_Mayar_Cinematic.glb"
+		"res://assets/characters/SYSTEM_Humanoid_Male.glb",
+		"res://assets/characters/SYSTEM_Humanoid_Female.glb",
+		"res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Male.glb",
+		"res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Female.glb",
+		"res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Child_Male.glb",
+		"res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Child_Female.glb",
+		"res://assets/characters/SYSTEM_Mayar_Cinematic.glb"
 	]
-	for asset_name in required_assets:
-		if not FileAccess.file_exists("res://assets/characters/" + asset_name):
-			push_error("SYSTEM CHARACTER QA: missing age/gender asset " + asset_name)
+	for asset_path in required_assets:
+		if not FileAccess.file_exists(asset_path):
+			push_error("SYSTEM CHARACTER QA: missing age/gender asset " + asset_path)
 			quit(1)
 			return
 
