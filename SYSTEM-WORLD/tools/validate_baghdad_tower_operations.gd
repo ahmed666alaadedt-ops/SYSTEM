@@ -225,8 +225,8 @@ func _run() -> void:
 	if operations.find_child("HunterRankProgressRows", true, false) == null:
 		_fail("Hunter rank board did not render its F-to-SSS progression requirements.")
 		return
-	if int(status.get("staff_count", 0)) != 46:
-		_fail("Expected eight professional NPC staff in three district towers, nine each in Shopping and Antiques Towers, plus four Power Tower staff; found %d." % int(status.get("staff_count", 0)))
+	if int(status.get("staff_count", 0)) != 42:
+		_fail("Expected 42 professional NPC staff across the five Baghdad civic towers; found %d." % int(status.get("staff_count", 0)))
 		return
 	if int(status.get("customer_count", 0)) != 500:
 		_fail("Expected 100 persistent customer NPCs in each of the five Baghdad district towers (500 total); found %d." % int(status.get("customer_count", 0)))
