@@ -7,6 +7,7 @@ on:
     paths:
       - "SYSTEM-WORLD/tools/blender/generate_mayar_adam.py"
       - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
+      - "SYSTEM-WORLD/tools/blender/render_assistant_previews.py"
       - ".github/workflows/system-mayar-adam-models.yml"
       - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
       - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
@@ -32,7 +33,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check generator syntax
-        run: python3 -m py_compile SYSTEM-WORLD/tools/blender/generate_mayar_adam.py SYSTEM-WORLD/tools/blender/generate_system_humanoids.py
+        run: python3 -m py_compile SYSTEM-WORLD/tools/blender/generate_mayar_adam.py SYSTEM-WORLD/tools/blender/generate_system_humanoids.py SYSTEM-WORLD/tools/blender/render_assistant_previews.py
 
       - name: Install Blender 4.3.2
         uses: bradyajohnston/setup-blender@v5
@@ -52,6 +53,11 @@ jobs:
           python3 SYSTEM-WORLD/tools/validate_glb.py --self-test
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb --require-skin --require-animation
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb --require-skin --require-animation
+
+      - name: Render full-body and portrait visual review images
+        run: |
+          mkdir -p SYSTEM-WORLD-3D/assets/assistants/previews
+          blender --background --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_assistant_previews.py -- --input-dir SYSTEM-WORLD-3D/assets/assistants --output-dir SYSTEM-WORLD-3D/assets/assistants/previews
 
       - name: Install Godot 4.3
         run: |
@@ -95,7 +101,7 @@ jobs:
         run: |
           timeout --signal=TERM --kill-after=15s 120s "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path "$QA_PROJECT" --script res://tools/validate_assistant_models.gd
 
-      - name: Upload editable Blender sources and validated GLB models
+      - name: Upload editable Blender sources, validated GLB models and visual previews
         uses: actions/upload-artifact@v4
         with:
           name: system-mayar-adam-cinematic-models
@@ -103,7 +109,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Commit generated models to this feature branch only
+      - name: Commit generated models and previews to this feature branch only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
