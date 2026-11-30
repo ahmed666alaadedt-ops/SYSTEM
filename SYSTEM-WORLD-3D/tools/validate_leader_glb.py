@@ -44,7 +44,7 @@ def validate(path: Path, identity: str):
     if not skin_materials:
         raise ValueError("dedicated skin PBR material is missing")
     skin_factor = skin_materials[0].get("pbrMetallicRoughness", {}).get("baseColorFactor", [])
-    if len(skin_factor) < 3 or skin_factor[0] < 0.80 or skin_factor[1] < 0.70 or skin_factor[2] < 0.62:
+    if len(skin_factor) < 3 or skin_factor[0] < 0.90 or skin_factor[1] < 0.82 or skin_factor[2] < 0.76:
         raise ValueError("skin PBR material is not within the approved very fair ivory color range")
     node_text = json.dumps(doc.get("nodes", []), ensure_ascii=False).lower()
     if identity not in node_text:
