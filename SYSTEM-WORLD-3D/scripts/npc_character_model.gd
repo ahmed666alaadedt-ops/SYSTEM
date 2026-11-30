@@ -7,10 +7,10 @@ class_name SystemNPCCharacterModel
 const FALLBACK_VISUAL = preload("res://scripts/npc_humanoid_visual.gd")
 const MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Male.glb"
 const FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Female.glb"
-const ELDER_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Male.glb"
-const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Female.glb"
-const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
-const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Female.glb"
+const ELDER_MALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Male.glb"
+const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Female.glb"
+const CHILD_MALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Child_Male.glb"
+const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Child_Female.glb"
 
 var imported_model: Node3D
 var fallback_model: Node3D
