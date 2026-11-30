@@ -791,12 +791,9 @@ def generate_mayar_mobile_budget(name, female, output):
 def main():
     args=parse_args()
     out=os.path.abspath(args.output)
+    # Six foundational player body bases are adult-only. NPC age variants remain a separate system.
     generate_character("SYSTEM_Humanoid_Male",False,out,"adult")
     generate_character("SYSTEM_Humanoid_Female",True,out,"adult")
-    generate_character("SYSTEM_Humanoid_Elder_Male",False,out,"elder")
-    generate_character("SYSTEM_Humanoid_Elder_Female",True,out,"elder")
-    generate_character("SYSTEM_Humanoid_Child_Male",False,out,"child")
-    generate_character("SYSTEM_Humanoid_Child_Female",True,out,"child")
     generate_mayar_mobile_budget("SYSTEM_Mayar_Cinematic",True,out)
 
 if __name__=="__main__":
