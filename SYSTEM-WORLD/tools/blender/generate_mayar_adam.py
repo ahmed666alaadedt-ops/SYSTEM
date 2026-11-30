@@ -294,13 +294,19 @@ def _cinematic_face_and_hair(name, female=False):
             obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.99
             obj.location.z *= 0.98
             if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl")):
-                obj.scale.x *= 0.82\n                obj.scale.y *= 0.78\n                obj.scale.z *= 0.56
+                obj.scale.x *= 0.82
+                obj.scale.y *= 0.78
+                obj.scale.z *= 0.56
             elif "eyebrow" in lowered or "eyelid" in lowered:
                 obj.scale *= 0.84
             elif "nose" in lowered or "nostril" in lowered:
-                obj.scale.x *= 0.62\n                obj.scale.y *= 0.72\n                obj.scale.z *= 0.48
+                obj.scale.x *= 0.62
+                obj.scale.y *= 0.72
+                obj.scale.z *= 0.48
             elif "ear" in lowered:
-                obj.scale.x *= 0.82\n                obj.scale.y *= 0.88\n                obj.scale.z *= 0.62
+                obj.scale.x *= 0.82
+                obj.scale.y *= 0.88
+                obj.scale.z *= 0.62
         retained.append(obj)
 
     hair = base.HAIR
