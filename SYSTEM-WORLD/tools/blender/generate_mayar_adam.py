@@ -7,8 +7,10 @@ Run with Blender 4.3:
 blender --background --factory-startup --python-exit-code 1 --python generate_mayar_adam.py -- --output SYSTEM-WORLD-3D/assets/assistants
 """
 import argparse
+import faulthandler
 import os
 import sys
+import time
 from pathlib import Path
 
 import bpy
@@ -16,6 +18,29 @@ import bpy
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import generate_system_humanoids as base  # noqa: E402
+
+
+def timed_call(label, function, *args, **kwargs):
+    started = time.perf_counter()
+    print(f"ASSISTANT_STAGE_START {label}", flush=True)
+    try:
+        return function(*args, **kwargs)
+    finally:
+        print(f"ASSISTANT_STAGE_END {label} seconds={time.perf_counter() - started:.2f}", flush=True)
+
+
+def install_stage_probes():
+    # Keep the proven builder intact while reporting exactly which major stage
+    # is consuming time. Blender's periodic traceback exposes a blocked operator.
+    for name in (
+        "clear_scene", "make_armature", "build_body", "weight_body",
+        "add_face_and_hair", "add_finger_geometry", "add_clothes",
+        "combine_bone_parts", "add_walk_animation",
+    ):
+        original = getattr(base, name)
+        def measured(*args, _name=name, _original=original, **kwargs):
+            return timed_call(_name, _original, *args, **kwargs)
+        setattr(base, name, measured)
 
 
 def parse_args():
@@ -97,7 +122,10 @@ def apply_profile(profile):
 
 def generate(profile, output):
     apply_profile(profile)
-    base.generate_character(profile["model_name"], profile["female"], output, "adult")
+    timed_call(
+        "generate_character:" + profile["id"],
+        base.generate_character, profile["model_name"], profile["female"], output, "adult"
+    )
 
     arm = bpy.data.objects.get(profile["model_name"] + "_Rig")
     if arm is None:
@@ -131,8 +159,8 @@ def generate(profile, output):
     blend_path = os.path.join(output, profile["file_name"] + ".blend")
     glb_path = os.path.join(output, profile["file_name"] + ".glb")
     os.makedirs(output, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    bpy.ops.export_scene.gltf(
+    timed_call("save_blend:" + profile["id"], bpy.ops.wm.save_as_mainfile, filepath=blend_path)
+    timed_call("export_glb:" + profile["id"], bpy.ops.export_scene.gltf,
         filepath=glb_path,
         export_format="GLB",
         use_selection=True,
@@ -149,6 +177,10 @@ def generate(profile, output):
 
 def main():
     args = parse_args()
+    faulthandler.enable()
+    faulthandler.dump_traceback_later(60, repeat=True)
+    install_stage_probes()
+    print("ASSISTANT_GENERATOR_DIAGNOSTICS_ENABLED", flush=True)
     enable_cinematic_mesh_resolution()
     output = os.path.abspath(args.output)
     profiles = [
@@ -176,14 +208,14 @@ def main():
         },
     ]
     for profile in profiles:
-        generate(profile, output)
+        timed_call("assistant_profile:" + profile["id"], generate, profile, output)
 
     # Structural gate: do not report a successful generation unless both exports
     # contain the expected rig, weighted skin, and all assistant animation clips.
     sys.path.insert(0, str(HERE))
     import validate_mayar_adam_glb as validator  # noqa: E402
     for profile in profiles:
-        report = validator.validate(
+        report = timed_call("validate_glb:" + profile["id"], validator.validate,
             Path(output) / (profile["file_name"] + ".glb"),
             profile["id"],
         )
