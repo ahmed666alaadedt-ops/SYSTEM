@@ -82,6 +82,7 @@ func _run() -> void:
 			and building.get_node_or_null("FacadeBalconies") != null
 			and building.get_node_or_null("FacadeBalconyRails") != null
 			and building.get_node_or_null("GroundFloorShopfront") != null
+			and building.get_node_or_null("GroundFloorEntryDoor") != null
 			and building.get_node_or_null("RooftopSolarPanels") != null
 			and building.get_node_or_null("FacadeAirConditioners") != null
 		):
