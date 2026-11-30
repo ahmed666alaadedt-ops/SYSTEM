@@ -134,7 +134,9 @@ func _apply_approved_complexion(root: Node) -> void:
 	var nodes: Array[Node] = [root]
 	while not nodes.is_empty():
 		var current: Node = nodes.pop_back()
-		if current.is_in_group("system_skin_surface") and current is MeshInstance3D:
+		var mesh_name := current.name.to_lower()
+		var is_named_skin_mesh := mesh_name.contains("_body") or mesh_name.contains("_faceskin") or mesh_name.contains("_hands")
+		if current is MeshInstance3D and (current.is_in_group("system_skin_surface") or is_named_skin_mesh):
 			var mesh_instance := current as MeshInstance3D
 			if mesh_instance.mesh != null:
 				tagged_surfaces += 1
