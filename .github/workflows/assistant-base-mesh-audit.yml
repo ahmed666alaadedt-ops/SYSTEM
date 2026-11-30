@@ -1,4 +1,4 @@
-name: Assistant Base Mesh Audit
+name: Humanoid Base Mesh Audit and Preview
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender and NumPy runtime dependency
@@ -23,27 +23,55 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
           echo "PYTHONPATH=/usr/lib/python3/dist-packages:${PYTHONPATH}" >> "$GITHUB_ENV"
-      - name: Audit Adam male base
+      - name: Audit all six editable body-family bases
+        shell: bash
         run: |
-          blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
-            --character adam --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb \
-            --report build/adam_base_audit.json
-      - name: Audit generic female comparison base
+          set -euo pipefail
+          mkdir -p build/reports build/previews
+          models=(
+            SYSTEM_Humanoid_Male
+            SYSTEM_Humanoid_Female
+            SYSTEM_Humanoid_Child_Male
+            SYSTEM_Humanoid_Child_Female
+            SYSTEM_Humanoid_Elder_Male
+            SYSTEM_Humanoid_Elder_Female
+          )
+          for model in "${models[@]}"; do
+            input="SYSTEM-WORLD-3D/assets/characters/${model}.glb"
+            character="${model#SYSTEM_Humanoid_}"
+            blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
+              --character "${character}" --input "${input}" \
+              --report "build/reports/${character}_audit.json"
+            blender --background --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- \
+              --character "${character}" --input "${input}" \
+              --output-dir build/previews
+          done
+      - name: Record hero assistant source readiness without substituting generic bases
+        shell: bash
         run: |
-          blender --background --python SYSTEM-WORLD/tools/blender/audit_adam_base_mesh.py -- \
-            --character female_comparison --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb \
-            --report build/female_comparison_base_audit.json
-      - name: Render neutral inspection previews
-        run: |
-          blender --background --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- \
-            --character adam --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Male.glb \
-            --output-dir build/previews
-          blender --background --python SYSTEM-WORLD/tools/blender/render_character_inspection.py -- \
-            --character female_comparison --input SYSTEM-WORLD-3D/assets/characters/SYSTEM_Humanoid_Female.glb \
-            --output-dir build/previews
+          mkdir -p build/reports
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("SYSTEM-WORLD-3D/assets")
+          report = {
+              "adam_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb",
+              "mayar_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb",
+              "adam_model_present": (root / "assistants/SYSTEM_Adam.glb").is_file(),
+              "mayar_model_present": (root / "assistants/SYSTEM_Mayar.glb").is_file(),
+              "mayar_protected_source_expected": "SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb",
+              "mayar_protected_source_present": Path("SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb").is_file(),
+              "generic_bases_are_hero_substitutes": False,
+              "status": "HERO_MODELS_BLOCKED_PENDING_APPROVED_SOURCE_ASSETS"
+          }
+          Path("build/reports/hero_source_readiness.json").write_text(
+              json.dumps(report, indent=2), encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: mayar-adam-base-mesh-audit
+          name: six-body-family-inspection-audit
           path: build/
           if-no-files-found: error
           retention-days: 30
