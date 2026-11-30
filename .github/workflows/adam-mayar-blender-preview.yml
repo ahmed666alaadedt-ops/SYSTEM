@@ -1,20 +1,17 @@
 name: Adam and Mayar Blender Visual Review
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
-      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
-      - "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
-      - ".github/workflows/adam-mayar-blender-preview.yml"
   push:
     branches:
       - feature/npc-autonomous-appearance-world-map-20261130
     paths:
       - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
-      - "SYSTEM-WORLD/tools/blender/generate_system_humanoids.py"
+      - "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
+      - ".github/workflows/adam-mayar-blender-preview.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py"
       - "SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json"
       - ".github/workflows/adam-mayar-blender-preview.yml"
   workflow_dispatch:
@@ -29,47 +26,56 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - name: Checkout isolated character work branch
         uses: actions/checkout@v4
-
       - name: Install headless rendering system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libwayland-client0 libwayland-egl1
-
+          sudo apt-get install -y libegl1 libgl1 libx11-6 libxrender1 libxi6 libxfixes3 libxkbcommon0 libsm6 libice6 libxxf86vm1 libxrandr2 libxinerama1 libxcursor1 libxcomposite1 libasound2 libdbus-1-3 libfontconfig1 libfreetype6
       - name: Install Blender 4.3.2
         uses: bradyajohnston/setup-blender@v5
         with:
           version: 4.3.2
-
-      - name: Generate the existing six rigged base models
+      - name: Verify Blender
+        run: blender --version
+      - name: Reuse and validate the six existing rigged base models
+        shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/system-characters"
-          blender --background --factory-startup --python-exit-code 1 \
-            --python SYSTEM-WORLD/tools/blender/generate_system_humanoids.py -- \
-            --output "$RUNNER_TEMP/system-characters"
-
-      - name: Render Adam and Mayar review images
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/system-characters" "${RUNNER_TEMP}/adam-mayar-preview"
+          names=(
+            SYSTEM_Humanoid_Male.glb
+            SYSTEM_Humanoid_Female.glb
+            SYSTEM_Humanoid_Elder_Male.glb
+            SYSTEM_Humanoid_Elder_Female.glb
+            SYSTEM_Humanoid_Child_Male.glb
+            SYSTEM_Humanoid_Child_Female.glb
+          )
+          for name in "${names[@]}"; do
+            source_file="SYSTEM-WORLD-3D/assets/characters/$name"
+            test -s "$source_file"
+            cp "$source_file" "${RUNNER_TEMP}/system-characters/$name"
+            python3 SYSTEM-WORLD/tools/validate_glb.py "$source_file" --require-skin --require-animation
+          done
+          echo "Reused and validated all six existing base GLBs; no regeneration."
+      - name: Render and export the named Adam and Mayar variants
         run: |
-          mkdir -p "$RUNNER_TEMP/adam-mayar-preview"
-          blender --background --factory-startup --python-exit-code 1 \
-            --python SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py -- \
-            --input "$RUNNER_TEMP/system-characters" \
-            --output "$RUNNER_TEMP/adam-mayar-preview" \
-            --profiles SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json
-
-      - name: Upload real Blender renders and source models
+          blender --background --factory-startup --python-exit-code 1 --python SYSTEM-WORLD/tools/blender/render_adam_mayar_showcase.py -- --input "${RUNNER_TEMP}/system-characters" --output "${RUNNER_TEMP}/adam-mayar-preview" --profiles SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json
+      - name: Validate named Adam and Mayar GLB exports
+        run: |
+          test -s "${RUNNER_TEMP}/adam-mayar-preview/Adam_Named_Character.glb"
+          test -s "${RUNNER_TEMP}/adam-mayar-preview/Mayar_Named_Character.glb"
+          python3 SYSTEM-WORLD/tools/validate_glb.py "${RUNNER_TEMP}/adam-mayar-preview/Adam_Named_Character.glb" --require-skin --require-animation
+          python3 SYSTEM-WORLD/tools/validate_glb.py "${RUNNER_TEMP}/adam-mayar-preview/Mayar_Named_Character.glb" --require-skin --require-animation
+      - name: Upload visual review, named character models and base GLBs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: adam-mayar-blender-visual-review
           path: |
-            ${{ runner.temp }}/adam-mayar-preview/*.png
             ${{ runner.temp }}/system-characters/*.glb
-            ${{ runner.temp }}/system-characters/*.blend
-            SYSTEM-WORLD/data/characters/adam_mayar_identity_profiles.json
+            ${{ runner.temp }}/adam-mayar-preview/*
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
