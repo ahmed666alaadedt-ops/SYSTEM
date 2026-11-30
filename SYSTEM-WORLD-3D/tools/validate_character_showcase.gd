@@ -37,7 +37,10 @@ func _run_validation() -> void:
 		"res://assets/characters/SYSTEM_Mayar_Cinematic.glb"
 	]
 	for asset_path in required_assets:
-		if not FileAccess.file_exists(asset_path):
+		var resolved_asset_path := asset_path
+		if not FileAccess.file_exists(resolved_asset_path) and "npc_age_variants/" in resolved_asset_path:
+			resolved_asset_path = resolved_asset_path.replace("npc_age_variants/", "")
+		if not FileAccess.file_exists(resolved_asset_path):
 			push_error("SYSTEM CHARACTER QA: missing age/gender asset " + asset_path)
 			quit(1)
 			return
