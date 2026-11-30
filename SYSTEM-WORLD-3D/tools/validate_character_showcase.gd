@@ -68,7 +68,7 @@ func _run_validation() -> void:
 	mayar_instance.queue_free()
 	await process_frame
 	
-		for child in showcase.get_children():
+	for child in showcase.get_children():
 		if not child.has_method("get_character_status"):
 			continue
 		character_count += 1
