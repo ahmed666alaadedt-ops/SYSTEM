@@ -8,8 +8,8 @@ Working branch: `feature/world-map-streaming-continuation-20261130`
 - Generated 16 ground-level infill buildings around the verified Republic Bridge corridor. Each has a building shell and collision, facade windows, balconies and rails, glazed ground-floor frontage, awning and Arabic/English sign, rooftop water tank, satellite dish, solar panels and facade air-conditioning units.
 - Added two bank-side road corridors per riverbank with raised sidewalks, lane dashes and street lamps. Road elevation is sampled from the terrain instead of placing the road at world Y=0.
 - Kept these 16 buildings explicitly marked as procedural game infill; they are not represented as surveyed OSM footprints.
-- Extended `baghdad_osm_cell_streamer.gd` so real OSM building footprints receive batched facade windows, apartment balconies and rooftop water tanks using one MultiMesh per detail type per 200 m cell, rather than creating one draw call per building detail.
-- Added regression coverage for the ground buildings, bridge and OSM apartment facade-detail batching.
+- Extended `baghdad_osm_cell_streamer.gd` so real OSM building footprints receive batched facade windows, apartment balconies with rails and rooftop water tanks using one MultiMesh per detail type per 200 m cell, rather than creating one draw call per building detail. Mosque/church buildings retain their specialized worship architecture instead of receiving generic apartment facade treatment.
+- Added regression coverage for the ground buildings, bridge and OSM apartment facade-detail batching, including balcony rails.
 - Updated the OSM source workflow to install the generated metric cells into a temporary Godot project and run `validate_baghdad_osm_runtime.gd`.
 
 ## Verified results
