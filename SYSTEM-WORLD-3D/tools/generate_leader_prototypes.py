@@ -149,7 +149,11 @@ def validate_glb(path, expected_prefix):
         and any(len(primitive.get("targets", [])) >= 2 for primitive in mesh.get("primitives", []))
     ]
     if not head_meshes:
-        raise RuntimeError("GLB head mesh is missing both facial morph targets: " + path)
+        raise RuntimeError("GLB head mesh is missing the required facial morph targets: " + path)
+    animation_names = {animation.get("name", "").lower() for animation in document.get("animations", [])}
+    required_animations = {"idle", "walk", "run"}
+    if not required_animations.issubset(animation_names):
+        raise RuntimeError("GLB is missing idle/walk/run animations; found: " + repr(sorted(animation_names)))
     node_names = {node.get("name", "") for node in document.get("nodes", [])}
     if not any(expected_prefix in name for name in node_names):
         raise RuntimeError("GLB does not contain expected leader node names: " + path)
