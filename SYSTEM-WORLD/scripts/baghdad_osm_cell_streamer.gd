@@ -211,8 +211,17 @@ func _load_cell(cell: Vector2i) -> void:
 	for feature in road_features:
 		road_count += _build_line_feature(cell_root, feature, _road_width(feature.get("tags", {})), road_material, 0.16, "OSMRoad")
 	var building_count := 0
+	var facade_window_transforms: Array[Transform3D] = []
+	var facade_balcony_transforms: Array[Transform3D] = []
+	var rooftop_tank_transforms: Array[Transform3D] = []
 	for feature in layers.get("buildings", []):
-		building_count += _build_building_feature(cell_root, feature, road_features)
+		building_count += _build_building_feature(
+			cell_root, feature, road_features,
+			facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms
+		)
+	_add_cell_building_facade_multimeshes(
+		cell_root, facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms
+	)
 	counts["buildings"] = building_count
 	var water_count := 0
 	for feature in layers.get("waterways", []):
@@ -242,7 +251,14 @@ func _load_cell(cell: Vector2i) -> void:
 	loaded_cells[cell] = cell_root
 
 
-func _build_building_feature(parent: Node3D, feature: Dictionary, road_features: Array) -> int:
+func _build_building_feature(
+	parent: Node3D,
+	feature: Dictionary,
+	road_features: Array,
+	facade_window_transforms: Array[Transform3D],
+	facade_balcony_transforms: Array[Transform3D],
+	rooftop_tank_transforms: Array[Transform3D]
+) -> int:
 	var built := 0
 	var geometry: Dictionary = feature.get("geometry", {})
 	var tags: Dictionary = feature.get("tags", {})
@@ -316,7 +332,7 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 			footprint_center.y
 		)
 		var estimated_floors := maxi(1, int(ceil(height / 3.2)))
-		_add_osm_building_facade_details(parent, ring, height, estimated_floors, feature_id, kind, footprint_center)
+		_collect_osm_building_facade_details(ring, height, estimated_floors, kind, footprint_center, facade_window_transforms, facade_balcony_transforms, rooftop_tank_transforms)
 		body.set_meta("system_location_position", footprint_position)
 		body.set_meta("system_building_height_m", height)
 		body.set_meta("system_estimated_floors", estimated_floors)
@@ -342,29 +358,18 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 	return built
 
 
-func _add_osm_building_facade_details(
-	parent: Node3D,
+func _collect_osm_building_facade_details(
 	ring: PackedVector2Array,
 	height: float,
 	floors: int,
-	feature_id: String,
 	kind: String,
-	footprint_center: Vector2
+	footprint_center: Vector2,
+	window_transforms: Array[Transform3D],
+	balcony_transforms: Array[Transform3D],
+	rooftop_tank_transforms: Array[Transform3D]
 ) -> void:
 	if height < 7.0 or floors < 2 or ring.size() < 3:
 		return
-	var window_mesh := BoxMesh.new()
-	window_mesh.size = Vector3(1.35, 1.45, 0.12)
-	var window_multi := MultiMesh.new()
-	window_multi.transform_format = MultiMesh.TRANSFORM_3D
-	window_multi.mesh = window_mesh
-	var window_transforms: Array[Transform3D] = []
-	var balcony_mesh := BoxMesh.new()
-	balcony_mesh.size = Vector3(2.3, 0.18, 0.78)
-	var balcony_multi := MultiMesh.new()
-	balcony_multi.transform_format = MultiMesh.TRANSFORM_3D
-	balcony_multi.mesh = balcony_mesh
-	var balcony_transforms: Array[Transform3D] = []
 	var floor_height := height / float(floors)
 	for edge_index in range(ring.size()):
 		var start: Vector2 = ring[edge_index]
@@ -390,40 +395,71 @@ func _add_osm_building_facade_details(
 				if kind == "apartment_block" and window_index % 2 == 0:
 					var balcony_position := position + Vector3(outward.x, -0.42, outward.y) * 0.72
 					balcony_transforms.append(Transform3D(facing, balcony_position))
+	if height >= 12.0:
+		var tank_position := Vector3(
+			footprint_center.x,
+			_terrain_height(footprint_center) + height + 1.35,
+			footprint_center.y
+		)
+		rooftop_tank_transforms.append(Transform3D(Basis.IDENTITY, tank_position))
+
+
+func _add_cell_building_facade_multimeshes(
+	parent: Node3D,
+	window_transforms: Array[Transform3D],
+	balcony_transforms: Array[Transform3D],
+	rooftop_tank_transforms: Array[Transform3D]
+) -> void:
 	if not window_transforms.is_empty():
+		var window_mesh := BoxMesh.new()
+		window_mesh.size = Vector3(1.35, 1.45, 0.12)
+		var window_multi := MultiMesh.new()
+		window_multi.transform_format = MultiMesh.TRANSFORM_3D
+		window_multi.mesh = window_mesh
 		window_multi.instance_count = window_transforms.size()
 		for index in range(window_transforms.size()):
 			window_multi.set_instance_transform(index, window_transforms[index])
 		var windows := MultiMeshInstance3D.new()
-		windows.name = "OSMBuildingFacadeWindows_%s" % feature_id
+		windows.name = "OSMBuildingFacadeWindows_LightLOD"
 		windows.multimesh = window_multi
 		windows.material_override = facade_window_material
 		windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		windows.visibility_range_end = 260.0
 		parent.add_child(windows)
-	if kind == "apartment_block" and not balcony_transforms.is_empty():
+	if not balcony_transforms.is_empty():
+		var balcony_mesh := BoxMesh.new()
+		balcony_mesh.size = Vector3(2.3, 0.18, 0.78)
+		var balcony_multi := MultiMesh.new()
+		balcony_multi.transform_format = MultiMesh.TRANSFORM_3D
+		balcony_multi.mesh = balcony_mesh
 		balcony_multi.instance_count = balcony_transforms.size()
 		for index in range(balcony_transforms.size()):
 			balcony_multi.set_instance_transform(index, balcony_transforms[index])
 		var balconies := MultiMeshInstance3D.new()
-		balconies.name = "OSMBuildingBalconies_%s" % feature_id
+		balconies.name = "OSMBuildingBalconies_LightLOD"
 		balconies.multimesh = balcony_multi
 		balconies.material_override = facade_balcony_material
 		balconies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		balconies.visibility_range_end = 220.0
 		parent.add_child(balconies)
-	if height >= 12.0:
-		var tank := MeshInstance3D.new()
-		tank.name = "OSMBuildingRoofWaterTank_%s" % feature_id
+	if not rooftop_tank_transforms.is_empty():
 		var tank_mesh := CylinderMesh.new()
 		tank_mesh.top_radius = 0.78
 		tank_mesh.bottom_radius = 0.78
 		tank_mesh.height = 2.2
-		tank.mesh = tank_mesh
-		tank.position = Vector3(footprint_center.x, _terrain_height(footprint_center) + height + 1.35, footprint_center.y)
-		tank.material_override = facade_balcony_material
-		tank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(tank)
+		var tank_multi := MultiMesh.new()
+		tank_multi.transform_format = MultiMesh.TRANSFORM_3D
+		tank_multi.mesh = tank_mesh
+		tank_multi.instance_count = rooftop_tank_transforms.size()
+		for index in range(rooftop_tank_transforms.size()):
+			tank_multi.set_instance_transform(index, rooftop_tank_transforms[index])
+		var tanks := MultiMeshInstance3D.new()
+		tanks.name = "OSMBuildingRoofWaterTanks_LightLOD"
+		tanks.multimesh = tank_multi
+		tanks.material_override = facade_balcony_material
+		tanks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tanks.visibility_range_end = 220.0
+		parent.add_child(tanks)
 
 
 func _find_building_approach_point(ring: PackedVector2Array, road_features: Array) -> Dictionary:
