@@ -34,8 +34,15 @@ func _tag_identity_meshes() -> void:
 			var mesh_name := current.name.to_lower()
 			if mesh_name.contains("_body") or mesh_name.contains("_faceskin") or mesh_name.contains("_hands"):
 				current.add_to_group("system_skin_surface")
-			if mesh_name.contains("_jacket") or mesh_name.contains("_trousers") or mesh_name.contains("_trim") or mesh_name.contains("_belt") or mesh_name.contains("_boots") or mesh_name.contains("_cape"):
-				current.add_to_group("system_outfit_modern")
+			var world_markers := {
+				"_worldmodern_": "system_outfit_modern",
+				"_worldhistory_": "system_outfit_history",
+				"_worldfantasy_": "system_outfit_fantasy",
+				"_worldgreed_": "system_outfit_greed"
+			}
+			for marker in world_markers:
+				if mesh_name.contains(marker):
+					current.add_to_group(str(world_markers[marker]))
 		for child in current.get_children():
 			nodes.append(child)
 
