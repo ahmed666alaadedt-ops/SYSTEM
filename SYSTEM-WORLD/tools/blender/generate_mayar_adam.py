@@ -71,12 +71,12 @@ def enable_cinematic_mesh_resolution():
     def detailed_uv_sphere(name, loc, scale, mat, segments=16, rings=12):
         return original_uv_sphere(
             name, loc, scale, mat,
-            segments=max(segments, 48), rings=max(rings, 32)
+            segments=max(segments, 20), rings=max(rings, 16)
         )
 
     def detailed_capsule(name, a, b, radius, mat, vertices=16):
         return original_capsule(
-            name, a, b, radius, mat, vertices=max(vertices, 32)
+            name, a, b, radius, mat, vertices=max(vertices, 16)
         )
 
     base.uv_sphere = detailed_uv_sphere
