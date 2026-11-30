@@ -293,11 +293,13 @@ def _cinematic_face_and_hair(name, female=False):
             # proportionate to the head and soften the protruding nose silhouette.
             obj.location.x *= 0.98
             obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.99
-            obj.location.z *= 0.98
+            # Seat facial pieces deeper into the head; the former forward placement
+            # made the eyes and nose read as toy-like separate components.
+            obj.location.z += 0.010
             if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl")):
-                obj.scale.x *= 0.82
-                obj.scale.y *= 0.78
-                obj.scale.z *= 0.56
+                obj.scale.x *= 0.74
+                obj.scale.y *= 0.72
+                obj.scale.z *= 0.48
             elif "eyebrow" in lowered or "eyelid" in lowered:
                 obj.scale *= 0.84
             elif "nose" in lowered or "nostril" in lowered:
@@ -312,30 +314,32 @@ def _cinematic_face_and_hair(name, female=False):
 
     hair = base.HAIR
     hair_parts = []
+    # Build an overlapping crown volume instead of the thin floating disc
+    # that produced a bald halo in earlier visual reviews.
     hair_parts.append(base.uv_sphere(
-        name + "_HairCap", (0.0, 1.955, 0.012),
-        (0.108, 0.018, 0.088), hair, 32, 24
+        name + "_HairCap", (0.0, 1.918, 0.018),
+        (0.132, 0.070, 0.112), hair, 32, 24
     ))
     if profile.get("id") == "miyar":
         # Long, centre-parted, softly waved dark hair framing both sides of the face.
         hair_parts.append(base.uv_sphere(
             name + "_HairBackMass", (0.0, 1.63, 0.105),
-            (0.116, 0.235, 0.046), hair, 28, 20
+            (0.128, 0.245, 0.052), hair, 32, 24
         ))
         for side in (-1, 1):
-            for strand in range(3):
-                offset = strand * 0.010
+            for strand in range(5):
+                offset = strand * 0.007
                 points = [
-                    (side * (0.105 + offset), 1.94, 0.015),
-                    (side * (0.119 + offset), 1.885, -0.012),
-                    (side * (0.132 + offset), 1.83, -0.035),
-                    (side * (0.142 + offset), 1.765, -0.030),
-                    (side * (0.145 + offset), 1.70, -0.020),
-                    (side * (0.135 + offset), 1.625, -0.005),
-                    (side * (0.125 + offset), 1.55, 0.005),
-                    (side * (0.150 + offset), 1.39, 0.030),
+                    (side * (0.092 + offset), 1.965, 0.020),
+                    (side * (0.112 + offset), 1.925, -0.012),
+                    (side * (0.128 + offset), 1.865, -0.035),
+                    (side * (0.137 + offset), 1.795, -0.030),
+                    (side * (0.140 + offset), 1.720, -0.020),
+                    (side * (0.132 + offset), 1.640, -0.005),
+                    (side * (0.126 + offset), 1.550, 0.005),
+                    (side * (0.148 + offset), 1.390, 0.030),
                 ]
-                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.0125 - strand * 0.0008, hair))
+                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.0088 - strand * 0.00045, hair))
             back_points = [
                 (side * 0.085, 1.91, 0.075),
                 (side * 0.125, 1.77, 0.105),
@@ -348,7 +352,7 @@ def _cinematic_face_and_hair(name, female=False):
         # Short, textured, side-swept waves with neat temples and a natural hairline.
         hair_parts.append(base.uv_sphere(
             name + "_HairBackMass", (0.0, 1.83, 0.075),
-            (0.112, 0.115, 0.045), hair, 28, 20
+            (0.118, 0.130, 0.050), hair, 32, 24
         ))
         for index in range(7):
             x = -0.105 + index * 0.035
