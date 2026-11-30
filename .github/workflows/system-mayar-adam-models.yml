@@ -53,22 +53,49 @@ jobs:
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb --require-skin --require-animation
           python3 SYSTEM-WORLD/tools/validate_glb.py SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb --require-skin --require-animation
 
-      - name: Install Godot 4.3 for import and runtime verification
+      - name: Install Godot 4.3
         run: |
           mkdir -p "$RUNNER_TEMP/godot"
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
 
-      - name: Import assistant GLBs into Godot 4.3
+      - name: Prepare isolated Godot QA project for the two assistant models
         run: |
-          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path SYSTEM-WORLD-3D --import
+          QA="$RUNNER_TEMP/system-assistant-qa"
+          mkdir -p "$QA/scenes" "$QA/scripts" "$QA/assets/assistants" "$QA/tools"
+          cp SYSTEM-WORLD-3D/scenes/miyar_character.tscn "$QA/scenes/"
+          cp SYSTEM-WORLD-3D/scenes/adam_character.tscn "$QA/scenes/"
+          cp SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd "$QA/scripts/"
+          cp SYSTEM-WORLD-3D/scripts/adam_personality_controller.gd "$QA/scripts/"
+          cp SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb "$QA/assets/assistants/"
+          cp SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb "$QA/assets/assistants/"
+          cp SYSTEM-WORLD-3D/tools/validate_assistant_models.gd "$QA/tools/"
+          cat > "$QA/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="SYSTEM Assistant Isolated QA"
+          config/features=PackedStringArray("4.3", "GL Compatibility")
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          [filesystem]
+          import/blender/enabled=false
+          EOF
+          test -s "$QA/assets/assistants/SYSTEM_Mayar.glb"
+          test -s "$QA/assets/assistants/SYSTEM_Adam.glb"
+          echo "QA_PROJECT=$QA" >> "$GITHUB_ENV"
 
-      - name: Verify Mayar and Adam scenes, skeletons, ivory skin and animations
+      - name: Import only the Mayar and Adam GLBs into Godot 4.3
         run: |
-          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path SYSTEM-WORLD-3D --script res://tools/validate_assistant_models.gd
+          timeout --signal=TERM --kill-after=15s 180s "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path "$QA_PROJECT" --import
 
-      - name: Upload editable Blender sources and GLB models
+      - name: Verify both imported scenes, skeletons, ivory skin and animations
+        run: |
+          timeout --signal=TERM --kill-after=15s 120s "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path "$QA_PROJECT" --script res://tools/validate_assistant_models.gd
+
+      - name: Upload editable Blender sources and validated GLB models
         uses: actions/upload-artifact@v4
         with:
           name: system-mayar-adam-cinematic-models
