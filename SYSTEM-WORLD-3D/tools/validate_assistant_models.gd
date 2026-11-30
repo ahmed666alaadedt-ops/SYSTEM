@@ -12,10 +12,12 @@ const CASES := [
 		"label": "Adam"
 	}
 ]
+# Godot's imported AnimationPlayer exposes these exported clip names.
+# The GLB-side names Walk_Cycle and Run_Cycle are normalized on import.
 const REQUIRED_CLIPS := [
 	"Idle_Breathing",
-	"Walk_Cycle",
-	"Run_Cycle",
+	"Walk",
+	"Run",
 	"Jump_Animation",
 	"Attack_Animation"
 ]
@@ -54,7 +56,7 @@ func _run() -> void:
 				clips[str(clip)] = true
 		for required in REQUIRED_CLIPS:
 			if not clips.has(required):
-				_fail("Missing " + required + " animation on " + item.label)
+				_fail("Missing " + required + " animation on " + item.label + "; imported clips=" + str(clips.keys()))
 				return
 		var pale_skin_found := false
 		for mesh_node in meshes:
