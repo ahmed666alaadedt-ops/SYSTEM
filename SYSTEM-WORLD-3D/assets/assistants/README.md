@@ -50,3 +50,11 @@ A model is not called complete merely because a GLB exists, imports, or has a sk
 - Android performance evidence.
 
 Until these checks pass, status remains **in progress — not production approved**.
+
+## Current integration blocker (verified on the feature branch)
+
+The repository's assistant directory currently contains design documentation only; it does not contain either `SYSTEM_Adam.glb` or `SYSTEM_Mayar.glb`. The preserved scene files still reference those paths, so the hero-model scene instances are not yet backed by tracked GLB assets. Do not solve this by silently substituting the generic NPC bases.
+
+The six GLBs in `SYSTEM-WORLD-3D/assets/characters/` are age/sex comparison assets (adult male/female, child male/female, elder male/female). They do **not** establish the required six body-shape families (slim, athletic/muscular, broad/heavy male; athletic, medium, full female), and must not be represented as having completed that requirement.
+
+The exact Mayar source binary has not been found in the feature branch. The source must be supplied/restored under `SYSTEM-WORLD/assets/characters/source/` with its original filename preserved (including `ميار_base_female.glb` if that is the uploaded filename). Never rename, overwrite, or replace the protected original as part of preparation.
