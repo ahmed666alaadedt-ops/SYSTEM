@@ -42,15 +42,15 @@ enum MovementState {
 @export var movement_enabled: bool = true
 
 @export_group("Animation Names")
-@export var idle_animation: StringName = &"idle"
-@export var walk_animation: StringName = &"walk"
-@export var talk_animation: StringName = &"talk"
-@export var happy_animation: StringName = &"happy"
-@export var laugh_animation: StringName = &"laugh"
-@export var shy_animation: StringName = &"shy"
-@export var concerned_animation: StringName = &"concerned"
-@export var thinking_animation: StringName = &"thinking"
-@export var presenting_animation: StringName = &"presenting"
+@export var idle_animation: StringName = &"Idle_Breathing"
+@export var walk_animation: StringName = &"Walk_Cycle"
+@export var talk_animation: StringName = &"Facial_Talking"
+@export var happy_animation: StringName = &"Idle_Breathing"
+@export var laugh_animation: StringName = &"Facial_Talking"
+@export var shy_animation: StringName = &"Idle_Breathing"
+@export var concerned_animation: StringName = &"Idle_Breathing"
+@export var thinking_animation: StringName = &"Idle_Breathing"
+@export var presenting_animation: StringName = &"Idle_Breathing"
 
 var animation_player: AnimationPlayer
 var voice_player: AudioStreamPlayer3D
@@ -72,6 +72,15 @@ func _ready() -> void:
 	animation_player = get_node_or_null(
 		animation_player_path
 	) as AnimationPlayer
+	# Imported GLB animation tracks live inside the model instance. If the
+	# configured path is absent or points at an empty legacy placeholder, find
+	# the real AnimationPlayer under the imported assistant model.
+	if animation_player == null or animation_player.get_animation_list().is_empty():
+		var model_root := get_node_or_null("CharacterModelRoot")
+		if model_root != null:
+			var imported_player := model_root.find_child("AnimationPlayer", true, false)
+			if imported_player is AnimationPlayer:
+				animation_player = imported_player as AnimationPlayer
 
 	voice_player = get_node_or_null(
 		voice_player_path
