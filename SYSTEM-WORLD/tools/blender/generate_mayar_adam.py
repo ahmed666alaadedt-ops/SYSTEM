@@ -28,10 +28,59 @@ def parse_args():
 
 def set_material(mat, color):
     mat.diffuse_color = (*color, 1.0)
-    if mat.use_nodes:
-        shader = mat.node_tree.nodes.get("Principled BSDF")
-        if shader:
-            shader.inputs["Base Color"].default_value = (*color, 1.0)
+    if not mat.use_nodes:
+        mat.use_nodes = True
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    if shader:
+        shader.inputs["Base Color"].default_value = (*color, 1.0)
+        name = mat.name.lower()
+        # More physically plausible surface response for the dedicated assistants.
+        if "skin" in name:
+            shader.inputs["Roughness"].default_value = 0.43
+            if "Subsurface Weight" in shader.inputs:
+                shader.inputs["Subsurface Weight"].default_value = 0.16
+            if "Subsurface Radius" in shader.inputs:
+                shader.inputs["Subsurface Radius"].default_value = (1.0, 0.46, 0.24)
+            if "Specular IOR Level" in shader.inputs:
+                shader.inputs["Specular IOR Level"].default_value = 0.32
+        elif "hair" in name:
+            shader.inputs["Roughness"].default_value = 0.31
+            if "Anisotropic IOR Level" in shader.inputs:
+                shader.inputs["Anisotropic IOR Level"].default_value = 0.32
+            if "Coat Weight" in shader.inputs:
+                shader.inputs["Coat Weight"].default_value = 0.22
+        elif "cloth" in name:
+            shader.inputs["Roughness"].default_value = 0.62
+            if "Sheen Weight" in shader.inputs:
+                shader.inputs["Sheen Weight"].default_value = 0.22
+        elif "trim" in name:
+            shader.inputs["Roughness"].default_value = 0.29
+            shader.inputs["Metallic"].default_value = 0.62
+        elif "iris" in name or "eye" in name:
+            shader.inputs["Roughness"].default_value = 0.19
+            if "Coat Weight" in shader.inputs:
+                shader.inputs["Coat Weight"].default_value = 0.28
+
+
+def enable_cinematic_mesh_resolution():
+    # Keep the existing rig and animation builder, but increase the tessellation
+    # of its procedural facial, hair and clothing forms before they are created.
+    original_uv_sphere = base.uv_sphere
+    original_capsule = base.capsule
+
+    def detailed_uv_sphere(name, loc, scale, mat, segments=16, rings=12):
+        return original_uv_sphere(
+            name, loc, scale, mat,
+            segments=max(segments, 48), rings=max(rings, 32)
+        )
+
+    def detailed_capsule(name, a, b, radius, mat, vertices=16):
+        return original_capsule(
+            name, a, b, radius, mat, vertices=max(vertices, 32)
+        )
+
+    base.uv_sphere = detailed_uv_sphere
+    base.capsule = detailed_capsule
 
 
 def apply_profile(profile):
@@ -100,6 +149,7 @@ def generate(profile, output):
 
 def main():
     args = parse_args()
+    enable_cinematic_mesh_resolution()
     output = os.path.abspath(args.output)
     profiles = [
         {
