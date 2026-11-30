@@ -510,7 +510,7 @@ func _add_face_capsule(piece_name: String, from: Vector3, to: Vector3, radius: f
 	instance.name = piece_name
 	instance.mesh = mesh
 	instance.position = (from + to) * 0.5
-	instance.look_at(instance.position + (to - from).normalized(), Vector3.UP)
+	instance.basis = Basis.looking_at((to - from).normalized(), Vector3.UP)
 	instance.material_override = mat
 	face_attachment.add_child(instance)
 
@@ -547,7 +547,7 @@ func _add_outfit_capsule(piece_name: String, from: Vector3, to: Vector3, radius:
 	instance.name = piece_name
 	instance.mesh = mesh
 	instance.position = (from + to) * 0.5
-	instance.look_at(instance.position + (to - from).normalized(), Vector3.UP)
+	instance.basis = Basis.looking_at((to - from).normalized(), Vector3.UP)
 	instance.material_override = mat
 	outfit_attachment.add_child(instance)
 
