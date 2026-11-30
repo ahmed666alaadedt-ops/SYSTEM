@@ -31,7 +31,10 @@ def principled(name, color, metallic=0.0, roughness=0.4, alpha=1.0):
     bs.inputs["Metallic"].default_value = metallic
     bs.inputs["Roughness"].default_value = roughness
     if alpha < 1.0:
-        mat.blend_method = "BLEND"
+        if hasattr(mat, "surface_render_method"):
+            mat.surface_render_method = "DITHERED"
+        elif hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
         bs.inputs["Alpha"].default_value = alpha
     return mat
 
@@ -92,13 +95,21 @@ def split_head_skin(body_obj, identity):
     return head_obj
 
 
-def add_bone_parented_sphere(root, name, location, scale, material):
+def bone_local_point(root, bone_name, point):
+    if root.type == "ARMATURE" and root.pose and root.pose.bones.get(bone_name):
+        return root.pose.bones[bone_name].matrix.inverted() @ Vector(point)
+    return Vector(point)
+
+
+def add_bone_parented_sphere(root, name, location, scale, material, bone_name):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, location=(0, 0, 0))
     obj = bpy.context.object
     obj.name = name
     obj.parent = root
+    obj.parent_type = "BONE"
+    obj.parent_bone = bone_name
     obj.matrix_parent_inverse = Matrix.Identity(4)
-    obj.location = location
+    obj.location = bone_local_point(root, bone_name, location)
     obj.scale = scale
     obj.data.materials.append(material)
     for polygon in obj.data.polygons:
@@ -127,12 +138,18 @@ def add_cape(root, name, width, length, material):
             d = a + columns
             faces.append((a, b, c, d))
     mesh = bpy.data.meshes.new(name + "_Mesh")
+    bone = root.pose.bones.get("chest") if root.type == "ARMATURE" else None
+    if bone:
+        bone_inverse = bone.matrix.inverted()
+        vertices = [tuple(bone_inverse @ Vector(vertex)) for vertex in vertices]
     mesh.from_pydata(vertices, [], faces)
     mesh.materials.append(material)
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.parent = root
+    obj.parent_type = "BONE"
+    obj.parent_bone = "chest" if bone else ""
     obj.matrix_parent_inverse = Matrix.Identity(4)
     solidify = obj.modifiers.new("Fine cape thickness", "SOLIDIFY")
     solidify.thickness = 0.012
@@ -149,14 +166,19 @@ def add_hair_strand(root, name, points, material, radius):
     curve.bevel_resolution = 4
     spline = curve.splines.new("BEZIER")
     spline.bezier_points.add(len(points) - 1)
+    bone = root.pose.bones.get("head") if root.type == "ARMATURE" else None
+    bone_inverse = bone.matrix.inverted() if bone else Matrix.Identity(4)
     for point, coordinate in zip(spline.bezier_points, points):
-        point.co = coordinate
+        point.co = bone_inverse @ Vector(coordinate)
         point.handle_left_type = "AUTO"
         point.handle_right_type = "AUTO"
     curve.materials.append(material)
     obj = bpy.data.objects.new(name, curve)
     bpy.context.collection.objects.link(obj)
     obj.parent = root
+    if bone:
+        obj.parent_type = "BONE"
+        obj.parent_bone = "head"
     obj.matrix_parent_inverse = Matrix.Identity(4)
     return obj
 
@@ -171,17 +193,17 @@ def add_named_armor(identity, root, profile):
     hair_material = principled(identity.title() + " deep dark hair", (0.018, 0.009, 0.008), 0.04, 0.62)
 
     # Layered chest armor, gold shoulder guards, bracers and knee plates.
-    add_bone_parented_sphere(root, identity.title() + "_ChestGoldFrame", (0, 1.345, -0.158), (0.205, 0.185, 0.042), gold_armor)
-    add_bone_parented_sphere(root, identity.title() + "_ChestObsidianPlate", (0, 1.345, -0.183), (0.181, 0.164, 0.046), dark_armor)
-    add_bone_parented_sphere(root, identity.title() + "_SYSTEM_CyanCore", (0, 1.365, -0.229), (0.035, 0.045, 0.012), cyan_gem)
+    add_bone_parented_sphere(root, identity.title() + "_ChestGoldFrame", (0, 1.345, -0.158), (0.205, 0.185, 0.042), gold_armor, "chest")
+    add_bone_parented_sphere(root, identity.title() + "_ChestObsidianPlate", (0, 1.345, -0.183), (0.181, 0.164, 0.046), dark_armor, "chest")
+    add_bone_parented_sphere(root, identity.title() + "_SYSTEM_CyanCore", (0, 1.365, -0.229), (0.035, 0.045, 0.012), cyan_gem, "chest")
     for side in (-1, 1):
-        add_bone_parented_sphere(root, identity.title() + "_ShoulderGold_" + str(side), (side * 0.255, 1.485, -0.012), (0.13, 0.085, 0.135), gold_armor)
-        add_bone_parented_sphere(root, identity.title() + "_ShoulderPlate_" + str(side), (side * 0.255, 1.49, -0.035), (0.112, 0.068, 0.12), dark_armor)
-        add_bone_parented_sphere(root, identity.title() + "_ForearmGuard_" + str(side), (side * 0.305, 1.045, -0.045), (0.064, 0.15, 0.072), gold_armor)
-        add_bone_parented_sphere(root, identity.title() + "_ForearmInset_" + str(side), (side * 0.305, 1.045, -0.071), (0.048, 0.13, 0.052), dark_armor)
-        add_bone_parented_sphere(root, identity.title() + "_KneeGuard_" + str(side), (side * 0.13, 0.525, -0.045), (0.074, 0.085, 0.07), gold_armor)
-        add_bone_parented_sphere(root, identity.title() + "_ShinPlate_" + str(side), (side * 0.13, 0.31, -0.02), (0.064, 0.15, 0.052), dark_armor)
-    add_bone_parented_sphere(root, identity.title() + "_GoldBeltBuckle", (0, 1.0, -0.17), (0.065, 0.048, 0.025), gold_armor)
+        add_bone_parented_sphere(root, identity.title() + "_ShoulderGold_" + str(side), (side * 0.255, 1.485, -0.012), (0.13, 0.085, 0.135), gold_armor, "upper_arm.L" if side < 0 else "upper_arm.R")
+        add_bone_parented_sphere(root, identity.title() + "_ShoulderPlate_" + str(side), (side * 0.255, 1.49, -0.035), (0.112, 0.068, 0.12), dark_armor, "upper_arm.L" if side < 0 else "upper_arm.R")
+        add_bone_parented_sphere(root, identity.title() + "_ForearmGuard_" + str(side), (side * 0.305, 1.045, -0.045), (0.064, 0.15, 0.072), gold_armor, "forearm.L" if side < 0 else "forearm.R")
+        add_bone_parented_sphere(root, identity.title() + "_ForearmInset_" + str(side), (side * 0.305, 1.045, -0.071), (0.048, 0.13, 0.052), dark_armor, "forearm.L" if side < 0 else "forearm.R")
+        add_bone_parented_sphere(root, identity.title() + "_KneeGuard_" + str(side), (side * 0.13, 0.525, -0.045), (0.074, 0.085, 0.07), gold_armor, "calf.L" if side < 0 else "calf.R")
+        add_bone_parented_sphere(root, identity.title() + "_ShinPlate_" + str(side), (side * 0.13, 0.31, -0.02), (0.064, 0.15, 0.052), dark_armor, "calf.L" if side < 0 else "calf.R")
+    add_bone_parented_sphere(root, identity.title() + "_GoldBeltBuckle", (0, 1.0, -0.17), (0.065, 0.048, 0.025), gold_armor, "pelvis")
 
     if identity == "adam":
         cape_material = principled("Adam midnight-blue cape", (0.018, 0.055, 0.11), 0.18, 0.48, 0.96)
