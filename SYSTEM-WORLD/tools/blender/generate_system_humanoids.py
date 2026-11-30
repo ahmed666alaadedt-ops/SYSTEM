@@ -251,29 +251,74 @@ def parent_rigid_to_bone(obj, arm, bone_name):
     obj.matrix_world = world_matrix
 
 def weight_body(body, arm):
-    bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True); arm.select_set(True)
-    bpy.context.view_layer.objects.active=arm
-    try:
-        bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    except Exception:
-        body.parent=arm
-        mod=body.modifiers.new("Humanoid Armature","ARMATURE")
-        mod.object=arm
-        # deterministic nearest-bone fallback weights
-        bones=[b for b in arm.data.bones if b.name!="root"]
-        groups={b.name:body.vertex_groups.new(name=b.name) for b in bones}
-        for v in body.data.vertices:
-            co=body.matrix_world @ v.co
-            nearest=sorted(bones,key=lambda b:(co-(arm.matrix_world @ b.head_local)).length)[:2]
-            if nearest:
-                groups[nearest[0].name].add([v.index],0.78,"REPLACE")
-                if len(nearest)>1:
-                    groups[nearest[1].name].add([v.index],0.22,"ADD")
-    # Ensure armature modifier and deform
-    if not any(m.type=="ARMATURE" for m in body.modifiers):
-        mod=body.modifiers.new("Humanoid Armature","ARMATURE"); mod.object=arm
+    # Avoid Blender's automatic heat-weight solver: it can stall for minutes
+    # on voxel-remeshed meshes in headless CI. Assign deterministic, batched
+    # nearest-joint weights instead, preserving a deforming body rig.
+    bones = [bone for bone in arm.data.bones if bone.name != "root"]
+    if not bones:
+        raise RuntimeError("Humanoid rig has no deform bones")
 
+    body.parent = arm
+    modifier = body.modifiers.new("Humanoid Armature", "ARMATURE")
+    modifier.object = arm
+
+    bone_positions = [
+        (bone.name, arm.matrix_world @ bone.head_local)
+        for bone in bones
+    ]
+    vertex_groups = {
+        name: body.vertex_groups.new(name=name)
+        for name, _position in bone_positions
+    }
+    assignments = {name: [] for name, _position in bone_positions}
+
+    body_world = body.matrix_world
+    for vertex in body.data.vertices:
+        co = body_world @ vertex.co
+        nearest_name = None
+        second_name = None
+        nearest_distance = float("inf")
+        second_distance = float("inf")
+        for bone_name, bone_position in bone_positions:
+            distance = (co - bone_position).length_squared
+            if distance < nearest_distance:
+                second_distance = nearest_distance
+                second_name = nearest_name
+                nearest_distance = distance
+                nearest_name = bone_name
+            elif distance < second_distance:
+                second_distance = distance
+                second_name = bone_name
+        if nearest_name is not None:
+            assignments[nearest_name].append(vertex.index)
+        if second_name is not None:
+            assignments[second_name].append(vertex.index)
+
+    # Batch vertex-group writes rather than making two Blender API calls
+    # for every single vertex.
+    for bone_name, indices in assignments.items():
+        if indices:
+            vertex_groups[bone_name].add(indices, 0.78, "REPLACE")
+    # The secondary influence is added only to vertices whose second-nearest
+    # bone differs from the primary. Store those lists during the same pass.
+    secondary = {name: [] for name, _position in bone_positions}
+    for vertex in body.data.vertices:
+        co = body_world @ vertex.co
+        first = second = None
+        d1 = d2 = float("inf")
+        for bone_name, bone_position in bone_positions:
+            distance = (co - bone_position).length_squared
+            if distance < d1:
+                d2, second = d1, first
+                d1, first = distance, bone_name
+            elif distance < d2:
+                d2, second = distance, bone_name
+        if second is not None:
+            secondary[second].append(vertex.index)
+    for bone_name, indices in secondary.items():
+        if indices:
+            vertex_groups[bone_name].add(indices, 0.22, "ADD")
+    print("BODY_WEIGHTING_COMPLETE", body.name, len(body.data.vertices), len(bones))
 def combine_bone_parts(name, parts, arm):
     if not parts:
         return None
