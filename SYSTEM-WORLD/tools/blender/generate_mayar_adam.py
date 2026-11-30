@@ -181,6 +181,14 @@ def _cinematic_build_body(name, female=False):
     torso = bpy.data.objects.new(name + "_Torso", mesh)
     bpy.context.collection.objects.link(torso)
     parts = [torso]
+    # Add restrained cheek and jaw volumes to break the featureless spherical
+    # head silhouette; voxel remeshing fuses them into the same deforming body.
+    parts.append(base.uv_sphere(name + "_FacialJaw", (0.0, 1.735, -0.035),
+                                (0.090, 0.078, 0.086), base.SKIN, 20, 14))
+    for side in (-1, 1):
+        parts.append(base.uv_sphere(name + "_CheekVolume",
+                                    (side * 0.078, 1.795, -0.060),
+                                    (0.052, 0.060, 0.050), base.SKIN, 20, 14))
     # Shoulder-to-elbow and elbow-to-wrist proportions follow the rig joints.
     for side in (-1, 1):
         parts.append(base.capsule(name + "_UpperArm", (side*0.235,1.49,0.0),
@@ -243,10 +251,13 @@ def _cinematic_face_and_hair(name, female=False):
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
         if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl", "eyebrow", "eyelid", "nos", "mouth", "ear")):
-            obj.location.x *= 0.92
-            obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.92
-            obj.location.z *= 0.92
-            obj.scale *= 0.90
+            # Keep the eyes and expression readable at gameplay distance while
+            # retaining natural proportions; the former global shrink made the
+            # face look blank in the rendered review portrait.
+            obj.location.x *= 1.015
+            obj.location.y = 1.82 + (obj.location.y - 1.82) * 1.01
+            obj.location.z *= 1.015
+            obj.scale *= 1.06
         retained.append(obj)
 
     hair = base.HAIR
@@ -263,15 +274,18 @@ def _cinematic_face_and_hair(name, female=False):
         ))
         for side in (-1, 1):
             for strand in range(3):
-                offset = strand * 0.012
+                offset = strand * 0.010
                 points = [
                     (side * (0.105 + offset), 1.94, 0.015),
+                    (side * (0.119 + offset), 1.885, -0.012),
                     (side * (0.132 + offset), 1.83, -0.035),
+                    (side * (0.142 + offset), 1.765, -0.030),
                     (side * (0.145 + offset), 1.70, -0.020),
+                    (side * (0.135 + offset), 1.625, -0.005),
                     (side * (0.125 + offset), 1.55, 0.005),
                     (side * (0.150 + offset), 1.39, 0.030),
                 ]
-                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.026 - strand * 0.002, hair))
+                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.020 - strand * 0.001, hair))
             back_points = [
                 (side * 0.085, 1.91, 0.075),
                 (side * 0.125, 1.77, 0.105),
@@ -279,7 +293,7 @@ def _cinematic_face_and_hair(name, female=False):
                 (side * 0.115, 1.43, 0.105),
                 (side * 0.145, 1.28, 0.085),
             ]
-            hair_parts.extend(_add_hair_chain(name + f"_BackWave_{side}", back_points, 0.030, hair))
+            hair_parts.extend(_add_hair_chain(name + f"_BackWave_{side}", back_points, 0.023, hair))
     else:
         # Short, textured, side-swept waves with neat temples and a natural hairline.
         hair_parts.append(base.uv_sphere(
