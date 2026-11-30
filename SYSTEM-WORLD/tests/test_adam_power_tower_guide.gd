@@ -51,6 +51,9 @@ func _run_adam_acceptance() -> void:
 	if str(character_status.get("model_source", "")) != "glb":
 		_fail("Adam preview did not load the rigged male GLB model.")
 		return
+	if not bool(character_status.get("requires_dedicated_model", false)) or not bool(character_status.get("dedicated_model_loaded", false)):
+		_fail("Adam preview is not locked to his own dedicated cinematic GLB.")
+		return
 	if not str(character_status.get("model_path", "")).ends_with("SYSTEM_Adam_Cinematic.glb"):
 		_fail("Adam preview did not use the male character asset.")
 		return
