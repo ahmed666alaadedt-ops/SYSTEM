@@ -1,6 +1,6 @@
 
 extends RefCounted
-class_name SystemWorldData
+# Legacy duplicate data script retained for compatibility; the canonical global class is in world_data.gd.
 
 # SYSTEM WORLD
 # Central definition for the four independent worlds.
