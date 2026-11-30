@@ -8,7 +8,7 @@ const MIYAR := {
  "id":"system_miyar","display_name":"ميار","role":"قائدة نقابة الصيادين","gender":"female","age_group":"adult",
  "skin_tone":"very_fair_ivory",
  "skin_description":"بشرة بيضاء فاتحة جداً بلون عاجي طبيعي؛ ليست سمراء ولا حنطاوية ولا داكنة.",
- "skin_material":{"base_color":Color(0.91,0.82,0.75),"roughness":0.48,"subsurface_scattering":true},
+ "skin_material":{"base_color":Color(0.95,0.89,0.84),"roughness":0.48,"subsurface_scattering":true},
  "hair_color":"brown","hair_style":"long","face":"ناعم بيضاوي",
  "facial_identity":{
   "face_shape":"soft_oval","jaw":"slim_gently_tapered","cheeks":"soft_high_cheekbones",
