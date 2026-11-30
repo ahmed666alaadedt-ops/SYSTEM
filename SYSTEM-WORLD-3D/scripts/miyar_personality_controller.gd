@@ -446,3 +446,32 @@ func get_current_world() -> String:
 
 func get_current_dialogue() -> String:
 	return current_dialogue
+
+
+# Reward ceremony presentation only. This method never grants currency, XP or items.
+# Call only from the Hunter Association's verified reward-settlement signal.
+var presented_hunter_reward_ids: Dictionary = {}
+
+func present_hunter_association_reward(reward: Dictionary) -> bool:
+	var event_id := str(reward.get("event_id", "")).strip_edges()
+	if event_id.is_empty() or str(reward.get("source", "")) != "hunter_association":
+		return false
+	if not bool(reward.get("verified_settlement", false)):
+		return false
+	if presented_hunter_reward_ids.has(event_id):
+		return false
+
+	presented_hunter_reward_ids[event_id] = true
+	var rank := str(reward.get("rank", ""))
+	var title := str(reward.get("award_title", ""))
+	var xp := maxi(0, int(reward.get("xp", 0)))
+	var credits := maxi(0, int(reward.get("credits", 0)))
+	var message := "باسم نقابة الصيادين، أقدّم لك هذا التكريم بعد اعتماد إنجازك."
+	if not title.is_empty():
+		message += "\\n\\n" + title
+	if not rank.is_empty():
+		message += "\\nرتبتك المعتمدة: " + rank
+	if xp > 0 or credits > 0:
+		message += "\\nالمكافأة المستحقة: %d XP و %d رصيد SYSTEM." % [xp, credits]
+	say(message, Emotion.HAPPY)
+	return true
