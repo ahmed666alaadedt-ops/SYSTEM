@@ -175,10 +175,10 @@ def export_character(kind):
         return obj
 
     # Distinct silhouette and proportions; deliberately a first-pass blockout.
-    add(uv_part(prefix+"_Body_Torso", (0, 0, 1.48), (0.34, 0.19, 0.48), dark), "chest")
-    add(uv_part(prefix+"_Body_Pelvis", (0, 0, 0.99), (0.29, 0.18, 0.22), dark), "root")
+    add(uv_part(prefix+"_Outfit_Torso", (0, 0, 1.48), (0.34, 0.19, 0.48), dark), "chest")
+    add(uv_part(prefix+"_Outfit_Pelvis", (0, 0, 0.99), (0.29, 0.18, 0.22), dark), "root")
     add(uv_part(prefix+"_Body_HeadSkin", (0, -0.015, 2.20), (0.205, 0.19, 0.29 if is_miyar else 0.30), skin, 32, 24), "head")
-    add(uv_part(prefix+"_Body_Neck", (0, 0, 1.94), (0.09, 0.09, 0.17), skin), "neck")
+    add(uv_part(prefix+"_FaceSkin_Neck", (0, 0, 1.94), (0.09, 0.09, 0.17), skin), "neck")
     # Facial landmarks are intentionally separate, so the head can be sculpted later.
     for side in (-1, 1):
         add(uv_part(prefix+"_EyeSocket_"+str(side), (side*0.078, -0.187, 2.245), (0.044, 0.018, 0.025), dark, 20, 12), "head")
@@ -187,7 +187,7 @@ def export_character(kind):
         add(uv_part(prefix+"_Shoulder_"+str(side), (side*0.31, 0, 1.70), (0.16, 0.17, 0.17), dark), "chest")
         add(cylinder_part(prefix+"_UpperArm_"+str(side), (side*0.34,0,1.68), (side*0.49,0,1.36), 0.085, dark), "upper_arm.L" if side > 0 else "upper_arm.R")
         add(cylinder_part(prefix+"_Forearm_"+str(side), (side*0.49,0,1.36), (side*0.53,-0.01,1.08), 0.067, dark), "forearm.L" if side > 0 else "forearm.R")
-        add(uv_part(prefix+"_Hand_"+str(side), (side*0.53,-0.01,1.02), (0.065,0.045,0.09), skin), "hand.L" if side > 0 else "hand.R")
+        add(uv_part(prefix+"_Hands_"+str(side), (side*0.53,-0.01,1.02), (0.065,0.045,0.09), skin), "hand.L" if side > 0 else "hand.R")
         add(cylinder_part(prefix+"_Thigh_"+str(side), (side*0.15,0,0.94), (side*0.16,0,0.53), 0.105, dark), "thigh.L" if side > 0 else "thigh.R")
         add(cylinder_part(prefix+"_Shin_"+str(side), (side*0.16,0,0.53), (side*0.16,0,0.13), 0.075, dark), "shin.L" if side > 0 else "shin.R")
         add(uv_part(prefix+"_Boot_"+str(side), (side*0.16,-0.075,0.09), (0.095,0.17,0.08), dark), "foot.L" if side > 0 else "foot.R")
@@ -211,21 +211,68 @@ def export_character(kind):
     else:
         add(uv_part(prefix+"_High_Collar", (0,-0.12,1.86), (0.22,0.08,0.15), dark), "neck")
 
-    # Facial shape keys on the head mesh for later sculpt refinement and expression tests.
+    # Facial shape keys on the actual head mesh; coordinates are local to the head.
     head_obj = next(obj for obj, _ in parts if obj.name == prefix+"_Body_HeadSkin")
     head_obj.shape_key_add(name="Basis")
-    smile = head_obj.shape_key_add(name="smile")
-    smile.slider_min, smile.slider_max = 0.0, 1.0
-    for v in smile.data:
-        if v.co.y < -0.12 and 2.10 < v.co.z < 2.18:
-            v.co.z += 0.008
-    concerned = head_obj.shape_key_add(name="concerned")
-    for v in concerned.data:
-        if v.co.y < -0.12 and 2.23 < v.co.z < 2.29:
-            v.co.z += 0.006
+    shape_specs = {
+        "smile": lambda co: co.y < -0.12 and abs(co.z) < 0.09,
+        "concerned": lambda co: co.y < -0.12 and co.z > 0.09,
+        "confident": lambda co: co.y < -0.12 and co.z > 0.08,
+        "thinking": lambda co: co.y < -0.12 and co.z > 0.04,
+        "presenting": lambda co: co.y < -0.12 and abs(co.z) < 0.12,
+        "blink": lambda co: co.y < -0.12 and -0.02 < co.z < 0.09,
+    }
+    for shape_name, selector in shape_specs.items():
+        key = head_obj.shape_key_add(name=shape_name)
+        key.slider_min, key.slider_max = 0.0, 1.0
+        for vertex in key.data:
+            if selector(vertex.co):
+                if shape_name == "smile":
+                    vertex.co.z += 0.012
+                elif shape_name in ("concerned", "thinking"):
+                    vertex.co.z += 0.008
+                elif shape_name == "confident":
+                    vertex.co.z -= 0.006
+                elif shape_name == "presenting":
+                    vertex.co.y -= 0.004
+                elif shape_name == "blink":
+                    vertex.co.z *= 0.82
 
     rig = build_rig(prefix)
     bind_parts(parts, rig)
+    # Create independent idle, walk and run actions on the humanoid rig.
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="POSE")
+    animation_specs = {
+        "idle": [(1, 0.0), (30, 0.025)],
+        "walk": [(1, 0.0), (8, 0.11), (16, 0.0), (24, -0.11), (32, 0.0)],
+        "run": [(1, 0.0), (6, 0.20), (12, 0.0), (18, -0.20), (24, 0.0)],
+    }
+    for animation_name, keys in animation_specs.items():
+        action = bpy.data.actions.new(prefix + "_" + animation_name)
+        rig.animation_data_create()
+        rig.animation_data.action = action
+        for frame, swing in keys:
+            bpy.context.scene.frame_set(frame)
+            for bone_name, amount in (("spine", swing * 0.18), ("head", -swing * 0.08),
+                                      ("upper_arm.L", swing), ("upper_arm.R", -swing),
+                                      ("thigh.L", -swing), ("thigh.R", swing)):
+                pose_bone = rig.pose.bones.get(bone_name)
+                if pose_bone:
+                    pose_bone.rotation_mode = "XYZ"
+                    pose_bone.rotation_euler.x = amount
+                    pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=bone_name)
+        track = rig.animation_data.nla_tracks.new()
+        track.name = animation_name
+        strip = track.strips.new(animation_name, 1, action)
+        strip.action_frame_start = action.frame_range[0]
+        strip.action_frame_end = action.frame_range[1]
+        rig.animation_data.action = None
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.scene.frame_set(1)
+    rig.select_set(False)
+
     # Export armature and all visible character pieces, preserving separate material IDs.
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
@@ -236,7 +283,7 @@ def export_character(kind):
     destination = os.path.join(OUT, kind, prefix+"_Leader.glb")
     bpy.ops.export_scene.gltf(filepath=destination, export_format="GLB", use_selection=True,
                               export_apply=False, export_animations=True, export_skins=True,
-                              export_morph=True, export_materials="EXPORT")
+                              export_morph=True, export_nla_strips=True, export_materials="EXPORT")
     print("EXPORTED_LEADER_PROTOTYPE:", destination)
     validate_glb(destination, prefix)
 
