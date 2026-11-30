@@ -92,10 +92,22 @@ func _run() -> void:
 		if not model.has_method("apply_system_expression") or not bool(model.call("apply_system_expression", "warm_smile")):
 			_fail(str(spec.name) + " cannot drive its facial blend shapes")
 			return
-		if not model.has_method("apply_system_outfit") or not bool(model.call("apply_system_outfit", {}, "modern", "identity_signature")):
-			_fail(str(spec.name) + " cannot activate its authored signature outfit meshes")
+		if not model.has_method("apply_system_outfit"):
+			_fail(str(spec.name) + " is missing the world outfit visual adapter")
 			return
-		print("LEADER_RUNTIME_PASS identity=", spec.id, " skin=ivory face_shapes=true animations=true modern_outfit=true")
+		for world_id in ["modern", "history", "fantasy", "greed"]:
+			if not bool(model.call("apply_system_outfit", {}, world_id, "identity_signature")):
+				_fail(str(spec.name) + " cannot activate outfit geometry for world " + world_id)
+				return
+			var active_group := "system_outfit_" + world_id
+			if _count_visible_group_meshes(model, active_group) < 1:
+				_fail(str(spec.name) + " has no visible garment meshes for world " + world_id)
+				return
+			for other_world in ["modern", "history", "fantasy", "greed"]:
+				if other_world != world_id and _count_visible_group_meshes(model, "system_outfit_" + other_world) > 0:
+					_fail(str(spec.name) + " left another world's outfit visible while switching to " + world_id)
+					return
+		print("LEADER_RUNTIME_PASS identity=", spec.id, " skin=ivory face_shapes=true animations=true outfits=4_worlds")
 		leader.queue_free()
 		await process_frame
 
@@ -129,6 +141,18 @@ func _find_skin_mesh(root: Node, expected_color: Color) -> bool:
 		for child in current.get_children():
 			nodes.append(child)
 	return false
+
+
+func _count_visible_group_meshes(root: Node, group_name: String) -> int:
+	var count := 0
+	var nodes: Array[Node] = [root]
+	while not nodes.is_empty():
+		var current: Node = nodes.pop_back()
+		if current is GeometryInstance3D and current.is_in_group(group_name) and current.visible:
+			count += 1
+		for child in current.get_children():
+			nodes.append(child)
+	return count
 
 
 func _has_face_shapes(root: Node) -> bool:
