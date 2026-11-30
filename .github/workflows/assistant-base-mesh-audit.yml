@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy
           echo "PYTHONPATH=/usr/lib/python3/dist-packages:${PYTHONPATH}" >> "$GITHUB_ENV"
-      - name: Audit all six existing age-and-sex comparison assets
+      - name: Audit adult base assets and separate age-varied NPC assets
         shell: bash
         run: |
           set -euo pipefail
@@ -63,13 +63,16 @@ jobs:
           adam_scene = Path("SYSTEM-WORLD-3D/scenes/adam_character.tscn").read_text(encoding="utf-8")
           mayar_scene = Path("SYSTEM-WORLD-3D/scenes/miyar_character.tscn").read_text(encoding="utf-8")
           report = {
-              "existing_assets_are_age_sex_comparisons": True,
+              "active_player_character_age_policy": "adult_only",
+              "child_and_elder_variants_allowed_for_npcs": True,
+              "child_and_elder_variants_are_player_body_families": False,
+              "npc_age_variant_output_directory": "npc_age_variants",
               "required_body_shape_families": [
                   "male_slim", "male_athletic_muscular", "male_broad_heavy",
                   "female_athletic", "female_medium", "female_full"
               ],
               "body_shape_family_coverage_verified": False,
-              "age_variants_are_separate_parameters": False,
+              "player_body_family_age_variants": "not_applicable_adult_only",
               "adam_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Adam.glb",
               "mayar_scene_model_path": "SYSTEM-WORLD-3D/assets/assistants/SYSTEM_Mayar.glb",
               "adam_model_present": (root / "assistants/SYSTEM_Adam.glb").is_file(),
@@ -88,7 +91,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: six-existing-humanoid-inspection-audit
+          name: adult-player-and-npc-humanoid-inspection-audit
           path: build/
           if-no-files-found: error
           retention-days: 30
