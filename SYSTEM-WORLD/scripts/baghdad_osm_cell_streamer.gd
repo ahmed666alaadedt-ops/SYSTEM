@@ -292,6 +292,7 @@ func _load_cell(cell: Vector2i) -> void:
 		_flush_facade_window_multimesh(cell_root)
 		_flush_apartment_balcony_multimeshes(cell_root)
 		_flush_facade_architecture_multimesh(cell_root)
+		_flush_flat_roof_parapet_multimesh(cell_root)
 	counts["buildings"] = building_count
 	var water_count := 0
 	for feature in layers.get("waterways", []):
@@ -708,6 +709,8 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 			building.set_meta("system_sensitive_site_neutralized", true)
 		building.set_meta("system_geometry_type", str(geometry.get("type", "")))
 		var roof_shape := "flat" if sensitive_site else str(tags.get("roof:shape", "flat")).to_lower()
+		var roof_parapet_count := 0 if sensitive_site or roof_shape != "flat" else _collect_flat_roof_parapets(parent, ring, height, kind)
+		building.set_meta("system_roof_parapet_count", roof_parapet_count)
 		building.set_meta("system_roof_shape", roof_shape)
 		building.set_meta("system_roof_material", "" if sensitive_site else str(tags.get("roof:material", "")))
 		building.set_meta("system_roof_colour", "" if sensitive_site else str(tags.get("roof:colour", "")))
@@ -1106,6 +1109,87 @@ func _flush_apartment_balcony_multimeshes(parent: Node3D) -> void:
 	parent.set_meta("system_facade_balcony_instance_count", slabs.size())
 	parent.set_meta("system_balcony_slab_transforms", [])
 	parent.set_meta("system_balcony_rail_transforms", [])
+
+
+func _collect_flat_roof_parapets(parent: Node3D, ring: PackedVector2Array, height: float, kind: String) -> int:
+	# Flat-roof parapets follow the mapped footprint perimeter. Instances are
+	# batched per 200 m cell so roof silhouettes gain depth without per-edge nodes.
+	if overview_mode or ring.size() < 3 or height < 4.0:
+		return 0
+	var transforms: Array = parent.get_meta("system_roof_parapet_transforms", [])
+	var colors: Array = parent.get_meta("system_roof_parapet_colors", [])
+	var remaining_budget := maxi(0, 480 - transforms.size())
+	var building_budget := mini(32, remaining_budget)
+	if building_budget <= 0:
+		return 0
+	var twice_area := 0.0
+	for edge_index in range(ring.size()):
+		var a := ring[edge_index]
+		var b := ring[(edge_index + 1) % ring.size()]
+		twice_area += a.x * b.y - b.x * a.y
+	if absf(twice_area) < 0.001:
+		return 0
+	var counter_clockwise := twice_area > 0.0
+	var color := Color(0.62, 0.66, 0.68)
+	match kind:
+		"villa":
+			color = Color(0.78, 0.72, 0.61)
+		"palace":
+			color = Color(0.84, 0.76, 0.58)
+		"detached_house":
+			color = Color(0.70, 0.64, 0.55)
+		"commercial_building":
+			color = Color(0.48, 0.61, 0.69)
+	var added := 0
+	for edge_index in range(ring.size()):
+		if added >= building_budget:
+			break
+		var start := ring[edge_index]
+		var finish := ring[(edge_index + 1) % ring.size()]
+		var edge := finish - start
+		var edge_length := edge.length()
+		if edge_length < 2.0:
+			continue
+		var tangent := edge / edge_length
+		var outward_2d := Vector2(tangent.y, -tangent.x) if counter_clockwise else Vector2(-tangent.y, tangent.x)
+		var outward := Vector3(outward_2d.x, 0.0, outward_2d.y)
+		var right := Vector3.UP.cross(outward).normalized()
+		var basis := Basis(right, Vector3.UP, outward).scaled(Vector3(edge_length, 0.62, 0.16))
+		var midpoint := (start + finish) * 0.5
+		var position := Vector3(midpoint.x, _terrain_height(midpoint) + height + 0.31, midpoint.y) + outward * 0.035
+		transforms.append(Transform3D(basis, position))
+		colors.append(color)
+		added += 1
+	parent.set_meta("system_roof_parapet_transforms", transforms)
+	parent.set_meta("system_roof_parapet_colors", colors)
+	return added
+
+
+func _flush_flat_roof_parapet_multimesh(parent: Node3D) -> void:
+	var transforms: Array = parent.get_meta("system_roof_parapet_transforms", [])
+	var colors: Array = parent.get_meta("system_roof_parapet_colors", [])
+	if transforms.is_empty() or transforms.size() != colors.size():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = BoxMesh.new()
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+		multimesh.set_instance_color(index, colors[index])
+	var parapets := MultiMeshInstance3D.new()
+	parapets.name = "BaghdadCellFlatRoofParapets"
+	parapets.multimesh = multimesh
+	parapets.material_override = facade_architecture_material
+	parapets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parapets.set_meta("system_roof_detail_type", "mapped_flat_roof_perimeter_parapets")
+	parapets.set_meta("system_roof_parapet_count", transforms.size())
+	parapets.set_meta("system_roof_parapet_draw_calls_per_cell", 1)
+	parent.add_child(parapets)
+	parent.set_meta("system_roof_parapet_instance_count", transforms.size())
+	parent.set_meta("system_roof_parapet_transforms", [])
+	parent.set_meta("system_roof_parapet_colors", [])
 
 
 func _collect_modern_facade_architecture(
