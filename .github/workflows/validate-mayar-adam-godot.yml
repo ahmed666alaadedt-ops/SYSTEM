@@ -8,6 +8,8 @@ on:
     paths:
       - "SYSTEM-WORLD-3D/project.godot"
       - "SYSTEM-WORLD-3D/assets/assistants/**"
+      - "SYSTEM-WORLD-3D/assets/characters/SYSTEM_Mayar_Cinematic.glb"
+      - "SYSTEM-WORLD-3D/scenes/mayar_cinematic_preview.tscn"
       - "SYSTEM-WORLD-3D/scenes/miyar_character.tscn"
       - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
       - "SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd"
@@ -50,8 +52,10 @@ jobs:
           set -euo pipefail
           SOURCE="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
           QA_PROJECT="$RUNNER_TEMP/assistant-qa-project"
-          mkdir -p "$QA_PROJECT/assets/assistants" "$QA_PROJECT/scenes" "$QA_PROJECT/scripts" "$QA_PROJECT/tools"
+          mkdir -p "$QA_PROJECT/assets/assistants" "$QA_PROJECT/assets/characters" "$QA_PROJECT/scenes" "$QA_PROJECT/scripts" "$QA_PROJECT/tools"
           cp "$SOURCE/assets/assistants/SYSTEM_Mayar.glb" "$QA_PROJECT/assets/assistants/"
+          cp "$SOURCE/assets/characters/SYSTEM_Mayar_Cinematic.glb" "$QA_PROJECT/assets/characters/"
+          cp "$SOURCE/scenes/mayar_cinematic_preview.tscn" "$QA_PROJECT/scenes/"
           cp "$SOURCE/scenes/miyar_character.tscn" "$QA_PROJECT/scenes/"
           cp "$SOURCE/scripts/miyar_personality_controller.gd" "$QA_PROJECT/scripts/"
           if [[ -f "$SOURCE/assets/assistants/SYSTEM_Adam.glb" && -f "$SOURCE/scenes/adam_character.tscn" && -f "$SOURCE/scripts/adam_personality_controller.gd" ]]; then
