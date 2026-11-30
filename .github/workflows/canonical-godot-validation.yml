@@ -101,6 +101,25 @@ jobs:
           fi
           echo "All Baghdad landmark assertions passed; accepting the known dummy-renderer teardown exit status: $godot_status."
 
+      - name: Validate Baghdad ground buildings, facade details and Republic Bridge
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_baghdad_facades_and_bridge.gd 2>&1 | tee "$RUNNER_TEMP/baghdad-facades-bridge.log"
+          godot_status=${PIPESTATUS[0]}
+          set -e
+          if grep -E "SCRIPT ERROR|Parse Error|Baghdad facade and Republic Bridge validation failed" "$RUNNER_TEMP/baghdad-facades-bridge.log"; then
+            echo "Baghdad facade and ground-building validation reported an assertion or script error."
+            exit 1
+          fi
+          if ! grep -Fq "Baghdad facade, Republic Bridge and ground urban district validation passed:" "$RUNNER_TEMP/baghdad-facades-bridge.log"; then
+            echo "Baghdad facade validator did not reach its success sentinel (Godot exit: $godot_status)."
+            exit 1
+          fi
+          echo "Baghdad bridge and ground-building assertions passed; Godot exit: $godot_status."
+
       - name: Validate Hunter Tower recruitment invitation and guild-guide tunnel escort
         shell: bash
         run: |
@@ -208,6 +227,7 @@ jobs:
             ${{ runner.temp }}/baghdad-star-gate-runtime.log
             ${{ runner.temp }}/terrain-cell-streaming.log
             ${{ runner.temp }}/baghdad-tower-landmarks.log
+            ${{ runner.temp }}/baghdad-facades-bridge.log
             ${{ runner.temp }}/baghdad-tower-operations.log
             ${{ runner.temp }}/hunter-tower-recruitment.log
             ${{ runner.temp }}/hunter-exam-continuous-competition.log
