@@ -13,6 +13,7 @@ const CONTINENT_RADIUS_Z := 790.0
 const SEA_LEVEL := 0.0
 const OCEAN_FLOOR := -24.0
 const TerrainCellStreamingManagerScript = preload("res://scripts/modern_world_cell_streaming_manager.gd")
+const BaghdadGroundUrbanDistrictManagerScript = preload("res://scripts/baghdad_ground_urban_district_manager.gd")
 
 var terrain_height_data := PackedFloat32Array()
 var terrain_step_x := WORLD_WIDTH / float(GRID_X - 1)
@@ -87,7 +88,18 @@ func _ready() -> void:
 	_build_baghdad_tigris_surface()
 	_build_baghdad_republic_bridge()
 	_build_baghdad_bridge_access_causeway()
+	_build_baghdad_ground_urban_district()
 	print("SYSTEM WORLD: modern continent terrain generated.")
+
+
+func _build_baghdad_ground_urban_district() -> void:
+	if not baghdad_bridge_reference_loaded:
+		return
+	var district := Node3D.new()
+	district.name = "BaghdadGroundUrbanDistrict"
+	district.set_script(BaghdadGroundUrbanDistrictManagerScript)
+	add_child(district)
+	print("SYSTEM Baghdad: ground-level urban infill manager attached; building footprints are procedural visuals, not surveyed OSM buildings.")
 
 
 func _load_baghdad_bridge_reference() -> void:
