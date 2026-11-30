@@ -124,7 +124,7 @@ def generate(profile, output):
     apply_profile(profile)
     timed_call(
         "generate_character:" + profile["id"],
-        base.generate_character, profile["model_name"], profile["female"], output, "adult"
+        base.generate_character, profile["model_name"], profile["female"], output, "adult", False
     )
 
     arm = bpy.data.objects.get(profile["model_name"] + "_Rig")
@@ -159,6 +159,7 @@ def generate(profile, output):
     blend_path = os.path.join(output, profile["file_name"] + ".blend")
     glb_path = os.path.join(output, profile["file_name"] + ".glb")
     os.makedirs(output, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0
     timed_call("save_blend:" + profile["id"], bpy.ops.wm.save_as_mainfile, filepath=blend_path)
     timed_call("export_glb:" + profile["id"], bpy.ops.export_scene.gltf,
         filepath=glb_path,
