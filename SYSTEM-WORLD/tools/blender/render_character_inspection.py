@@ -28,6 +28,12 @@ def make_area(name, location, energy, size, target):
     return obj
 
 
+def aim_camera(camera, target, position, ortho_scale):
+    camera.location = position
+    camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.data.ortho_scale = ortho_scale
+
+
 def main():
     args = args_from_blender()
     source = os.path.abspath(args.input)
@@ -38,13 +44,13 @@ def main():
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=source)
     scene = bpy.context.scene
-    meshes = [o for o in scene.objects if o.type == "MESH"]
+    meshes = [obj for obj in scene.objects if obj.type == "MESH"]
     if not meshes:
         raise RuntimeError("No mesh objects imported from GLB")
 
-    corners = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
-    low = Vector(tuple(min(v[i] for v in corners) for i in range(3)))
-    high = Vector(tuple(max(v[i] for v in corners) for i in range(3)))
+    corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    low = Vector(tuple(min(point[i] for point in corners) for i in range(3)))
+    high = Vector(tuple(max(point[i] for point in corners) for i in range(3)))
     center = (low + high) * 0.5
     height = max(high.z - low.z, 0.1)
     radius = max((high - low).length * 0.5, height * 0.5)
@@ -58,7 +64,6 @@ def main():
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
-    scene.render.resolution_percentage = 100
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "Medium High Contrast"
     scene.view_settings.exposure = 0
@@ -90,22 +95,25 @@ def main():
     scene.collection.objects.link(camera)
     scene.camera = camera
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = height * 1.18
     camera_data.lens = 50
 
     os.makedirs(args.output_dir, exist_ok=True)
-    views = {
-        "front": (center.x, center.y - radius * 3.8, center.z + height * 0.06),
-        "three_quarter": (center.x + radius * 2.7, center.y - radius * 2.7, center.z + height * 0.06),
-        "back": (center.x, center.y + radius * 3.8, center.z + height * 0.06),
-    }
-    for view, position in views.items():
-        camera.location = position
-        camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    front_position = (center.x, center.y - radius * 3.8, center.z + height * 0.06)
+    side_position = (center.x + radius * 3.8, center.y, center.z + height * 0.06)
+    views = [
+        ("front", target, front_position, height * 1.18),
+        ("side", target, side_position, height * 1.18),
+        ("three_quarter", target, (center.x + radius * 2.7, center.y - radius * 2.7, center.z + height * 0.06), height * 1.18),
+        ("back", target, (center.x, center.y + radius * 3.8, center.z + height * 0.06), height * 1.18),
+        ("face_closeup", (center.x, center.y, low.z + height * 0.86),
+         (center.x, center.y - radius * 3.8, low.z + height * 0.86), height * 0.34),
+    ]
+    for view, view_target, position, scale in views:
+        aim_camera(camera, view_target, position, scale)
         scene.render.filepath = os.path.join(args.output_dir, f"{args.character}_{view}.png")
         bpy.ops.render.render(write_still=True)
 
-    print(f"Inspection previews written to {args.output_dir}; source GLB was not modified.")
+    print(f"Five neutral diagnostic views written to {args.output_dir}; source GLB was not modified.")
 
 
 if __name__ == "__main__":
