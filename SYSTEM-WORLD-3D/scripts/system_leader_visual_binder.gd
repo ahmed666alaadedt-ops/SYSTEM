@@ -128,7 +128,7 @@ func attach_approved_model(path: String) -> bool:
 func _apply_approved_complexion(root: Node) -> void:
 	var profile: Dictionary = LeaderProfiles.get_profile(leader_id)
 	var skin: Dictionary = profile.get("skin_material", {})
-	var skin_color: Color = skin.get("base_color", Color(0.91, 0.82, 0.75))
+	var skin_color: Color = skin.get("base_color", Color(0.95, 0.89, 0.84))
 	var tagged_surfaces := 0
 	var compatible_surfaces := 0
 	var nodes: Array[Node] = [root]
