@@ -1,6 +1,8 @@
 extends Node3D
 class_name SystemLeaderVisualBinder
 
+const LeaderProfiles = preload("res://scripts/system_leader_character_profiles.gd")
+
 ## Dedicated visual attachment point for the approved Miyar / Adam character assets.
 ## Deliberately does not instantiate generic NPC models as a substitute.
 
@@ -114,12 +116,47 @@ func attach_approved_model(path: String) -> bool:
 	attached_model.rotation_degrees = model_rotation_degrees
 	attached_model.scale = model_scale
 	add_child(attached_model)
+	_apply_approved_complexion(attached_model)
 	model_animation_player = _find_animation_player(attached_model)
 	visual_status = "approved_model_attached"
 	set_meta("system_visual_status", visual_status)
 	set_meta("system_approved_model_path", normalized_path)
 	approved_model_attached.emit(leader_id, attached_model)
 	return true
+
+
+func _apply_approved_complexion(root: Node) -> void:
+	var profile: Dictionary = LeaderProfiles.get_profile(leader_id)
+	var skin: Dictionary = profile.get("skin_material", {})
+	var skin_color: Color = skin.get("base_color", Color(0.91, 0.82, 0.75))
+	var tagged_surfaces := 0
+	var compatible_surfaces := 0
+	var nodes: Array[Node] = [root]
+	while not nodes.is_empty():
+		var current: Node = nodes.pop_back()
+		if current.is_in_group("system_skin_surface") and current is MeshInstance3D:
+			var mesh_instance := current as MeshInstance3D
+			if mesh_instance.mesh != null:
+				tagged_surfaces += 1
+				for surface_index in range(mesh_instance.mesh.get_surface_count()):
+					var source_material := mesh_instance.get_active_material(surface_index)
+					var skin_material: StandardMaterial3D
+					if source_material is StandardMaterial3D:
+						skin_material = (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+					else:
+						skin_material = StandardMaterial3D.new()
+					skin_material.albedo_color = skin_color
+					skin_material.roughness = float(skin.get("roughness", 0.48))
+					mesh_instance.set_surface_override_material(surface_index, skin_material)
+					compatible_surfaces += 1
+		for child in current.get_children():
+			nodes.append(child)
+	var complexion_status := "visual_complexion_applied" if compatible_surfaces > 0 else "skin_surface_tags_missing"
+	set_meta("system_complexion_visual_status", complexion_status)
+	set_meta("system_skin_surface_count", tagged_surfaces)
+	set_meta("system_skin_material_surface_count", compatible_surfaces)
+	root.set_meta("system_complexion_visual_status", complexion_status)
+	root.set_meta("system_skin_surface_count", tagged_surfaces)
 
 
 func has_leader_animation(animation_alias: String) -> bool:
