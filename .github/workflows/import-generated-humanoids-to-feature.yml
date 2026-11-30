@@ -1,0 +1,78 @@
+name: Import verified humanoid generation into the active feature branch
+
+on:
+  push:
+    branches:
+      - feature/npc-autonomous-appearance-world-map-20261130
+    paths:
+      - ".github/workflows/import-generated-humanoids-to-feature.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: import-generated-humanoids-feature
+  cancel-in-progress: false
+
+jobs:
+  import-verified-glb:
+    if: github.ref_name == 'feature/npc-autonomous-appearance-world-map-20261130'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the active feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/npc-autonomous-appearance-world-map-20261130
+
+      - name: Download the already validated Blender artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: system-world-rigged-humanoid-characters
+          repository: ${{ github.repository }}
+          run-id: 46423349827
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-humanoids
+
+      - name: Install the six verified GLB models in both runtime asset locations
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="${RUNNER_TEMP}/verified-humanoids"
+          mkdir -p SYSTEM-WORLD-3D/assets/characters SYSTEM-WORLD/assets/characters
+          names=(
+            SYSTEM_Humanoid_Male.glb
+            SYSTEM_Humanoid_Female.glb
+            SYSTEM_Humanoid_Elder_Male.glb
+            SYSTEM_Humanoid_Elder_Female.glb
+            SYSTEM_Humanoid_Child_Male.glb
+            SYSTEM_Humanoid_Child_Female.glb
+          )
+          for name in "${names[@]}"; do
+            source_file="$(find "$source_dir" -type f -name "$name" -print -quit)"
+            test -n "$source_file"
+            cp "$source_file" "SYSTEM-WORLD-3D/assets/characters/$name"
+            cp "$source_file" "SYSTEM-WORLD/assets/characters/$name"
+            python3 SYSTEM-WORLD/tools/validate_glb.py "SYSTEM-WORLD-3D/assets/characters/$name" --require-skin --require-animation
+            python3 SYSTEM-WORLD/tools/validate_glb.py "SYSTEM-WORLD/assets/characters/$name" --require-skin --require-animation
+          done
+          echo "Imported and revalidated exactly ${#names[@]} generated GLB models."
+
+      - name: Commit generated models to the feature branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_NAME}" != "feature/npc-autonomous-appearance-world-map-20261130" ]]; then
+            echo "Refusing to push humanoid assets outside the approved feature branch." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SYSTEM-WORLD-3D/assets/characters/*.glb SYSTEM-WORLD/assets/characters/*.glb
+          if git diff --cached --quiet; then
+            echo "The validated GLB files are already present."
+            exit 0
+          fi
+          git commit -m "Import validated rigged SYSTEM WORLD humanoid assets"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
