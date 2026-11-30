@@ -2,6 +2,11 @@ name: Validate Miyar and Adam Assistant Interface
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD/**"
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/companion-interface-validation.yml"
   push:
     branches:
       - work/miyar-adam-interface-restoration-20261129
