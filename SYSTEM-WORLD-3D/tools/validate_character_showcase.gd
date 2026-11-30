@@ -383,5 +383,39 @@ func _run_validation() -> void:
 		return
 	print("SYSTEM NPC QA PASS: age groups, family records, safe child rules, dynamic residents and body profiles initialized")
 	society_world.queue_free()
+	var adult_body_profiles := [
+		{"name": "Male Slim", "gender": "male", "body_type": "slim", "expected_width": 0.84},
+		{"name": "Male Athletic", "gender": "male", "body_type": "athletic", "expected_width": 1.08},
+		{"name": "Male Broad", "gender": "male", "body_type": "heavy", "expected_width": 1.24},
+		{"name": "Female Athletic", "gender": "female", "body_type": "athletic", "expected_width": 1.06},
+		{"name": "Female Average", "gender": "female", "body_type": "average", "expected_width": 0.98},
+		{"name": "Female Broad", "gender": "female", "body_type": "heavy", "expected_width": 1.20}
+	]
+	for body_profile in adult_body_profiles:
+		var body_model = character_script.new()
+		get_root().add_child(body_model)
+		body_model.call("configure", {
+			"name": body_profile["name"],
+			"gender": body_profile["gender"],
+			"age_group": "adult",
+			"body_type": body_profile["body_type"],
+			"height_type": "average",
+			"job": "civilian",
+			"city": "بغداد"
+		}, 0)
+		await process_frame
+		var imported_body := body_model.get("imported_model") as Node3D
+		if imported_body == null:
+			push_error("SYSTEM BODY QA: imported GLB missing for " + str(body_profile["name"]))
+			quit(1)
+			return
+		if absf(imported_body.scale.x - float(body_profile["expected_width"])) > 0.001:
+			push_error("SYSTEM BODY QA: wrong body silhouette scale for " + str(body_profile["name"]))
+			quit(1)
+			return
+		print("SYSTEM BODY QA PASS: ", body_profile["name"], " width=", imported_body.scale.x)
+		body_model.queue_free()
+	await process_frame
+	print("SYSTEM BODY QA PASS: all six adult gender-specific silhouette profiles loaded")
 	print("SYSTEM CHARACTER QA PASS: six age/gender character models loaded and inspected")
 	quit(0)
