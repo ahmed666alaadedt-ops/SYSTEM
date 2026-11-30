@@ -106,6 +106,162 @@ def enable_cinematic_mesh_resolution():
 
     base.uv_sphere = detailed_uv_sphere
     base.capsule = detailed_capsule
+    global _ORIGINAL_BUILD_BODY, _ORIGINAL_FACE_AND_HAIR, _ORIGINAL_ADD_CLOTHES
+    _ORIGINAL_BUILD_BODY = base.build_body
+    _ORIGINAL_FACE_AND_HAIR = base.add_face_and_hair
+    _ORIGINAL_ADD_CLOTHES = base.add_clothes
+    base.build_body = _cinematic_build_body
+    base.add_face_and_hair = _cinematic_face_and_hair
+    base.add_clothes = _cinematic_clothes
+
+
+
+
+ACTIVE_PROFILE = None
+
+
+def _cinematic_build_body(name, female=False):
+    body = _ORIGINAL_BUILD_BODY(name, female)
+    profile = ACTIVE_PROFILE or {}
+    torso_width = 0.88 if profile.get("id") == "miyar" else 0.93
+    head_width = 0.90 if profile.get("id") == "miyar" else 0.92
+    head_height = 0.86 if profile.get("id") == "miyar" else 0.88
+    for vertex in body.data.vertices:
+        x, y, z = vertex.co
+        if 1.10 < y < 1.62 and abs(x) < 0.27:
+            vertex.co.x *= torso_width
+        head_weight = max(0.0, min(1.0, (y - 1.63) / 0.11))
+        if head_weight > 0.0:
+            factor_x = 1.0 - (1.0 - head_width) * head_weight
+            factor_y = 1.0 - (1.0 - head_height) * head_weight
+            vertex.co.x *= factor_x
+            vertex.co.y = 1.82 + (y - 1.82) * factor_y
+            vertex.co.z *= 1.0 - 0.08 * head_weight
+    body.data.update()
+    return body
+
+
+def _add_hair_chain(name, points, radius, material):
+    result = []
+    for index in range(len(points) - 1):
+        taper = 1.0 - 0.12 * index / max(1, len(points) - 2)
+        result.append(base.capsule(
+            f"{name}_Hair_{index:02d}", points[index], points[index + 1],
+            radius * taper, material, 24
+        ))
+    return result
+
+
+def _cinematic_face_and_hair(name, female=False):
+    parts = _ORIGINAL_FACE_AND_HAIR(name, female)
+    profile = ACTIVE_PROFILE or {}
+    retained = []
+    for obj in parts:
+        lowered = obj.name.lower()
+        if "hair" in lowered:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            continue
+        if any(token in lowered for token in ("eyewhite", "iris", "pupil", "eyegl", "eyebrow", "eyelid", "nos", "mouth", "ear")):
+            obj.location.x *= 0.92
+            obj.location.y = 1.82 + (obj.location.y - 1.82) * 0.92
+            obj.location.z *= 0.92
+            obj.scale *= 0.90
+        retained.append(obj)
+
+    hair = base.HAIR
+    hair_parts = []
+    hair_parts.append(base.uv_sphere(
+        name + "_HairCap", (0.0, 1.955, 0.012),
+        (0.132, 0.060, 0.122), hair, 32, 24
+    ))
+    if profile.get("id") == "miyar":
+        # Long, centre-parted, softly waved dark hair framing both sides of the face.
+        hair_parts.append(base.uv_sphere(
+            name + "_HairBackMass", (0.0, 1.63, 0.105),
+            (0.132, 0.285, 0.075), hair, 28, 20
+        ))
+        for side in (-1, 1):
+            for strand in range(3):
+                offset = strand * 0.012
+                points = [
+                    (side * (0.105 + offset), 1.94, 0.015),
+                    (side * (0.132 + offset), 1.83, -0.035),
+                    (side * (0.145 + offset), 1.70, -0.020),
+                    (side * (0.125 + offset), 1.55, 0.005),
+                    (side * (0.150 + offset), 1.39, 0.030),
+                ]
+                hair_parts.extend(_add_hair_chain(name + f"_LongWave_{side}_{strand}", points, 0.026 - strand * 0.002, hair))
+            back_points = [
+                (side * 0.085, 1.91, 0.075),
+                (side * 0.125, 1.77, 0.105),
+                (side * 0.135, 1.60, 0.115),
+                (side * 0.115, 1.43, 0.105),
+                (side * 0.145, 1.28, 0.085),
+            ]
+            hair_parts.extend(_add_hair_chain(name + f"_BackWave_{side}", back_points, 0.030, hair))
+    else:
+        # Short, textured, side-swept waves with neat temples and a natural hairline.
+        hair_parts.append(base.uv_sphere(
+            name + "_HairBackMass", (0.0, 1.83, 0.075),
+            (0.126, 0.145, 0.065), hair, 28, 20
+        ))
+        for index in range(7):
+            x = -0.105 + index * 0.035
+            points = [
+                (x, 1.985, 0.005),
+                (x + 0.020, 1.955, -0.045),
+                (x + 0.045, 1.910, -0.092),
+                (x + 0.055, 1.875, -0.105),
+            ]
+            hair_parts.extend(_add_hair_chain(name + f"_Sweep_{index}", points, 0.020, hair))
+        for side in (-1, 1):
+            points = [
+                (side * 0.125, 1.91, 0.015),
+                (side * 0.145, 1.85, -0.015),
+                (side * 0.142, 1.78, 0.005),
+            ]
+            hair_parts.extend(_add_hair_chain(name + f"_Temple_{side}", points, 0.020, hair))
+    return retained + hair_parts
+
+
+def _cinematic_clothes(name):
+    parts = _ORIGINAL_ADD_CLOTHES(name)
+    profile = ACTIVE_PROFILE or {}
+    for obj in parts:
+        lowered = obj.name.lower()
+        if "jacket" in lowered:
+            obj.scale.x *= 0.88
+            obj.scale.z *= 0.94
+        elif "sleeve" in lowered:
+            obj.scale *= 0.90
+        elif "trousers" in lowered:
+            obj.scale.x *= 0.88
+        elif "glove" in lowered:
+            obj.scale *= 0.92
+    accent_color = profile.get("accent", (0.08, 0.35, 0.95))
+    accent = base.material(
+        name + " - emissive suit piping", accent_color, 0.28, 0.28
+    )
+    shader = accent.node_tree.nodes.get("Principled BSDF")
+    if shader:
+        if "Emission Color" in shader.inputs:
+            shader.inputs["Emission Color"].default_value = (*accent_color, 1.0)
+        if "Emission Strength" in shader.inputs:
+            shader.inputs["Emission Strength"].default_value = 0.65
+    for side in (-1, 1):
+        parts.append(base.capsule(
+            name + f"_NeonCollarPipe_{side}",
+            (side * 0.105, 1.57, -0.142),
+            (side * 0.165, 1.20, -0.132),
+            0.0065, accent, 16
+        ))
+        parts.append(base.capsule(
+            name + f"_NeonCollarShoulder_{side}",
+            (side * 0.12, 1.55, -0.105),
+            (side * 0.27, 1.49, -0.075),
+            0.006, accent, 16
+        ))
+    return parts
 
 
 def apply_profile(profile):
@@ -121,6 +277,8 @@ def apply_profile(profile):
 
 
 def generate(profile, output):
+    global ACTIVE_PROFILE
+    ACTIVE_PROFILE = profile
     apply_profile(profile)
     timed_call(
         "generate_character:" + profile["id"],
@@ -190,9 +348,10 @@ def main():
             "file_name": "SYSTEM_Mayar", "female": True,
             "role": "Hunter Guild leader and world guide",
             "skin": (0.91, 0.82, 0.75), "hair": (0.035, 0.018, 0.014),
-            "cloth": (0.025, 0.12, 0.24), "trim": (0.72, 0.48, 0.16),
+            "cloth": (0.010, 0.014, 0.026), "trim": (0.30, 0.045, 0.78),
+            "accent": (0.42, 0.08, 0.98),
             "pants": (0.045, 0.055, 0.075), "shoes": (0.025, 0.018, 0.015),
-            "iris": (0.12, 0.24, 0.30), "lips": (0.48, 0.20, 0.19),
+            "iris": (0.18, 0.09, 0.045), "lips": (0.48, 0.20, 0.19),
             "face_width": 0.96, "face_center_y": 1.82, "face_height": 1.02,
             "hair_width": 1.04, "hair_height": 1.04,
         },
@@ -201,9 +360,10 @@ def main():
             "file_name": "SYSTEM_Adam", "female": False,
             "role": "Power Tower leader and world guide",
             "skin": (0.92, 0.84, 0.77), "hair": (0.012, 0.010, 0.009),
-            "cloth": (0.055, 0.075, 0.12), "trim": (0.68, 0.16, 0.12),
+            "cloth": (0.012, 0.018, 0.032), "trim": (0.05, 0.38, 0.88),
+            "accent": (0.035, 0.42, 1.0),
             "pants": (0.025, 0.032, 0.045), "shoes": (0.012, 0.012, 0.014),
-            "iris": (0.16, 0.10, 0.055), "lips": (0.40, 0.19, 0.17),
+            "iris": (0.11, 0.075, 0.045), "lips": (0.40, 0.19, 0.17),
             "face_width": 1.04, "face_center_y": 1.82, "face_height": 0.98,
             "hair_width": 0.96, "hair_height": 0.96,
         },
