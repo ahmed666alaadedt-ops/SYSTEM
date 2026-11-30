@@ -1,10 +1,22 @@
 name: Validate SYSTEM WORLD Canonical Godot Runtime
 
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - feature/system-cinematic-world-intro-20261128
+      - feature/godot-miyar-hunter-guild-ui-20261128
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/canonical-godot-validation.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "SYSTEM-WORLD/**"
       - ".github/workflows/canonical-godot-validation.yml"
@@ -17,10 +29,27 @@ jobs:
   validate-canonical-project:
     name: Import and headless-launch canonical Godot project
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Checkout SYSTEM
         uses: actions/checkout@v4
+
+      - name: Set up Node.js for cinematic assistant assets
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache Ara 3D Gen CC0 character data
+        uses: actions/cache@v4
+        with:
+          path: SYSTEM-WORLD/.ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate high and mobile Mayar and Adam GLB assets
+        env:
+          ARA3D_VERSION: 0.9.0
+          ARA3D_CACHE: ${{ github.workspace }}/SYSTEM-WORLD/.ara3d-cache
+        run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
 
       - name: Download Godot 4.3 stable
         shell: bash
@@ -70,6 +99,16 @@ jobs:
           set -o pipefail
           "$GODOT" --headless --editor --path "$PROJECT" --import \
             2>&1 | tee "$RUNNER_TEMP/canonical-godot-import.log"
+
+      - name: Validate original geometry coverage across all four worlds
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" \
+            --script res://tools/validate_cinematic_world_coverage.gd \
+            2>&1 | tee "$RUNNER_TEMP/cinematic-world-coverage.log"
 
       - name: Validate Android marketplace bridge protocol and request correlation
         shell: bash
@@ -203,6 +242,7 @@ jobs:
           path: |
             ${{ runner.temp }}/canonical-godot-import.log
             ${{ runner.temp }}/canonical-godot-runtime.log
+            ${{ runner.temp }}/cinematic-world-coverage.log
             ${{ runner.temp }}/geography-anchor-runtime.log
             ${{ runner.temp }}/baghdad-star-gate-runtime.log
             ${{ runner.temp }}/terrain-cell-streaming.log

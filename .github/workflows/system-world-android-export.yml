@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - feature/godot-miyar-hunter-guild-ui-20261128
     paths:
       - "SYSTEM-WORLD/**"
       - ".github/workflows/system-world-android-export.yml"
@@ -21,6 +22,23 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js for cinematic assistant assets
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache Ara 3D Gen CC0 character data
+        uses: actions/cache@v4
+        with:
+          path: SYSTEM-WORLD/.ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate high and mobile Mayar and Adam GLB assets
+        env:
+          ARA3D_VERSION: 0.9.0
+          ARA3D_CACHE: ${{ github.workspace }}/SYSTEM-WORLD/.ara3d-cache
+        run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -129,8 +147,20 @@ jobs:
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
-          "$GODOT" --headless --editor --path "$PROJECT" --import
-          "$GODOT" --headless --path "$PROJECT" --quit-after 10
+          IMPORT_LOG="$RUNNER_TEMP/system-world-import.log"
+          set +e
+          "$GODOT" --headless --editor --path "$PROJECT" --import 2>&1 | tee "$IMPORT_LOG"
+          import_status="${PIPESTATUS[0]}"
+          set -e
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$IMPORT_LOG"; then exit 1; fi
+          if [ "$import_status" -ne 0 ]; then exit "$import_status"; fi
+          RUNTIME_LOG="$RUNNER_TEMP/system-world-runtime.log"
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --quit-after 10 2>&1 | tee "$RUNTIME_LOG"
+          runtime_status="${PIPESTATUS[0]}"
+          set -e
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNTIME_LOG"; then exit 1; fi
+          if [ "$runtime_status" -ne 0 ]; then exit "$runtime_status"; fi
 
       - name: Verify Android export prerequisites
         shell: bash
@@ -154,6 +184,10 @@ jobs:
           "$GODOT" --headless --verbose --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" "$PROJECT/build/SYSTEM-WORLD-debug.apk" \
             2>&1 | tee "$RUNNER_TEMP/system-world-android-export.log"
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNNER_TEMP/system-world-android-export.log"; then
+            echo "Godot export reported script parse/load errors."
+            exit 1
+          fi
           test -s "$PROJECT/build/SYSTEM-WORLD-debug.apk"
           sha256sum "$PROJECT/build/SYSTEM-WORLD-debug.apk"
           ls -lh "$PROJECT/build/SYSTEM-WORLD-debug.apk"

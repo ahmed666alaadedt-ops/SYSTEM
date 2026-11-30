@@ -11,6 +11,8 @@ const NPCThreatReceiverScript = preload("res://scripts/npc_threat_receiver.gd")
 const WORLD_ID := 2
 const MAX_VISIBLE_CIVILIANS := 32
 const WALK_SPEED := 1.45
+const WALK_ACCELERATION := 3.6
+const TURN_SPEED := 7.5
 const ARRIVAL_DISTANCE := 0.65
 const RESIDENT_REFRESH_SECONDS := 3.0
 const SERVICE_SPEED := 8.0
@@ -163,15 +165,20 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	# Give residents stable, reproducible visual variety while preserving any
 	# explicit appearance data already stored on their society profile.
 	var appearance_seed := absi(npc_id.hash())
+	var resident_age := float(visual_profile.get("age", 30.0))
+	var elder_hair_colors := ["gray", "silver", "white", "brown"]
+	var adult_body_types := ["slim", "average", "athletic", "heavy", "muscular"]
+	var age_appropriate_body_types := ["slim", "average"] if resident_age < 18.0 else (["slim", "average", "heavy"] if resident_age >= 65.0 else adult_body_types)
 	var appearance_defaults := {
 		"gender": "female" if posmod(appearance_seed, 2) == 1 else "male",
-		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(appearance_seed / 3, 4)],
-		"hair_color": ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
-		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(appearance_seed / 7, 5)],
-		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(appearance_seed / 11, 7)],
-		"body_type": ["slim", "average", "athletic", "heavy", "muscular"][posmod(appearance_seed / 13, 5)],
-		"height_type": ["short", "average", "tall"][posmod(appearance_seed / 17, 3)],
-		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)]
+		"enable_idle_blink": true,
+		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(floori(float(appearance_seed) / 3.0), 4)],
+		"hair_color": elder_hair_colors[posmod(floori(float(appearance_seed) / 5.0), elder_hair_colors.size())] if resident_age >= 65.0 else ["black", "brown", "blonde", "gray", "red"][posmod(floori(float(appearance_seed) / 5.0), 5)],
+		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(floori(float(appearance_seed) / 7.0), 5)],
+		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(floori(float(appearance_seed) / 11.0), 7)],
+		"body_type": age_appropriate_body_types[posmod(floori(float(appearance_seed) / 13.0), age_appropriate_body_types.size())],
+		"height_type": ["short", "average", "tall"][posmod(floori(float(appearance_seed) / 17.0), 3)],
+		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(floori(float(appearance_seed) / 19.0), 13)]
 	}
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
@@ -190,6 +197,7 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 		"phase": float(absi(npc_id.hash()) % 100) * 0.1,
 		"walking": false,
 		"animation_walking": false,
+		"current_speed": 0.0,
 		"seed": seed_index
 	}
 
@@ -218,6 +226,8 @@ func _location_for_action(npc: Dictionary, action: String, seed_index: int) -> V
 	match action:
 		"work":
 			return anchor + Vector3(block_x + 42.0, 0.0, block_z - 18.0)
+		"school":
+			return anchor + Vector3(block_x - 22.0, 0.0, block_z + 34.0)
 		"eat", "drink":
 			return anchor + Vector3(block_x + 18.0, 0.0, block_z + 26.0)
 		"socialize", "family":
@@ -238,12 +248,22 @@ func _set_pedestrian_destination(npc_id: String, npc: Dictionary) -> void:
 		return
 	record["destination"] = target
 	var actor := record["actor"] as Node3D
-	if is_instance_valid(navigation_manager) and navigation_manager.has_method("find_pedestrian_path"):
-		record["path"] = navigation_manager.call("find_pedestrian_path", str(record.get("city_name", "Baghdad")), actor.position, target)
-	else:
-		record["path"] = _build_city_block_path(actor.position, target)
-	record["walking"] = true
+	record["path"] = _find_pedestrian_route(str(record.get("city_name", "Baghdad")), actor.position, target)
+	record["walking"] = not record["path"].is_empty()
 	pedestrians[npc_id] = record
+
+
+func _find_pedestrian_route(city_name: String, start: Vector3, target: Vector3) -> Array[Vector3]:
+	var route: Array[Vector3] = []
+	if is_instance_valid(navigation_manager) and navigation_manager.has_method("find_pedestrian_path"):
+		var result: Variant = navigation_manager.call("find_pedestrian_path", city_name, start, target)
+		if result is Array:
+			for waypoint in result:
+				if waypoint is Vector3:
+					route.append(waypoint)
+	if route.is_empty() and start.distance_to(target) > ARRIVAL_DISTANCE:
+		route = _build_city_block_path(start, target)
+	return route
 
 ## Called by a trusted hit/threat detector when a visible civilian NPC is attacked.
 ## Minors evade farther toward safety; adults adopt a defensive stance and retreat.
@@ -271,9 +291,11 @@ func notify_npc_attacked(npc_id: String, attacker_global_position: Vector3) -> b
 	var safe_global_target := actor.global_position + away.normalized() * retreat_distance
 	var safe_local_target := to_local(safe_global_target)
 	record["destination"] = safe_local_target
-	record["path"] = _build_city_block_path(actor.position, safe_local_target)
-	record["walking"] = true
-	record["animation_walking"] = true
+	record["path"] = _find_pedestrian_route(str(record.get("city_name", "Baghdad")), actor.position, safe_local_target)
+	record["walking"] = not record["path"].is_empty()
+	# The threat response starts with a defensive/evasion pose; let the next
+	# movement tick switch the body into its actual walk/run cycle.
+	record["animation_walking"] = false
 	pedestrians[npc_id] = record
 	npc_defensive_response.emit(npc_id, "evade_to_safety" if is_minor else "defend_and_retreat")
 	return true
@@ -296,6 +318,7 @@ func _update_pedestrians(delta: float) -> void:
 			continue
 		var path: Array = record.get("path", [])
 		var walking := not path.is_empty()
+		var current_speed := float(record.get("current_speed", 0.0))
 		if walking:
 			var target: Vector3 = path[0]
 			var direction := target - actor.position
@@ -304,7 +327,7 @@ func _update_pedestrians(delta: float) -> void:
 				path.pop_front()
 			else:
 				var step := direction.normalized()
-				var candidate := actor.position + step * WALK_SPEED * delta
+				var candidate := actor.position + step * current_speed * delta
 				for other_id in pedestrians.keys():
 					if str(other_id) == str(npc_id):
 						continue
@@ -319,13 +342,20 @@ func _update_pedestrians(delta: float) -> void:
 						away.y = 0.0
 						if away.length() > 0.01:
 							step = (step + away.normalized() * 0.85).normalized()
-							candidate = actor.position + step * WALK_SPEED * delta
+							candidate = actor.position + step * current_speed * delta
 						if candidate.distance_to(other_actor.position) < 0.62:
 							step = Vector3.ZERO
-						break
-				if step.length() > 0.01:
+							break
+				var desired_speed := WALK_SPEED if step.length() > 0.01 else 0.0
+				current_speed = move_toward(current_speed, desired_speed, WALK_ACCELERATION * delta)
+				candidate = actor.position + step * current_speed * delta
+				if step.length() > 0.01 and current_speed > 0.01:
 					actor.position = candidate
-					actor.rotation.y = atan2(step.x, step.z)
+					var target_yaw := atan2(step.x, step.z)
+					actor.rotation.y = lerp_angle(actor.rotation.y, target_yaw, 1.0 - exp(-TURN_SPEED * delta))
+		else:
+			current_speed = move_toward(current_speed, 0.0, WALK_ACCELERATION * delta)
+		record["current_speed"] = current_speed
 		record["path"] = path
 		record["walking"] = not path.is_empty()
 		var visual: Node = record.get("visual")
@@ -407,8 +437,38 @@ func _update_service_units(delta: float) -> void:
 		service_units[index] = unit
 
 func get_visible_population_status() -> Dictionary:
+	var visible_children := 0
+	var visible_adults := 0
+	var visible_elders := 0
+	var imported_glb_models := 0
+	var procedural_fallback_models := 0
+	var walking_civilians := 0
+	for npc_id in pedestrians.keys():
+		var record: Dictionary = pedestrians[npc_id]
+		var visual := record.get("visual") as Node
+		if not is_instance_valid(visual):
+			continue
+		match str(visual.get("age_group")):
+			"child":
+				visible_children += 1
+			"elder":
+				visible_elders += 1
+			_:
+				visible_adults += 1
+		if is_instance_valid(visual.get("imported_model")):
+			imported_glb_models += 1
+		else:
+			procedural_fallback_models += 1
+		if not record.get("path", []).is_empty():
+			walking_civilians += 1
 	return {
 		"visible_civilians": pedestrians.size(),
+		"visible_children": visible_children,
+		"visible_adults": visible_adults,
+		"visible_elders": visible_elders,
+		"imported_glb_models": imported_glb_models,
+		"procedural_fallback_models": procedural_fallback_models,
+		"walking_civilians": walking_civilians,
 		"active_emergency_units": service_units.size(),
 		"movement_model": "lightweight_city_block_waypoints",
 		"navigation_mesh_connected": false,

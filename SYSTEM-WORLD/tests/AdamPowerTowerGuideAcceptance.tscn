@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_adam_power_tower_guide.gd" id="1"]
+
+[node name="AdamPowerTowerGuideAcceptance" type="Node"]
+script = ExtResource("1")

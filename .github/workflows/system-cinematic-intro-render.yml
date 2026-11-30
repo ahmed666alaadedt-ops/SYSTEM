@@ -1,0 +1,102 @@
+name: Render SYSTEM Cinematic Intro Draft
+
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - feature/godot-miyar-hunter-guild-ui-20261128
+    paths:
+      - "SYSTEM-WORLD/scripts/system_cinematic_intro_director.gd"
+      - "SYSTEM-WORLD/scenes/system_cinematic_intro.tscn"
+      - "SYSTEM-WORLD/scripts/world_manager.gd"
+      - "SYSTEM-WORLD/scripts/npc_character_model.gd"
+      - "SYSTEM-WORLD/scripts/modern_world_region_manager.gd"
+      - "SYSTEM-WORLD/scripts/historical_world_manager.gd/**"
+      - "SYSTEM-WORLD/scripts/fantasy_world_manager.gd"
+      - "SYSTEM-WORLD/scripts/greed_island_manager.gd"
+      - ".github/workflows/system-cinematic-intro-render.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-cinematic-intro:
+    name: Render and validate four-world cinematic draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout SYSTEM branch
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3 stable
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
+
+      - name: Install headless display and video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Import canonical project
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$GODOT" --headless --editor --path "$GITHUB_WORKSPACE/SYSTEM-WORLD" --import
+
+      - name: Render cinematic scene at 1080p and 30 FPS
+        shell: bash
+        run: |
+          set -o pipefail
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          xvfb-run -a "$GODOT" --path "$PROJECT" --resolution 1920x1080 \
+            --fixed-fps 30 --write-movie "$RUNNER_TEMP/system_intro_pass.avi" \
+            res://scenes/system_cinematic_intro.tscn \
+            2>&1 | tee "$RUNNER_TEMP/system-cinematic-render.log"
+          test -s "$RUNNER_TEMP/system_intro_pass.avi"
+
+      - name: Encode and validate MP4 draft
+        shell: bash
+        run: |
+          ffmpeg -y -i "$RUNNER_TEMP/system_intro_pass.avi" \
+            -an -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p \
+            -r 30 -movflags +faststart "$RUNNER_TEMP/SYSTEM_Cinematic_Intro_DRAFT.mp4"
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=width,height,r_frame_rate,codec_name \
+            -show_entries format=duration,size -of json \
+            "$RUNNER_TEMP/SYSTEM_Cinematic_Intro_DRAFT.mp4" \
+            | tee "$RUNNER_TEMP/system-cinematic-mp4-probe.json"
+          python3 - "$RUNNER_TEMP/system-cinematic-mp4-probe.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          video = data["streams"][0]
+          duration = float(data["format"]["duration"])
+          assert video["codec_name"] == "h264", video
+          assert video["width"] == 1920 and video["height"] == 1080, video
+          assert video["r_frame_rate"] == "30/1", video
+          assert duration >= 48.0, f"Unexpectedly short render: {duration:.2f}s"
+          print(f"Draft MP4 validated: {duration:.2f}s, 1920x1080, 30 FPS, H.264.")
+          PY
+
+      - name: Upload review-only cinematic draft
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-Cinematic-Intro-DRAFT
+          path: |
+            ${{ runner.temp }}/SYSTEM_Cinematic_Intro_DRAFT.mp4
+            ${{ runner.temp }}/system-cinematic-render.log
+            ${{ runner.temp }}/system-cinematic-mp4-probe.json
+          if-no-files-found: warn
+          retention-days: 14

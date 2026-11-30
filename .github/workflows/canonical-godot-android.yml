@@ -1,5 +1,9 @@
 name: Build SYSTEM WORLD Canonical Android APK
 
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
@@ -10,6 +14,7 @@ on:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
+      - feature/godot-miyar-hunter-guild-ui-20261128
     paths:
       - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD/tools/**"
@@ -36,6 +41,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js for cinematic assistant characters
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache Ara 3D Gen character data
+        uses: actions/cache@v4
+        with:
+          path: SYSTEM-WORLD/.ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate cinematic Mayar and Adam GLB models
+        env:
+          ARA3D_VERSION: 0.9.0
+          ARA3D_CACHE: ${{ github.workspace }}/SYSTEM-WORLD/.ara3d-cache
+        run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
 
       - name: Download verified Baghdad OSM cell pack
         if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
@@ -319,9 +341,18 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           mkdir -p "$RUNNER_TEMP/system-world-export"
+          EXPORT_LOG="$RUNNER_TEMP/system-world-export/export.log"
+          set +e
           "$GODOT" --headless --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" \
-            "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+            "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk" 2>&1 | tee "$EXPORT_LOG"
+          godot_status="${PIPESTATUS[0]}"
+          set -e
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$EXPORT_LOG"; then
+            echo "Godot export reported script parse/load errors."
+            exit 1
+          fi
+          if [ "$godot_status" -ne 0 ]; then exit "$godot_status"; fi
           test -s "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
           ls -lh "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
           sha256sum "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
@@ -342,6 +373,7 @@ jobs:
           path: |
             ${{ runner.temp }}/system-world-import.log
             ${{ runner.temp }}/system-world-runtime.log
+            ${{ runner.temp }}/system-world-export/export.log
             ${{ runner.temp }}/system-companion-runtime.log
             ${{ runner.temp }}/system-npc-society-runtime.log
             ${{ runner.temp }}/hunter-tower-recruitment.log

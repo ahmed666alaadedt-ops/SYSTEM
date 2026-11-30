@@ -1,0 +1,4 @@
+# Generated cinematic assistant GLB files (rebuild with tools/generate_assistant_characters.sh)
+assets/characters/assistants/
+.ara3d-cache/
+.assistant-character-build/

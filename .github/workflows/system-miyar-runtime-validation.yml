@@ -1,0 +1,72 @@
+name: Validate Miyar Guild Leader Runtime
+
+concurrency:
+  group: system-world-ci-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - feature/godot-miyar-hunter-guild-ui-20261128
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/system-miyar-runtime-validation.yml"
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD/**"
+      - ".github/workflows/system-miyar-runtime-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  miyar-runtime-acceptance:
+    name: Godot 4.3 Miyar spawn and interaction acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout SYSTEM
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for Ara 3D Gen
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache CC0 MakeHuman character data
+        uses: actions/cache@v4
+        with:
+          path: SYSTEM-WORLD/.ara3d-cache
+          key: ara3d-data-0.9.0
+
+      - name: Generate cinematic Mayar and Adam characters
+        env:
+          ARA3D_VERSION: 0.9.0
+          ARA3D_CACHE: ${{ github.workspace }}/SYSTEM-WORLD/.ara3d-cache
+        run: bash SYSTEM-WORLD/tools/generate_assistant_characters.sh
+
+      - name: Download Godot 4.3 stable
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import and parse canonical Godot project
+        run: godot --headless --editor --path SYSTEM-WORLD --import --quit
+
+      - name: Verify Miyar lobby spawn, identity and interaction UI
+        run: godot --headless --path SYSTEM-WORLD res://tests/MiyarGuildLeaderAcceptance.tscn
+
+      - name: Verify Adam Power Tower guide, live character and manager integration
+        run: godot --headless --path SYSTEM-WORLD res://tests/AdamPowerTowerGuideAcceptance.tscn
+
+      - name: Upload validated cinematic assistant character models
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-world-mayar-adam-cinematic-characters
+          path: SYSTEM-WORLD/assets/characters/assistants/
+          if-no-files-found: warn
+          retention-days: 30
