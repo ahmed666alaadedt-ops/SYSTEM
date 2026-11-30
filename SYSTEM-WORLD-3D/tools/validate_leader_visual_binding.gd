@@ -99,7 +99,7 @@ func _run() -> void:
 			if not bool(model.call("apply_system_outfit", {}, world_id, "identity_signature")):
 				_fail(str(spec.name) + " cannot activate outfit geometry for world " + world_id)
 				return
-			var active_group := "system_outfit_" + world_id
+			var active_group: String = "system_outfit_" + str(world_id)
 			if _count_visible_group_meshes(model, active_group) < 1:
 				_fail(str(spec.name) + " has no visible garment meshes for world " + world_id)
 				return
