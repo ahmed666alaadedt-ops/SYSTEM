@@ -725,7 +725,7 @@ def generate_character(name, female, output, age_group="adult"):
     blend=os.path.join(output,name+".blend")
     glb=os.path.join(output,name+".glb")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_skins=True,export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=glb,export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True,export_skins=True,export_apply=True,export_extras=True)
     print("GENERATED_CHARACTER",name,glb)
 
 def main():
