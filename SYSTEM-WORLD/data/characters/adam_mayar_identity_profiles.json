@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "purpose": "Canonical visual identity references for the named SYSTEM WORLD characters Adam and Mayar. These profiles guide their dedicated character variants and must not replace the six reusable humanoid body templates.",
+  "source_references": [
+    {
+      "file_id": "file_0000000002148210bd44130d2b5b565a",
+      "library_name": "بطل مدرّع بتقنية مستقبلية مضيئة.png",
+      "role": "Adam character face, hair, body silhouette and armor design"
+    },
+    {
+      "file_id": "file_00000000c6648210b4b837fd6dd480a2",
+      "library_name": "واجهة عالم النظام: ميار المختارة.png",
+      "role": "Original Adam selection portrait and Mayar face, hair, costume and silhouette"
+    },
+    {
+      "file_id": "file_00000000e10881f4a73e1953efc4e3fa",
+      "library_name": "ثنائي رومانسي أمام مبنى تاريخي.png",
+      "role": "Original paired photographic face reference for Adam and Mayar"
+    }
+  ],
+  "characters": {
+    "adam": {
+      "display_name": "آدم",
+      "age_appearance": "young adult",
+      "face_reference": "dark tousled medium-length hair, defined dark eyebrows, focused dark eyes, straight nose, short neat dark beard and moustache, serious calm expression",
+      "body": "athletic adult male proportions; preserve the approved face and silhouette rather than generic NPC variation",
+      "hair": "deep dark brown to black, layered and naturally tousled",
+      "outfit": {
+        "style": "black and charcoal futuristic tactical-fantasy armor",
+        "materials": ["matte black cloth", "dark metallic plates", "brushed gold trim", "cyan emissive accents"],
+        "features": ["raised high collar", "structured shoulder armor", "layered chest armor", "armored forearms and gloves", "utility belt", "reinforced trousers and boots", "long coat or cape panels"],
+        "chest_mark": "SYSTEM emblem with restrained cyan glow"
+      },
+      "palette": {
+        "primary": "#101722",
+        "secondary": "#202B3A",
+        "metal": "#B58A45",
+        "emissive": "#29D9FF"
+      }
+    },
+    "mayar": {
+      "display_name": "ميار",
+      "age_appearance": "young adult",
+      "face_reference": "soft oval feminine face, fair-to-medium natural skin tone, dark expressive eyes, defined brows, delicate nose, natural rosy lips, calm confident friendly expression",
+      "body": "adult feminine proportions; preserve the approved face and silhouette rather than generic NPC variation",
+      "hair": "long dark brown to black hair, full and softly wavy, face-framing strands",
+      "outfit": {
+        "style": "elegant black-and-gold futuristic fantasy armor dress",
+        "materials": ["black satin-like fabric", "brushed gold filigree", "dark metallic details", "translucent ice-blue and white cape fabric"],
+        "features": ["fitted armored bodice", "gold decorative edging", "long flowing cape sleeves", "elegant leg armor or boots", "subtle earrings and jewelry"]
+      },
+      "palette": {
+        "primary": "#10141D",
+        "secondary": "#26384B",
+        "metal": "#C9A45B",
+        "fabric": "#B9E9F4",
+        "emissive": "#42CFF5"
+      }
+    }
+  },
+  "implementation_rules": [
+    "Use the three original image references above; do not invent replacement identities.",
+    "The paired photograph guides face likeness; the standalone Adam render and character-selection screen guide the SYSTEM fantasy styling.",
+    "Keep Adam and Mayar as named character variants separate from the six generic body templates.",
+    "Do not mark a character visually complete until rendered Blender previews are compared against the original references.",
+    "Keep all existing rig, animation and six-template assets; no destructive replacement."
+  ]
+}
