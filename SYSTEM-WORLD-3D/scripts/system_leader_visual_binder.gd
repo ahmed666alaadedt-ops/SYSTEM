@@ -220,7 +220,7 @@ func _contains_character_mesh(root: Node) -> bool:
 
 
 func _contains_character_skeleton(root: Node) -> bool:
-	if root is Skeleton3D:
+	if root is Skeleton3D and (root as Skeleton3D).get_bone_count() > 0:
 		return true
 	for child in root.get_children():
 		if _contains_character_skeleton(child):
