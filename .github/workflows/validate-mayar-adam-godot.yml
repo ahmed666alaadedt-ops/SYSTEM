@@ -12,6 +12,8 @@ on:
       - "SYSTEM-WORLD-3D/scenes/adam_character.tscn"
       - "SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd"
       - "SYSTEM-WORLD-3D/scripts/adam_personality_controller.gd"
+      - "SYSTEM-WORLD-3D/scripts/world_data.gd"
+      - "SYSTEM-WORLD-3D/scripts/world_data.gdworld_data.gd"
       - "SYSTEM-WORLD-3D/tools/validate_assistant_scenes.gd"
       - ".github/workflows/validate-mayar-adam-godot.yml"
 
