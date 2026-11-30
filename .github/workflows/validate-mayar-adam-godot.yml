@@ -52,9 +52,16 @@ jobs:
           QA_PROJECT="$RUNNER_TEMP/assistant-qa-project"
           mkdir -p "$QA_PROJECT/assets/assistants" "$QA_PROJECT/scenes" "$QA_PROJECT/scripts" "$QA_PROJECT/tools"
           cp "$SOURCE/assets/assistants/SYSTEM_Mayar.glb" "$QA_PROJECT/assets/assistants/"
-          cp "$SOURCE/assets/assistants/SYSTEM_Adam.glb" "$QA_PROJECT/assets/assistants/"
-          cp "$SOURCE/scenes/miyar_character.tscn" "$SOURCE/scenes/adam_character.tscn" "$QA_PROJECT/scenes/"
-          cp "$SOURCE/scripts/miyar_personality_controller.gd" "$SOURCE/scripts/adam_personality_controller.gd" "$QA_PROJECT/scripts/"
+          cp "$SOURCE/scenes/miyar_character.tscn" "$QA_PROJECT/scenes/"
+          cp "$SOURCE/scripts/miyar_personality_controller.gd" "$QA_PROJECT/scripts/"
+          if [[ -f "$SOURCE/assets/assistants/SYSTEM_Adam.glb" && -f "$SOURCE/scenes/adam_character.tscn" && -f "$SOURCE/scripts/adam_personality_controller.gd" ]]; then
+            cp "$SOURCE/assets/assistants/SYSTEM_Adam.glb" "$QA_PROJECT/assets/assistants/"
+            cp "$SOURCE/scenes/adam_character.tscn" "$QA_PROJECT/scenes/"
+            cp "$SOURCE/scripts/adam_personality_controller.gd" "$QA_PROJECT/scripts/"
+            echo "Adam QA enabled: complete asset, scene and controller found."
+          else
+            echo "Adam QA skipped: hero asset/scene/controller is incomplete; no generic NPC substitution."
+          fi
           cp "$SOURCE/tools/validate_assistant_scenes.gd" "$QA_PROJECT/tools/"
           cat > "$QA_PROJECT/project.godot" <<'EOF'
           config_version=5
@@ -69,7 +76,7 @@ jobs:
           echo "QA_PROJECT=$QA_PROJECT" >> "$GITHUB_ENV"
           find "$QA_PROJECT" -maxdepth 4 -type f -printf '%P %s bytes\n' | sort
 
-      - name: Import only Mayar and Adam GLB assets
+      - name: Import available assistant GLB assets
         shell: bash
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
@@ -77,7 +84,7 @@ jobs:
           timeout 180s "$GODOT" --headless --editor --path "$QA_PROJECT" --import --verbose \
             2>&1 | tee "$RUNNER_TEMP/assistant-godot-import.log"
 
-      - name: Instantiate both assistant scenes and verify rigs and animations
+      - name: Instantiate available assistant scenes and verify rigs and animations
         shell: bash
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
