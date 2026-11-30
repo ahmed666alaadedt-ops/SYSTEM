@@ -164,7 +164,7 @@ def add_face_and_hair(name, female=False):
     for s in (-1,1):
         eye_x=s*0.054
         objs.append(uv_sphere(name+"_EyeWhite",(eye_x,1.84,-0.126),(0.023,0.019,0.013),EYE_WHITE,20,14))
-        objs.append(uv_sphere(name+"_Iris",(eye_x,1.84,-0.138),(0.010,0.012,0.006),MAYAR_IRIS if name == "SYSTEM_Mayar_Cinematic" else IRIS,16,12))
+        objs.append(uv_sphere(name+"_Iris",(eye_x,1.84,-0.138),(0.010,0.012,0.006),MAYAR_IRIS if name.lower() == "system_mayar_cinematic" else IRIS,16,12))
         objs.append(uv_sphere(name+"_Pupil",(eye_x,1.84,-0.143),(0.005,0.007,0.0035),PUPIL,12,8))
         objs.append(uv_sphere(name+"_EyeGlint",(eye_x-0.003,1.846,-0.147),(0.0035,0.0035,0.002),WHITE,12,8))
         objs.append(uv_sphere(name+"_LowerEyelid",(eye_x,1.817,-0.121),(0.025,0.006,0.009),SKIN,16,8))
@@ -180,7 +180,7 @@ def add_face_and_hair(name, female=False):
     objs.append(capsule(name+"_MouthUpper",(-0.031,1.718,-0.137),(0.031,1.718,-0.137),0.006,LIPS,12))
     objs.append(capsule(name+"_MouthLower",(-0.024,1.710,-0.135),(0.024,1.710,-0.135),0.0045,LIPS,12))
     # Deterministic hairstyle and facial-proportion variation across base identities.
-    style = 0 if name == "SYSTEM_Mayar_Cinematic" else sum(ord(ch) for ch in name) % 3
+    style = 0 if name.lower() == "system_mayar_cinematic" else sum(ord(ch) for ch in name) % 3
     objs.append(uv_sphere(name+"_HairCap",(0,1.965,0.015),(0.15,0.085,0.14),HAIR,24,16))
     if female:
         if style == 0:
@@ -733,7 +733,7 @@ def generate_character(name, female, output, age_group="adult", export_assets=Tr
 
     arm["system_character_type"]="humanoid"
     arm["system_rig"]="deform_armature"
-    if name == "SYSTEM_Mayar_Cinematic":
+    if name.lower() == "system_mayar_cinematic":
         arm["system_identity"]="Mayar"
         arm["system_role"]="cinematic_virtual_companion"
         arm["system_visual_style"]="graphite_tactical_armor_midnight_suit_cyan_accents_long_hair_teal_eyes"
