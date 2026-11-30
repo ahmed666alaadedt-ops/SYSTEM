@@ -89,8 +89,19 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	var requested_mobile_path := str(profile.get("model_path_mobile", "")).strip_edges()
 	if OS.has_feature("mobile") and not requested_mobile_path.is_empty():
 		requested_model_path = requested_mobile_path
-	if requested_model_path.begins_with("res://"):
-		if ResourceLoader.exists(requested_model_path):
+	var requires_dedicated_model := bool(profile.get("require_dedicated_model", false)) or requested_role.contains("hunter_guild_leader") or requested_role.contains("hunter_association_leader") or requested_role.contains("power_tower_leader")
+	if requires_dedicated_model:
+		if not requested_model_path.begins_with("res://assets/characters/assistants/"):
+			push_error("SYSTEM assistant: dedicated Mayar/Adam GLB path is required; generic NPC substitution is blocked.")
+			selected_model_path = ""
+			return
+		if not FileAccess.file_exists(requested_model_path):
+			push_error("SYSTEM assistant: dedicated GLB is missing; generic NPC substitution is blocked: " + requested_model_path)
+			selected_model_path = requested_model_path
+			return
+		selected_model_path = requested_model_path
+	elif requested_model_path.begins_with("res://"):
+		if ResourceLoader.exists(requested_model_path) or FileAccess.file_exists(requested_model_path):
 			selected_model_path = requested_model_path
 		else:
 			push_warning("SYSTEM NPC: requested cinematic assistant model is missing; using the standard rigged model: " + requested_model_path)
@@ -133,9 +144,12 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			set_appearance(palette_index)
 			set_outfit(outfit_id, palette_index)
 		return
+	if requires_dedicated_model:
+		push_error("SYSTEM assistant: dedicated GLB failed to load; refusing generic NPC fallback: " + selected_model_path)
+		return
 	if uses_cinematic_assistant_asset and selected_model_path != standard_model_path:
-		# If a generated assistant asset fails to import, retry the existing
-		# general-purpose rigged model before falling back to procedural geometry.
+		# Ordinary NPCs may retry the standard rig. Named assistants never enter
+		# this path: their identity must not silently become a generic NPC.
 		selected_model_path = standard_model_path
 		uses_cinematic_assistant_asset = false
 		if _load_imported_model(selected_model_path):
@@ -1202,8 +1216,10 @@ func get_character_status() -> Dictionary:
 			has_embedded_blink_animation = true
 			break
 	return {
-		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
+		"model_source": "glb" if is_instance_valid(imported_model) else ("missing_required_asset" if requires_dedicated_model else "procedural_fallback"),
 		"model_path": selected_model_path,
+		"requires_dedicated_model": requires_dedicated_model,
+		"dedicated_model_loaded": requires_dedicated_model and is_instance_valid(imported_model) and uses_cinematic_assistant_asset,
 		"has_visual_rig": is_instance_valid(imported_model) or bool(fallback_visual_status.get("has_skeleton", false)),
 		"fallback_visual_status": fallback_visual_status,
 		"fallback_facial_animation_ready": fallback_face_ready,
