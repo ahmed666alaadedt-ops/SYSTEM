@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Generate dedicated ivory-skinned Mayar and Adam assistant models.
+
+This deliberately reuses the proven humanoid rig/animation builder while keeping
+assistant materials and output assets separate from generic NPC models.
+Run with Blender 4.3:
+blender --background --factory-startup --python-exit-code 1 --python generate_mayar_adam.py -- --output SYSTEM-WORLD-3D/assets/assistants
+"""
+import argparse
+import os
+import sys
+from pathlib import Path
+
+import bpy
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import generate_system_humanoids as base  # noqa: E402
+
+
+def parse_args():
+    argv = sys.argv
+    argv = argv[argv.index("--") + 1:] if "--" in argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="SYSTEM-WORLD-3D/assets/assistants")
+    return parser.parse_args(argv)
+
+
+def set_material(mat, color):
+    mat.diffuse_color = (*color, 1.0)
+    if mat.use_nodes:
+        shader = mat.node_tree.nodes.get("Principled BSDF")
+        if shader:
+            shader.inputs["Base Color"].default_value = (*color, 1.0)
+
+
+def apply_profile(profile):
+    # Both assistants use the explicitly requested light ivory complexion.
+    set_material(base.SKIN, profile["skin"])
+    set_material(base.HAIR, profile["hair"])
+    set_material(base.CLOTH, profile["cloth"])
+    set_material(base.TRIM, profile["trim"])
+    set_material(base.PANTS, profile["pants"])
+    set_material(base.SHOES, profile["shoes"])
+    set_material(base.IRIS, profile["iris"])
+    set_material(base.LIPS, profile["lips"])
+
+
+def generate(profile, output):
+    apply_profile(profile)
+    base.generate_character(profile["model_name"], profile["female"], output, "adult")
+
+    arm = bpy.data.objects.get(profile["model_name"] + "_Rig")
+    if arm is None:
+        raise RuntimeError("Generated assistant armature is missing: " + profile["model_name"])
+
+    arm["system_character_id"] = profile["id"]
+    arm["system_character_role"] = profile["role"]
+    arm["system_character_identity"] = "dedicated_assistant"
+    arm["system_skin_tone"] = "ivory_white"
+    arm["system_outfit_style"] = "modern_cinematic"
+    arm["system_required_review"] = "visual_face_match_and_android_review"
+
+    # Preserve a distinct face silhouette and hair volume for each assistant.
+    for obj in bpy.context.scene.objects:
+        if not obj.type == "MESH":
+            continue
+        if obj.name.endswith("_FaceSkin"):
+            for vertex in obj.data.vertices:
+                vertex.co.x *= profile["face_width"]
+                vertex.co.y = (vertex.co.y - profile["face_center_y"]) * profile["face_height"] + profile["face_center_y"]
+        elif obj.name.endswith("_Hair"):
+            for vertex in obj.data.vertices:
+                vertex.co.x *= profile["hair_width"]
+                vertex.co.y *= profile["hair_height"]
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in bpy.context.scene.objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+
+    blend_path = os.path.join(output, profile["file_name"] + ".blend")
+    glb_path = os.path.join(output, profile["file_name"] + ".glb")
+    os.makedirs(output, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    bpy.ops.export_scene.gltf(
+        filepath=glb_path,
+        export_format="GLB",
+        use_selection=True,
+        export_animations=True,
+        export_nla_strips=True,
+        export_skins=True,
+        export_apply=True,
+        export_extras=True,
+    )
+    if not os.path.isfile(glb_path) or os.path.getsize(glb_path) < 10000:
+        raise RuntimeError("Assistant GLB export is missing or unexpectedly small: " + glb_path)
+    print("GENERATED_DEDICATED_ASSISTANT", profile["id"], glb_path)
+
+
+def main():
+    args = parse_args()
+    output = os.path.abspath(args.output)
+    profiles = [
+        {
+            "id": "miyar", "model_name": "SYSTEM_MAYAR_CINEMATIC",
+            "file_name": "SYSTEM_Mayar", "female": True,
+            "role": "Hunter Guild leader and world guide",
+            "skin": (0.91, 0.82, 0.75), "hair": (0.035, 0.018, 0.014),
+            "cloth": (0.025, 0.12, 0.24), "trim": (0.72, 0.48, 0.16),
+            "pants": (0.045, 0.055, 0.075), "shoes": (0.025, 0.018, 0.015),
+            "iris": (0.12, 0.24, 0.30), "lips": (0.48, 0.20, 0.19),
+            "face_width": 0.96, "face_center_y": 1.82, "face_height": 1.02,
+            "hair_width": 1.04, "hair_height": 1.04,
+        },
+        {
+            "id": "adam", "model_name": "SYSTEM_ADAM_CINEMATIC",
+            "file_name": "SYSTEM_Adam", "female": False,
+            "role": "Power Tower leader and world guide",
+            "skin": (0.92, 0.84, 0.77), "hair": (0.012, 0.010, 0.009),
+            "cloth": (0.055, 0.075, 0.12), "trim": (0.68, 0.16, 0.12),
+            "pants": (0.025, 0.032, 0.045), "shoes": (0.012, 0.012, 0.014),
+            "iris": (0.16, 0.10, 0.055), "lips": (0.40, 0.19, 0.17),
+            "face_width": 1.04, "face_center_y": 1.82, "face_height": 0.98,
+            "hair_width": 0.96, "hair_height": 0.96,
+        },
+    ]
+    for profile in profiles:
+        generate(profile, output)
+
+
+if __name__ == "__main__":
+    main()
