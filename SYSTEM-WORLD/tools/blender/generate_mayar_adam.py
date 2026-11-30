@@ -8,6 +8,7 @@ blender --background --factory-startup --python-exit-code 1 --python generate_ma
 """
 import argparse
 import faulthandler
+import math
 import os
 import sys
 import time
