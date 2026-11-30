@@ -359,6 +359,13 @@ def _cinematic_clothes(name):
         name + "_Jacket_UndersuitPelvis", (0.0, 0.965, 0.004),
         hip_scale, underlayer, 20, 14
     ))
+    # Bridge the inner-thigh gap with a flexible central gusset.
+    parts.append(base.capsule(
+        name + "_Jacket_Undersuit_Gusset",
+        (0.0, 0.91, -0.002), (0.0, 0.57, -0.002),
+        0.102 if profile.get("id") == "miyar" else 0.094,
+        underlayer, 14
+    ))
     for side in (-1, 1):
         parts.append(base.capsule(
             name + f"_Sleeve_UndersuitUpper_{side}",
