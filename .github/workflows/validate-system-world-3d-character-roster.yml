@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: system-world-3d-character-roster-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -43,7 +43,7 @@ jobs:
           set -o pipefail
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
-          "$GODOT" --headless --editor --path "$PROJECT" --import 2>&1 | tee "$RUNNER_TEMP/character-roster-import.log"
+          timeout --signal=TERM --kill-after=15s 180s "$GODOT" --headless --editor --path "$PROJECT" --import 2>&1 | tee "$RUNNER_TEMP/character-roster-import.log"
 
       - name: Validate six adult silhouettes and separate child and elder NPC assets
         shell: bash
