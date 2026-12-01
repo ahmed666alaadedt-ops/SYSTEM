@@ -87,8 +87,10 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	else:
 		height_type = ["short", "average", "tall"][posmod(int(palette_index / 2), 3)]
 
-	if is_mayar_character and selected_model_path != MAYAR_BASE_MODEL_PATH:
-		push_warning("SYSTEM MAYAR: protected owner source is not installed; using a temporary female base only. This is not the approved Mayar character.")
+	if is_mayar_character and not FileAccess.file_exists(MAYAR_BASE_MODEL_PATH):
+		selected_model_path = MAYAR_BASE_MODEL_PATH
+		push_error("SYSTEM MAYAR: protected owner GLB is missing. No substitute or procedural fallback will be displayed.")
+		return
 	if _load_imported_model(selected_model_path):
 		if not is_mayar_character:
 			var outfit_id := _resolve_outfit_id(profile)
@@ -814,7 +816,7 @@ func get_character_status() -> Dictionary:
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
 	return {
-		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
+		"model_source": "glb" if is_instance_valid(imported_model) else ("protected_source_missing" if is_mayar_character else "procedural_fallback"),
 		"model_path": selected_model_path,
 		"is_mayar_character": is_mayar_character,
 		"mayar_owner_source_loaded": is_mayar_character and selected_model_path == MAYAR_BASE_MODEL_PATH and is_instance_valid(imported_model),
