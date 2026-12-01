@@ -16,12 +16,25 @@ Cartoon, anime, toy-like, robotic, mannequin-like, low-poly or primitive-assembl
 
 - Present: this pipeline document and the Adam visual-reference document.
 - Present: six generic humanoid GLBs under `SYSTEM-WORLD-3D/assets/characters/` (adult male/female, child male/female, elder male/female). These are general age/gender bases, not approved Mayar/Adam hero models and not the six requested body-shape families.
-- Present: `MAYAR_BASE_MESH_HANDOFF.md` and `prepare_mayar_base_mesh.py` in `SYSTEM-WORLD/`. The script audits and exports a separate candidate; it does not sculpt or improve the source.
-- Present: the hero production specification and Godot structural validator.
+- Present: `MAYAR_BASE_MESH_HANDOFF.md` and `prepare_mayar_base_mesh.py` in `SYSTEM-WORLD/`. The preparation script audits and exports a separate candidate; it does not sculpt or improve the source.
+- Present: the hero production specification, Godot structural validator, and read-only Blender GLB audit.
 - Missing: protected 163-joint Mayar source binary, hero GLB outputs, and Adam production mesh.
-- Not verified: Godot 4.3 import, hero deformation, visual acceptance, or Android performance for these hero assets.
+- Not verified: Blender audit execution, Godot 4.3 import, hero deformation, visual acceptance, or Android performance for these hero assets.
 
 Do not treat an older procedural Mayar/Adam candidate, a generic humanoid, a design image, or a passing structural check as cinematic completion.
+
+## Read-only source audit
+
+With Blender 4.3 installed and both source GLBs available, run from the repository root:
+
+```bash
+blender --background --python SYSTEM-WORLD-3D/tools/blender/audit_mayar_adam_sources.py -- \
+  --mayar SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb \
+  --adam SYSTEM-WORLD-3D/assets/assistants/hero_characters/SYSTEM_Adam_Hero.glb \
+  --report /tmp/mayar_adam_asset_audit.json
+```
+
+The audit records SHA-256 checksums, mesh/vertex/polygon counts, armatures, bone counts, UVs, materials, skin weights, shape keys and animation actions. It does not modify or export source assets. Exit code 2 means at least one source is missing or fails structural checks. A successful audit is not visual, Godot or Android approval.
 
 ## Production pipeline
 
@@ -41,7 +54,7 @@ Do not treat an older procedural Mayar/Adam candidate, a generic humanoid, a des
 A hero is complete only after all gates pass:
 
 - Source integrity and provenance are documented.
-- Valid skinned mesh, skeleton, face controls and animation library.
+- Valid skinned mesh, skeleton, facial controls and animation library.
 - Clean deformation and no severe clipping/pinching.
 - Human realism passes visual review in actual renders and Godot.
 - Godot 4.3 import and scene instantiation pass.
