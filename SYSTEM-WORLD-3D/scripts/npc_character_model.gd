@@ -7,6 +7,7 @@ class_name SystemNPCCharacterModel
 const FALLBACK_VISUAL = preload("res://scripts/npc_humanoid_visual.gd")
 const MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Male.glb"
 const FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Female.glb"
+const MAYAR_BASE_MODEL_PATH := "res://assets/characters/SYSTEM_Mayar_Base_Female.glb"
 const ELDER_MALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Male.glb"
 const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Elder_Female.glb"
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/npc_age_variants/SYSTEM_Humanoid_Child_Male.glb"
@@ -20,6 +21,7 @@ var selected_model_path := ""
 var age_group := "adult"
 var body_type := "average"
 var is_female_character := false
+var is_mayar_character := false
 var height_type := "average"
 var appearance_profile: Dictionary = {}
 var hair_style := "short"
@@ -33,23 +35,30 @@ var job_accessory_mesh_count := 0
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	appearance_profile = profile.duplicate(true)
+	is_mayar_character = bool(profile.get("is_mayar", false)) or str(profile.get("character_id", "")).to_lower() in ["mayar", "ميار"]
 	hair_style = _normalize_hair_style(str(profile.get("hair_style", "short")))
 	var gender_text := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
 	if gender_text.is_empty():
 		is_female = (palette_index % 2) == 1
+	if is_mayar_character:
+		is_female = true
 	is_female_character = is_female
 	var age_value = float(profile.get("age", 30.0))
-	age_group = str(profile.get("age_group", "")).to_lower()
+	age_group = "adult" if is_mayar_character else str(profile.get("age_group", "")).to_lower()
 	if age_group.is_empty():
 		age_group = "child" if age_value < 18.0 else ("elder" if age_value >= 60.0 else "adult")
-	if age_group in ["طفل", "طفلة", "child", "children"]:
+	if is_mayar_character:
+		age_group = "adult"
+	elif age_group in ["طفل", "طفلة", "child", "children"]:
 		age_group = "child"
 	elif age_group in ["كبير السن", "مسن", "مسنة", "elderly", "senior"]:
 		age_group = "elder"
 	else:
 		age_group = "adult"
-	if age_group == "child":
+	if is_mayar_character and FileAccess.file_exists(MAYAR_BASE_MODEL_PATH):
+		selected_model_path = MAYAR_BASE_MODEL_PATH
+	elif age_group == "child":
 		selected_model_path = _resolve_character_asset_path(CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH)
 	elif age_group == "elder":
 		selected_model_path = _resolve_character_asset_path(ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH)
@@ -78,10 +87,13 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	else:
 		height_type = ["short", "average", "tall"][posmod(int(palette_index / 2), 3)]
 
+	if is_mayar_character and selected_model_path != MAYAR_BASE_MODEL_PATH:
+		push_warning("SYSTEM MAYAR: protected owner source is not installed; using a temporary female base only. This is not the approved Mayar character.")
 	if _load_imported_model(selected_model_path):
-		var outfit_id := _resolve_outfit_id(profile)
-		set_appearance(palette_index)
-		set_outfit(outfit_id, palette_index)
+		if not is_mayar_character:
+			var outfit_id := _resolve_outfit_id(profile)
+			set_appearance(palette_index)
+			set_outfit(outfit_id, palette_index)
 		return
 	_build_fallback(profile, palette_index)
 
@@ -143,7 +155,7 @@ func _load_imported_model(path: String) -> bool:
 	imported_model.scale = Vector3(1.0, stature, 1.0)
 	add_child(imported_model)
 	var body_skeleton := _find_skeleton(imported_model)
-	if is_instance_valid(body_skeleton):
+	if is_instance_valid(body_skeleton) and not is_mayar_character:
 		_apply_body_silhouette(body_skeleton)
 	animation_player = _find_animation_player(imported_model)
 	set_activity(current_activity)
@@ -804,6 +816,8 @@ func get_character_status() -> Dictionary:
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
 		"model_path": selected_model_path,
+		"is_mayar_character": is_mayar_character,
+		"mayar_owner_source_loaded": is_mayar_character and selected_model_path == MAYAR_BASE_MODEL_PATH and is_instance_valid(imported_model),
 		"age_group": age_group,
 		"body_type": body_type,
 		"height_type": height_type,
