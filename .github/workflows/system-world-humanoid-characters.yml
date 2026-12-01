@@ -38,6 +38,10 @@ jobs:
         with:
           version: 4.3.2
 
+      - name: Install headless rendering libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libgles2 libgbm1 libxrender1 libxi6 libxfixes3 libxkbcommon0 libsm6
       - name: Verify Blender
         run: blender --version
       - name: Generate adult, elder, and child rigged characters
