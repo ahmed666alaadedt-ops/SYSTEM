@@ -61,6 +61,10 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		appearance_profile["job"] = "civilian"
 		appearance_profile["occupation"] = "civilian"
 	var is_mayar_character := bool(profile.get("is_mayar", false)) or str(profile.get("character_id", "")).to_lower() in ["mayar", "ميار"]
+	if is_mayar_character and not FileAccess.file_exists(MAYAR_BASE_MODEL_PATH):
+		# The generic female model is a temporary runtime fallback only. Never
+		# mistake it (or SYSTEM_Mayar_Cinematic.glb) for Mayar's approved model.
+		push_warning("SYSTEM MAYAR: owner source-based model is not installed; using unapproved generic female fallback until the preserved base mesh is prepared.")
 	if age_group == "child":
 		selected_model_path = CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH
 	elif age_group == "elder":
