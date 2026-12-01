@@ -70,3 +70,15 @@ Required next pass:
 - Create Adam as a distinct male character with his own face, hair, body proportions, wardrobe, and identity; do not promote the generic male base.
 - Replace primitive mannequin-like forms with production topology and deformation-friendly geometry. Validate shoulder/hip/elbow/knee deformation, facial controls, and animation in Godot 4.3.
 - Require a complete neutral multi-angle render set and explicit visual approval before enabling generated GLBs for runtime use or committing them as approved assets. Run Android performance/device validation only after the visual and Godot gates pass.
+
+
+
+## Source-asset availability checkpoint — 2026-12-01
+
+A fresh branch-tree check confirms that the owner-supplied `ميار_base_female.glb` is **not currently present** in this branch or in the accessible Library GLB inventory. The handoff document identifies the required install location as `SYSTEM-WORLD/assets/characters/source/mayar_base_female.glb`. Do not substitute the generated `SYSTEM_Mayar_Cinematic.glb`; it is not accepted as Mayar's source-based character.
+
+The runtime loader was updated to emit a clear warning when a Mayar profile is spawned but `SYSTEM_Mayar_Base_Female.glb` is absent. The generic female GLB remains only a temporary fallback so other runtime systems do not break. This warning is not a visual/model completion claim.
+
+Adam remains unimplemented as a dedicated named character. `SYSTEM_Humanoid_Male.glb` is a population base only and must not be relabelled as Adam.
+
+**Blocking input for the actual character-model pass:** the original owner GLB must be available in the working branch at the documented source path. Once present, prepare a separate candidate with `prepare_mayar_base_mesh.py`, retain the untouched source, then perform the facial/anatomy/hair/wardrobe production pass and Godot deformation review. Until then, no new Mayar or Adam GLB should be fabricated from the primitive generator and called cinematic.
