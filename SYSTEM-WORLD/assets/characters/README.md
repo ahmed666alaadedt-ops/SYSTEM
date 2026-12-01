@@ -46,3 +46,12 @@ The Godot NPC loader now applies semantic material overrides separately for skin
 NPC outfit palette selection now considers `world_id` / `world` profile values for modern, historical, mythic/fantasy, and Greed Island worlds, then allows role-based guard, hunter, or royal palettes to override the world default. These are material/color palette variants applied to the current shared clothing geometry; distinct world-specific garment meshes, armor silhouettes, and live hairstyle swapping are still future asset work.
 
 Validation: Godot project import, script parsing, missing-resource scan, and headless main-scene launch passed on commit `f5d6244198d42c9916fc4fbb199cb83a4522b367`. The subsequent face-variant default change is queued for its own validation run.
+
+
+## Mandatory realistic-human visual acceptance gate (2026-12-01)
+
+**Cartoon, anime, chibi, toy-like, or visibly primitive placeholder characters are prohibited and must never be accepted as final SYSTEM WORLD character assets.** All approved characters must read as believable humans, with anatomically credible proportions, facial structure, skin and hair materials, detailed clothing, and natural deformation and motion.
+
+The current Blender procedural generator is a technical blockout/base-mesh pipeline only. Its UV-sphere/capsule-built forms and simple material treatments are not proof of cinematic realism and must not be labelled final or production-ready. Passing GLB structure, rig, animation, or render-file checks is not visual approval. Require multi-angle visual review and deformation testing in Godot before approval; Android device validation is a separate required gate.
+
+Mayar's original `ميار_base_female.glb` must remain preserved and must never be overwritten or replaced by `SYSTEM_Mayar_Cinematic.glb`. Develop only on a separate working copy of the original once it is available. The generic male humanoid base is not Adam; Adam's dedicated character model remains outstanding.
