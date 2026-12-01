@@ -55,3 +55,18 @@ Validation: Godot project import, script parsing, missing-resource scan, and hea
 The current Blender procedural generator is a technical blockout/base-mesh pipeline only. Its UV-sphere/capsule-built forms and simple material treatments are not proof of cinematic realism and must not be labelled final or production-ready. Passing GLB structure, rig, animation, or render-file checks is not visual approval. Require multi-angle visual review and deformation testing in Godot before approval; Android device validation is a separate required gate.
 
 Mayar's original `ميار_base_female.glb` must remain preserved and must never be overwritten or replaced by `SYSTEM_Mayar_Cinematic.glb`. Develop only on a separate working copy of the original once it is available. The generic male humanoid base is not Adam; Adam's dedicated character model remains outstanding.
+
+
+
+## Visual inspection result — 2026-12-01
+
+The inspection-render artifact from workflow run `46573744955` was reviewed across the available adult-male front view and Mayar front, side, three-quarter, back, and face-closeup views. **The generated previews are rejected for final-character use.** The visible forms are still blockout-like: simplified rounded/capsule anatomy, oversized hard-surface armor pieces, insufficiently developed facial anatomy and hair, and no convincing cinematic skin/clothing detail. The generic adult-male preview is not Adam.
+
+Workflow status: Blender syntax verification and asset generation completed, but the render/inspection step was cancelled; GLB validation and asset-commit steps were skipped. The uploaded diagnostic images are review evidence only, not accepted character assets. No production-ready or visually approved model is claimed from this run.
+
+Required next pass:
+- Preserve the original Mayar GLB byte-for-byte; create and work only on a separately named derivative after confirming the source asset is present in this branch.
+- Build Mayar's believable human face and anatomy first, with realistic eyes, eyelids, nose, lips, ears, hair strands/clumps, skin roughness/subsurface response, and properly tailored clothing; keep tactical equipment secondary and anatomically fitted.
+- Create Adam as a distinct male character with his own face, hair, body proportions, wardrobe, and identity; do not promote the generic male base.
+- Replace primitive mannequin-like forms with production topology and deformation-friendly geometry. Validate shoulder/hip/elbow/knee deformation, facial controls, and animation in Godot 4.3.
+- Require a complete neutral multi-angle render set and explicit visual approval before enabling generated GLBs for runtime use or committing them as approved assets. Run Android performance/device validation only after the visual and Godot gates pass.
