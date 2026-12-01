@@ -78,15 +78,12 @@ jobs:
           mkdir -p SYSTEM-WORLD/assets/characters/npc_age_variants
           cp SYSTEM-WORLD-3D/assets/characters/npc_age_variants/*.glb SYSTEM-WORLD/assets/characters/npc_age_variants/
           ls -lh SYSTEM-WORLD-3D/assets/characters SYSTEM-WORLD-3D/assets/characters/npc_age_variants SYSTEM-WORLD/assets/characters SYSTEM-WORLD/assets/characters/npc_age_variants
-      - name: Commit generated character assets
+      - name: Block automatic promotion of procedural character blockouts
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add SYSTEM-WORLD-3D/assets/characters/*.glb SYSTEM-WORLD/assets/characters/*.glb
-          git diff --cached --quiet || git commit -m "Generate rigged SYSTEM WORLD humanoid character assets"
-          git fetch origin feature/mayar-adam-cinematic-models-20261130
-          git rebase origin/feature/mayar-adam-cinematic-models-20261130
-          git push origin HEAD:feature/mayar-adam-cinematic-models-20261130
+          echo "Generated GLB files are review-only artifacts. No generated character asset is committed or promoted."
+          echo "Structural validation and diagnostic renders do not establish realistic-human visual approval."
+          echo "Cartoon, anime, chibi, toy-like, and visibly primitive placeholder models are prohibited as final assets."
+          echo "Mayar original mesh must remain untouched; the generic male base is not Adam."
       - name: Upload neutral character inspection renders
         if: always()
         uses: actions/upload-artifact@v4
