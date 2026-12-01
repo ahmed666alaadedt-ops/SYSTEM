@@ -1,0 +1,61 @@
+name: Validate Mayar Protected Owner Mesh Loader
+
+on:
+  push:
+    branches:
+      - feature/mayar-adam-cinematic-models-20261130
+    paths:
+      - "SYSTEM-WORLD-3D/scripts/npc_character_model.gd"
+      - "SYSTEM-WORLD-3D/tools/validate_mayar_protected_loader.gd"
+      - ".github/workflows/validate-mayar-protected-loader.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: system-mayar-protected-loader-qa
+  cancel-in-progress: false
+
+jobs:
+  validate-mayar-loader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/mayar-adam-cinematic-models-20261130
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Import project assets
+        shell: bash
+        run: |
+          set -o pipefail
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          timeout --signal=TERM --kill-after=15s 180s "$GODOT" --headless --editor --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" --import 2>&1 | tee "$RUNNER_TEMP/mayar-loader-import.log"
+
+      - name: Validate protected Mayar source selection and no-fallback behavior
+        shell: bash
+        run: |
+          set -o pipefail
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          timeout --signal=TERM --kill-after=15s 120s "$GODOT" --headless --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" --script res://tools/validate_mayar_protected_loader.gd 2>&1 | tee "$RUNNER_TEMP/mayar-loader-validation.log"
+
+      - name: Upload Mayar loader QA logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-mayar-protected-loader-qa
+          path: |
+            ${{ runner.temp }}/mayar-loader-import.log
+            ${{ runner.temp }}/mayar-loader-validation.log
+          if-no-files-found: ignore
+          retention-days: 14
