@@ -134,6 +134,7 @@ func walk_to(destination: Vector3) -> void:
 		return
 
 	play_animation(walk_animation)
+	_set_motion_action(&"walk")
 
 	while is_inside_tree():
 		var remaining := global_position.distance_to(destination)
@@ -154,6 +155,7 @@ func walk_to(destination: Vector3) -> void:
 
 	if not is_speaking:
 		play_animation(idle_animation)
+	_set_motion_action(&"idle")
 
 
 func _follow_player(delta: float) -> void:
@@ -176,9 +178,11 @@ func _follow_player(delta: float) -> void:
 
 		if not is_speaking:
 			play_animation(walk_animation)
+			_set_motion_action(&"walk")
 	else:
 		if not is_speaking:
 			play_animation(idle_animation)
+			_set_motion_action(&"idle")
 
 
 func _rotate_toward(direction: Vector3, delta: float) -> void:
