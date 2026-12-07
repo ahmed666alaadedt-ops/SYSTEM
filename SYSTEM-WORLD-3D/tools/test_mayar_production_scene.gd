@@ -20,7 +20,7 @@ func _run_scene_test() -> void:
 		return
 
 	var controller = mayar.get_script()
-	if controller == null or not controller.can_instance():
+	if controller == null or not controller.can_instantiate():
 		_fail("Mayar personality controller is missing.")
 		mayar.free()
 		return
