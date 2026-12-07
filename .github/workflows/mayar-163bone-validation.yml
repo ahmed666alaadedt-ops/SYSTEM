@@ -106,3 +106,25 @@ jobs:
           "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
             --headless --path "$RUNNER_TEMP/mayar-zip-validation" \
             --script res://tools/validate_mayar_163bone.gd
+
+      - name: Prepare production-loader ZIP integration test
+        shell: bash
+        run: |
+          TARGET="$RUNNER_TEMP/mayar-runtime-zip-validation"
+          mkdir -p "$TARGET/assets/characters" "$TARGET/scripts" "$TARGET/tools"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_163Bone_Godot_Import_Package.zip" "$TARGET/assets/characters/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_glb_model_loader.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_runtime_zip_loader.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar Production ZIP Loader Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Test the actual production loader against ZIP package
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-runtime-zip-validation" \
+            --script res://tools/test_mayar_runtime_zip_loader.gd
