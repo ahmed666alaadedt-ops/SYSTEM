@@ -84,3 +84,25 @@ jobs:
           "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
             --headless --path "$RUNNER_TEMP/mayar-validation" \
             --script res://tools/validate_mayar_163bone.gd
+
+      - name: Prepare ZIP-only fallback validation project
+        shell: bash
+        run: |
+          CHARACTER_DIR="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters"
+          TARGET="$RUNNER_TEMP/mayar-zip-validation"
+          mkdir -p "$TARGET/assets/characters" "$TARGET/tools"
+          cp "$CHARACTER_DIR/Mayar_163Bone_Godot_Import_Package.zip" "$TARGET/assets/characters/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_163bone.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar ZIP Fallback Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Verify direct ZIP fallback with Godot 4.3
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-zip-validation" \
+            --script res://tools/validate_mayar_163bone.gd
