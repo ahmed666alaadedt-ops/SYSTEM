@@ -2,6 +2,7 @@ extends SceneTree
 
 const SCENE_PATH := "res://scenes/miyar_character.tscn"
 const EXPECTED_BONES := 163
+const HAPPY_EMOTION_VALUE := 1 # MiyarPersonalityController.Emotion.HAPPY
 
 
 func _initialize() -> void:
@@ -64,7 +65,7 @@ func _run_scene_test() -> void:
 		_fail("Production scene did not attach the idle layer to all 9 expected torso/head bones.")
 		return
 
-	mayar.say("اختبار حركة الكلام", MiyarPersonalityController.Emotion.HAPPY)
+	mayar.say("اختبار حركة الكلام", HAPPY_EMOTION_VALUE)
 	if idle_driver.get_action() != &"talk":
 		_fail("Dialogue did not activate the procedural talking gesture.")
 		return
