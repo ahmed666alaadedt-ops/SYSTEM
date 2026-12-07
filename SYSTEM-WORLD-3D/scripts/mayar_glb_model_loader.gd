@@ -37,17 +37,22 @@ func _load_model() -> void:
 
 	var skeleton := _find_skeleton(model_instance)
 	if skeleton == null:
-		push_warning("Mayar model loaded, but no Skeleton3D was found.")
+		push_error("Mayar model rejected: no Skeleton3D was found.")
+		model_instance.queue_free()
+		model_instance = null
 		return
 
 	var actual_joint_count := skeleton.get_bone_count()
 	if actual_joint_count != expected_joint_count:
-		push_warning(
-			"Mayar skeleton joint count differs: expected %d, got %d."
+		push_error(
+			"Mayar model rejected: expected %d Skeleton3D bones, got %d."
 			% [expected_joint_count, actual_joint_count]
 		)
-	else:
-		print("Mayar GLB loaded. Verified Skeleton3D bones: %d" % actual_joint_count)
+		model_instance.queue_free()
+		model_instance = null
+		return
+
+	print("Mayar GLB loaded. Verified Skeleton3D bones: %d" % actual_joint_count)
 
 
 func _load_model_from_package() -> Node3D:
