@@ -32,7 +32,12 @@ func _run_runtime_test() -> void:
 		_fail("Production loader expected 163 bones but imported %d." % actual_bones)
 		return
 
-	print("MAYAR PRODUCTION ZIP LOADER PASS: %d bones" % actual_bones)
+	var idle_driver := loader.get_node_or_null("MayarProceduralIdle")
+	if idle_driver == null or idle_driver.get_cached_bone_count() != 9:
+		_fail("Procedural idle did not bind all 9 expected torso/head bones.")
+		return
+
+	print("MAYAR PRODUCTION ZIP + IDLE PASS: %d bones" % actual_bones)
 	quit(0)
 
 
