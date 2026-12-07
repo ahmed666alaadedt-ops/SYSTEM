@@ -33,11 +33,15 @@ func _run_runtime_test() -> void:
 		return
 
 	var idle_driver := loader.get_node_or_null("MayarProceduralIdle")
-	if idle_driver == null or idle_driver.get_cached_bone_count() != 9:
-		_fail("Procedural idle did not bind all 9 expected torso/head bones.")
+	if idle_driver == null or idle_driver.get_cached_bone_count() != 29:
+		_fail("Procedural idle did not bind all 29 verified torso/limb bones.")
 		return
 
-	print("MAYAR PRODUCTION ZIP + IDLE PASS: %d bones" % actual_bones)
+	if idle_driver.get_cached_limb_bone_count() != 20:
+		_fail("Procedural gait did not bind all 20 verified arm/leg bones.")
+		return
+
+	print("MAYAR PRODUCTION ZIP + IDLE + LIMB GAIT PASS: %d bones" % actual_bones)
 	quit(0)
 
 
