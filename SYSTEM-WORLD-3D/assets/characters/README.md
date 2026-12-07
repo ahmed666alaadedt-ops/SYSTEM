@@ -1,31 +1,33 @@
 # SYSTEM WORLD — Humanoid Character Assets
 
-This folder receives the generated base humanoid models used by the 3D world.
+## Mayar — 163-bone base (work-in-progress integration)
 
-## Base models
+Target runtime asset: `Mayar_Base_Female.glb` in this folder.
+
+Verified source-file facts from the supplied GLB:
+- GLB 2.0 container.
+- One skin with exactly 163 joints.
+- Two mesh objects and seven skinned primitives.
+- 109,064 triangles (above the repository's 85,000-triangle mobile target).
+- Zero embedded animation clips.
+
+The model is a base mesh, not a finished cinematic character. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain separate work items. Do not describe this base as a finished realistic character until those passes are complete.
+
+## Godot 4.3 integration
+
+- Scene: `scenes/miyar_character.tscn`.
+- Loader: `scripts/mayar_glb_model_loader.gd`.
+- Expected runtime path: `res://assets/characters/Mayar_Base_Female.glb`.
+- The loader checks for a Skeleton3D and logs its bone count. It does not synthesize a replacement avatar when the asset is absent.
+- Mayar remains a stationary guide by default; following is not enabled automatically.
+
+The binary GLB must be present at the target runtime path before the scene can display the model. A missing file is reported as a warning; the rest of the scene remains loadable.
+
+## Existing shared humanoid assets
+
+The generic NPC/player base models remain:
 - `SYSTEM_Humanoid_Male.glb`
 - `SYSTEM_Humanoid_Female.glb`
+- Child and elder variants.
 
-The Blender generator is maintained at:
-`SYSTEM-WORLD/tools/blender/generate_system_humanoids.py`
-
-## Rig and animation targets
-The exported models are expected to include:
-- A deforming body mesh and combined face/hand/outfit mesh groups, all with vertex weights
-- A hierarchical 40-joint humanoid armature, including hands and finger joints
-- Embedded PBR materials
-- Five animation clips: `Idle_Breathing`, `Walk_Cycle`, `Run_Cycle`, `Jump_Animation`, and `Attack_Animation`
-
-## Runtime use
-`scripts/npc_character_model.gd` loads the GLB when present and otherwise uses the procedural Godot rig as a fallback. NPC profession selects an outfit palette. The same base models are intended for NPC populations and the future player character creator. Face, hands and outfit details are grouped into a small number of weighted meshes to reduce per-NPC draw calls. Runtime palettes vary skin tone, hair and profession-based clothing.
-
-## Validation
-The character workflow checks:
-- GLB 2.0 container structure
-- Embedded geometry and buffers
-- At least one skeletal skin with weighted JOINTS/WEIGHTS attributes
-- At least ten joints
-- The five core animation clips
-- A mobile triangle budget (target: 85,000 triangles or fewer)
-
-A successful automated export is not a substitute for visual review on the target Android device. Facial expressions, cloth simulation, advanced skin shaders, detailed hands, and cinematic motion capture remain future quality passes.
+Do not replace or delete these shared assets as part of Mayar's integration.
