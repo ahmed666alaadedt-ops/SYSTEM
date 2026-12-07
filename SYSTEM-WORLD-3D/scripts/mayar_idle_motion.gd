@@ -1,7 +1,7 @@
 extends Node
 class_name MayarIdleMotion
 
-## Lightweight procedural upper-body motion for the supplied 163-bone base.
+## Procedural guide motion using verified bone names from the supplied 163-bone GLB.
 ## Authored AnimationPlayer clips always take priority.
 
 @export var breathing_speed: float = 0.9
@@ -20,6 +20,17 @@ var _action: StringName = &"idle"
 var _bone_ids: Dictionary = {}
 var _rest_rotations: Dictionary = {}
 
+const TORSO_BONES := [
+	"spine01", "spine02", "spine03", "spine04", "spine05",
+	"neck01", "neck02", "neck03", "head"
+]
+const LIMB_BONES := [
+	"clavicle.L", "upperarm01.L", "upperarm02.L", "lowerarm01.L", "lowerarm02.L",
+	"clavicle.R", "upperarm01.R", "upperarm02.R", "lowerarm01.R", "lowerarm02.R",
+	"upperleg01.L", "upperleg02.L", "lowerleg01.L", "lowerleg02.L", "foot.L",
+	"upperleg01.R", "upperleg02.R", "lowerleg01.R", "lowerleg02.R", "foot.R"
+]
+
 
 func _ready() -> void:
 	if skeleton == null:
@@ -27,15 +38,16 @@ func _ready() -> void:
 		set_process(false)
 		return
 
-	for bone_name in [
-		"spine01", "spine02", "spine03", "spine04", "spine05",
-		"neck01", "neck02", "neck03", "head"
-	]:
+	for bone_name in TORSO_BONES:
+		_cache_bone(bone_name)
+	for bone_name in LIMB_BONES:
 		_cache_bone(bone_name)
 
-	if _bone_ids.is_empty():
-		push_warning("MayarIdleMotion: no supported torso/head bones were found.")
-		set_process(false)
+	if _bone_ids.size() != TORSO_BONES.size() + LIMB_BONES.size():
+		push_warning(
+			"MayarIdleMotion: expected %d named torso/limb bones, cached %d."
+			% [TORSO_BONES.size() + LIMB_BONES.size(), _bone_ids.size()]
+		)
 
 
 func _cache_bone(bone_name: String) -> void:
@@ -74,10 +86,18 @@ func _process(delta: float) -> void:
 	var torso_lean := 0.0
 	var walk_bob := 0.0
 	var walk_sway := 0.0
+	var left_leg_swing := 0.0
+	var right_leg_swing := 0.0
+	var left_knee_bend := 0.0
+	var right_knee_bend := 0.0
 
 	match _action:
 		&"walk":
 			var gait_phase := _action_time * 7.2
+			left_leg_swing = sin(gait_phase) * 0.16
+			right_leg_swing = -left_leg_swing
+			left_knee_bend = maxf(0.0, sin(gait_phase + PI)) * 0.20
+			right_knee_bend = maxf(0.0, sin(gait_phase)) * 0.20
 			walk_bob = abs(sin(gait_phase)) * walk_bob_amount
 			walk_sway = sin(gait_phase * 0.5) * walk_sway_amount
 			head_pitch = sin(gait_phase) * 0.008
@@ -110,6 +130,23 @@ func _process(delta: float) -> void:
 	_apply("neck03", -breath * 0.02 + head_pitch * 0.25, -sway * 0.06)
 	_apply("head", head_pitch * 0.40 + sin(_time * 0.31) * 0.002, head_yaw + sin(_time * 0.23) * 0.003)
 
+	_apply_walk_side("L", left_leg_swing, left_knee_bend)
+	_apply_walk_side("R", right_leg_swing, right_knee_bend)
+
+
+func _apply_walk_side(side: String, leg_swing: float, knee_bend: float) -> void:
+	var arm_swing := -leg_swing * 0.65
+	_apply("upperleg01." + side, leg_swing * 0.65, 0.0)
+	_apply("upperleg02." + side, leg_swing * 0.35, 0.0)
+	_apply("lowerleg01." + side, knee_bend * 0.70, 0.0)
+	_apply("lowerleg02." + side, knee_bend * 0.30, 0.0)
+	_apply("foot." + side, -knee_bend * 0.12, 0.0)
+	_apply("clavicle." + side, 0.0, arm_swing * 0.06)
+	_apply("upperarm01." + side, arm_swing * 0.65, 0.0)
+	_apply("upperarm02." + side, arm_swing * 0.35, 0.0)
+	_apply("lowerarm01." + side, absf(arm_swing) * 0.12, 0.0)
+	_apply("lowerarm02." + side, absf(arm_swing) * 0.06, 0.0)
+
 
 func _apply(bone_name: String, pitch: float, roll: float) -> void:
 	if not _bone_ids.has(bone_name):
@@ -123,3 +160,11 @@ func _apply(bone_name: String, pitch: float, roll: float) -> void:
 
 func get_cached_bone_count() -> int:
 	return _bone_ids.size()
+
+
+func get_cached_limb_bone_count() -> int:
+	var count := 0
+	for bone_name in LIMB_BONES:
+		if _bone_ids.has(bone_name):
+			count += 1
+	return count
