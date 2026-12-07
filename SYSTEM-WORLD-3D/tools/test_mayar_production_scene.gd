@@ -61,8 +61,12 @@ func _run_scene_test() -> void:
 		return
 
 	var idle_driver := loader.get_node_or_null("MayarProceduralIdle")
-	if idle_driver == null or idle_driver.get_cached_bone_count() != 9:
-		_fail("Production scene did not attach the idle layer to all 9 expected torso/head bones.")
+	if idle_driver == null or idle_driver.get_cached_bone_count() != 29:
+		_fail("Production scene did not attach the idle layer to all 29 verified torso/limb bones.")
+		return
+
+	if idle_driver.get_cached_limb_bone_count() != 20:
+		_fail("Production scene did not bind all 20 verified arm/leg bones.")
 		return
 
 	mayar.say("اختبار حركة الكلام", HAPPY_EMOTION_VALUE)
