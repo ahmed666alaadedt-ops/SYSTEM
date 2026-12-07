@@ -1,10 +1,13 @@
 extends Node3D
 class_name MayarGLBModelLoader
 
-## Loads the separately supplied Mayar base GLB without replacing the source asset.
-## Godot 4.3. Missing model files are reported clearly and never replaced by a cartoon fallback.
+## Loads Mayar from the standalone GLB when available, or directly from the
+## supplied import ZIP. The original ZIP/GLB is never modified.
+## Godot 4.3; no procedural/cartoon fallback is generated.
 
 @export_file("*.glb") var model_path: String = "res://assets/characters/Mayar_Base_Female.glb"
+@export_file("*.zip") var model_package_path: String = "res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip"
+@export var package_member_path: String = "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
 @export var expected_joint_count: int = 163
 @export var model_scale: Vector3 = Vector3.ONE
 
@@ -16,18 +19,16 @@ func _ready() -> void:
 
 
 func _load_model() -> void:
-	if not ResourceLoader.exists(model_path):
-		push_warning("Mayar GLB is not installed yet: %s" % model_path)
-		return
+	if ResourceLoader.exists(model_path):
+		var packed := load(model_path) as PackedScene
+		if packed == null:
+			push_error("Mayar GLB could not be imported as a PackedScene: %s" % model_path)
+			return
+		model_instance = packed.instantiate() as Node3D
+	else:
+		model_instance = _load_model_from_package()
 
-	var packed := load(model_path) as PackedScene
-	if packed == null:
-		push_error("Mayar GLB could not be imported as a PackedScene: %s" % model_path)
-		return
-
-	model_instance = packed.instantiate() as Node3D
 	if model_instance == null:
-		push_error("Mayar GLB root is not a Node3D.")
 		return
 
 	model_instance.name = "Mayar_Base_Female"
@@ -47,6 +48,52 @@ func _load_model() -> void:
 		)
 	else:
 		print("Mayar GLB loaded. Verified Skeleton3D bones: %d" % actual_joint_count)
+
+
+func _load_model_from_package() -> Node3D:
+	if not FileAccess.file_exists(model_package_path):
+		push_warning(
+			"Mayar model is not installed. Expected GLB or package ZIP: %s"
+			% model_package_path
+		)
+		return null
+
+	var zip_reader := ZIPReader.new()
+	var open_error := zip_reader.open(model_package_path)
+	if open_error != OK:
+		push_error("Could not open Mayar model package ZIP. Error: %d" % open_error)
+		return null
+
+	var files := zip_reader.get_files()
+	if not files.has(package_member_path):
+		zip_reader.close()
+		push_error("Mayar GLB member is missing from package: %s" % package_member_path)
+		return null
+
+	var glb_bytes := zip_reader.read_file(package_member_path)
+	zip_reader.close()
+	if glb_bytes.is_empty():
+		push_error("Mayar GLB extracted from ZIP is empty.")
+		return null
+
+	var gltf_document := GLTFDocument.new()
+	var gltf_state := GLTFState.new()
+	var parse_error := gltf_document.append_from_buffer(
+		glb_bytes,
+		"res://assets/characters/",
+		gltf_state
+	)
+	if parse_error != OK:
+		push_error("Godot could not parse Mayar GLB from ZIP. Error: %d" % parse_error)
+		return null
+
+	var generated_scene := gltf_document.generate_scene(gltf_state)
+	if generated_scene == null:
+		push_error("Godot could not generate a scene from Mayar GLB in ZIP.")
+		return null
+
+	print("Mayar GLB loaded directly from package ZIP.")
+	return generated_scene
 
 
 func _find_skeleton(root: Node) -> Skeleton3D:
