@@ -75,6 +75,16 @@ func _run_scene_test() -> void:
 		_fail("Finishing dialogue did not restore the idle gesture.")
 		return
 
+	# Speech can end while a guide is in a movement state; the talk pose
+	# must still be cleared even when a walk clip is requested.
+	mayar.set("current_movement", 1) # MovementState.WALKING
+	mayar.say("اختبار إنهاء الكلام أثناء الحركة", HAPPY_EMOTION_VALUE)
+	mayar.finish_speaking()
+	if idle_driver.get_action() != &"idle":
+		_fail("Finishing dialogue during movement left the talk gesture active.")
+		return
+	mayar.set("current_movement", 0) # MovementState.IDLE
+
 	mayar.present_to_player("اختبار وضعية الشرح")
 	if idle_driver.get_action() != &"present":
 		_fail("Guide presentation did not activate its presentation gesture.")
