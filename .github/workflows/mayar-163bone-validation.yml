@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   import-and-validate:
-    name: Godot 4.3 GLB import and 163-bone check
+    name: Isolated Godot 4.3 GLB import and 163-bone check
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -35,14 +35,30 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
 
-      - name: Import Godot project resources
-        working-directory: SYSTEM-WORLD-3D
+      - name: Prepare isolated GLB validation project
+        shell: bash
         run: |
-          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
-            --headless --editor --path . --import
+          SOURCE="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+          TARGET="$RUNNER_TEMP/mayar-validation"
+          test -s "$SOURCE" || { echo "Required GLB missing: $SOURCE"; exit 1; }
+          mkdir -p "$TARGET/assets/characters" "$TARGET/tools"
+          cp "$SOURCE" "$TARGET/assets/characters/Mayar_Base_Female.glb"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_163bone.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar 163 Bone Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
 
-      - name: Verify Mayar GLB and exact skeleton size
-        working-directory: SYSTEM-WORLD-3D
+      - name: Import GLB with Godot 4.3
         run: |
           "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
-            --headless --path . --script res://tools/validate_mayar_163bone.gd
+            --headless --editor --path "$RUNNER_TEMP/mayar-validation" --import
+
+      - name: Verify imported GLB and exact skeleton size
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-validation" \
+            --script res://tools/validate_mayar_163bone.gd
