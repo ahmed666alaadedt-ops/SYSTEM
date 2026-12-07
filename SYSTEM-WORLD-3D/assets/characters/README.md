@@ -25,6 +25,14 @@ This is a base mesh, not a finished cinematic character. Face identity, hair, cl
 
 The runtime ZIP fallback means the checked-in import package can be used without manually uploading a second copy of the binary GLB. The isolated CI validator supports both the standalone GLB and the same ZIP member.
 
+### Verification record
+
+- GitHub Actions run #13 — **success** (Godot 4.3).
+- Standalone GLB import and exact 163-bone check — passed.
+- ZIP-only fallback import and exact 163-bone check — passed.
+- Production loader exercised against the ZIP fallback — passed.
+- Android device visual/performance validation — not yet run.
+
 ## Remaining character work
 
 The supplied base mesh is not the final cinematic Mayar. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain pending. The source currently contains no animation clips and exceeds the project's stated 85,000-triangle mobile target.
