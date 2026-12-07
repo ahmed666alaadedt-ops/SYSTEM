@@ -27,11 +27,11 @@ The runtime ZIP fallback means the checked-in import package can be used without
 
 ### Verification record
 
-- GitHub Actions run #16 — **success** (Godot 4.3; latest verified run for the current PR head).
-- All 10 workflow steps completed successfully.
+- GitHub Actions run #27 — **success** (Godot 4.3; latest verified run for the current PR head).
+- All 12 workflow steps completed successfully.
 - Standalone GLB import and exact 163-bone check — passed.
 - ZIP-only fallback import and exact 163-bone check — passed.
-- Production loader exercised against the ZIP fallback — passed.
+- Production loader exercised against the ZIP fallback — passed.\n- Full production scene loaded in Godot 4.3; stationary-guide default and exact 163-bone runtime model — passed (`tools/test_mayar_production_scene.gd`).
 - Android device visual/performance validation — not yet run.
 
 ## Remaining character work
