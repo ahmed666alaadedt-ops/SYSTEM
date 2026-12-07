@@ -59,7 +59,12 @@ func _run_scene_test() -> void:
 		_fail("Production scene expected 163 bones but loaded %d." % actual_bones)
 		return
 
-	print("MAYAR PRODUCTION SCENE PASS: stationary guide, ZIP model, %d bones" % actual_bones)
+	var idle_driver := loader.get_node_or_null("MayarProceduralIdle")
+	if idle_driver == null or idle_driver.get_cached_bone_count() != 9:
+		_fail("Production scene did not attach the idle layer to all 9 expected torso/head bones.")
+		return
+
+	print("MAYAR PRODUCTION SCENE + IDLE PASS: stationary guide, ZIP model, %d bones" % actual_bones)
 	quit(0)
 
 
