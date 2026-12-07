@@ -1,0 +1,78 @@
+extends SceneTree
+
+const SCENE_PATH := "res://scenes/miyar_character.tscn"
+const EXPECTED_BONES := 163
+
+
+func _initialize() -> void:
+	call_deferred("_run_scene_test")
+
+
+func _run_scene_test() -> void:
+	var packed := load(SCENE_PATH) as PackedScene
+	if packed == null:
+		_fail("Could not load the production Mayar character scene.")
+		return
+
+	var mayar := packed.instantiate() as Node3D
+	if mayar == null:
+		_fail("Production Mayar scene root is not Node3D.")
+		return
+
+	var controller = mayar.get_script()
+	if controller == null or not controller.can_instance():
+		_fail("Mayar personality controller is missing.")
+		mayar.free()
+		return
+
+	if mayar.get("allow_following") != false:
+		_fail("Mayar must remain a stationary guide by default.")
+		mayar.free()
+		return
+
+	var loader := mayar.get_node_or_null("CharacterModelRoot/ModelAttachmentPoint")
+	if loader == null or loader.get_script() == null:
+		_fail("Production scene is missing the model loader attachment.")
+		mayar.free()
+		return
+
+	if loader.get("expected_joint_count") != EXPECTED_BONES:
+		_fail("Production scene is not configured for exactly 163 bones.")
+		mayar.free()
+		return
+
+	root.add_child(mayar)
+	await process_frame
+
+	var model = loader.get("model_instance") as Node3D
+	if model == null:
+		_fail("Production scene did not load Mayar from the import ZIP.")
+		return
+
+	var skeleton := _find_skeleton(model)
+	if skeleton == null:
+		_fail("Loaded Mayar model has no Skeleton3D.")
+		return
+
+	var actual_bones := skeleton.get_bone_count()
+	if actual_bones != EXPECTED_BONES:
+		_fail("Production scene expected 163 bones but loaded %d." % actual_bones)
+		return
+
+	print("MAYAR PRODUCTION SCENE PASS: stationary guide, ZIP model, %d bones" % actual_bones)
+	quit(0)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _fail(message: String) -> void:
+	push_error("Mayar production scene test failed: " + message)
+	quit(1)
