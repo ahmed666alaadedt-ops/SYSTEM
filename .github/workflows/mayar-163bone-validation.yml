@@ -38,11 +38,33 @@ jobs:
       - name: Prepare isolated GLB validation project
         shell: bash
         run: |
-          SOURCE="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+          CHARACTER_DIR="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters"
+          SOURCE="$CHARACTER_DIR/Mayar_Base_Female.glb"
+          ARCHIVE="$CHARACTER_DIR/Mayar_163Bone_Godot_Import_Package.zip"
           TARGET="$RUNNER_TEMP/mayar-validation"
-          test -s "$SOURCE" || { echo "Required GLB missing: $SOURCE"; exit 1; }
+
           mkdir -p "$TARGET/assets/characters" "$TARGET/tools"
-          cp "$SOURCE" "$TARGET/assets/characters/Mayar_Base_Female.glb"
+
+          if [ -s "$SOURCE" ]; then
+            cp "$SOURCE" "$TARGET/assets/characters/Mayar_Base_Female.glb"
+          elif [ -s "$ARCHIVE" ]; then
+            python3 - "$ARCHIVE" "$TARGET/assets/characters/Mayar_Base_Female.glb" <<'PY'
+          import sys, zipfile
+          archive, output = sys.argv[1], sys.argv[2]
+          member = "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+          with zipfile.ZipFile(archive) as z:
+              data = z.read(member)
+          if not data.startswith(b"glTF"):
+              raise SystemExit("Embedded Mayar file is not a GLB")
+          with open(output, "wb") as f:
+              f.write(data)
+          print(f"Extracted {member}: {len(data)} bytes")
+          PY
+          else
+            echo "Neither standalone GLB nor Mayar import ZIP was found."
+            exit 1
+          fi
+
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_163bone.gd" "$TARGET/tools/"
           cat > "$TARGET/project.godot" <<'EOF'
           config_version=5
