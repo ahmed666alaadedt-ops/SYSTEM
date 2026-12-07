@@ -40,6 +40,7 @@ enum MovementState {
 @export var rotation_speed: float = 5.0
 @export var follow_distance: float = 2.0
 @export var movement_enabled: bool = true
+@export var allow_following: bool = false
 
 @export_group("Animation Names")
 @export var idle_animation: StringName = &"idle"
@@ -85,7 +86,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if movement_enabled and is_following:
+	if movement_enabled and allow_following and is_following:
 		_follow_player(delta)
 
 
@@ -94,6 +95,11 @@ func _process(delta: float) -> void:
 # ==========================================
 
 func start_following(target: Node3D = null) -> void:
+	if not allow_following:
+		is_following = false
+		current_movement = MovementState.IDLE
+		return
+
 	if target != null:
 		follow_target = target
 
