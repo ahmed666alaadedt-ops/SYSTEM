@@ -141,6 +141,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_glb_model_loader.gd" "$TARGET/scripts/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd" "$TARGET/scripts/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_idle_motion.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_facial_motion.gd" "$TARGET/scripts/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scenes/miyar_character.tscn" "$TARGET/scenes/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_production_scene.gd" "$TARGET/tools/"
           cat > "$TARGET/project.godot" <<'EOF'
