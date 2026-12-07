@@ -2,26 +2,32 @@
 
 ## Mayar — 163-bone base (work-in-progress integration)
 
-Target runtime asset: `Mayar_Base_Female.glb` in this folder.
+The supplied Mayar base model is preserved in the import package:
+`Mayar_163Bone_Godot_Import_Package.zip`.
 
-Verified source-file facts from the supplied GLB:
+Verified source-file facts:
 - GLB 2.0 container.
 - One skin with exactly 163 joints.
 - Two mesh objects and seven skinned primitives.
 - 109,064 triangles (above the repository's 85,000-triangle mobile target).
 - Zero embedded animation clips.
 
-The model is a base mesh, not a finished cinematic character. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain separate work items. Do not describe this base as a finished realistic character until those passes are complete.
+This is a base mesh, not a finished cinematic character. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain separate work items. Do not describe this base as a finished realistic character until those passes are complete.
 
 ## Godot 4.3 integration
 
 - Scene: `scenes/miyar_character.tscn`.
 - Loader: `scripts/mayar_glb_model_loader.gd`.
-- Expected runtime path: `res://assets/characters/Mayar_Base_Female.glb`.
-- The loader checks for a Skeleton3D and logs its bone count. It does not synthesize a replacement avatar when the asset is absent.
+- Preferred runtime asset: `res://assets/characters/Mayar_Base_Female.glb`.
+- Supported fallback: the loader reads the exact GLB member directly from `res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip` using ZIPReader and imports it through GLTFDocument. The ZIP is not unpacked or modified at runtime.
+- The loader checks for a Skeleton3D and reports its bone count. It does not synthesize a replacement avatar when the asset is absent.
 - Mayar remains a stationary guide by default; following is not enabled automatically.
 
-The binary GLB must be present at the target runtime path before the scene can display the model. A missing file is reported as a warning; the rest of the scene remains loadable.
+The runtime ZIP fallback means the checked-in import package can be used without manually uploading a second copy of the binary GLB. The isolated CI validator supports both the standalone GLB and the same ZIP member.
+
+## Remaining character work
+
+The supplied base mesh is not the final cinematic Mayar. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain pending. The source currently contains no animation clips and exceeds the project's stated 85,000-triangle mobile target.
 
 ## Existing shared humanoid assets
 
