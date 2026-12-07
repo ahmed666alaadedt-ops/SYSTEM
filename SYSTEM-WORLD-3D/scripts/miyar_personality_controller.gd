@@ -241,7 +241,10 @@ func finish_speaking() -> void:
 		play_animation(idle_animation)
 	else:
 		play_animation(idle_animation)
-		_set_motion_action(&"idle")
+
+	# Never leave the procedural talk gesture active after speech ends,
+	# including when the guide is currently moving.
+	_set_motion_action(&"idle")
 
 
 func _play_talking_animation() -> void:
