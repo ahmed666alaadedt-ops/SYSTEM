@@ -89,9 +89,28 @@ func _run_scene_test() -> void:
 		return
 	mayar.set("current_movement", 0) # MovementState.IDLE
 
+	var left_leg_id := skeleton.find_bone("upperleg01.L")
+	var left_arm_id := skeleton.find_bone("upperarm01.L")
+	if left_leg_id < 0 or left_arm_id < 0:
+		_fail("Verified left arm/leg bones are missing from the imported skeleton.")
+		return
+	var leg_rotation_before: Quaternion = skeleton.get_bone_pose_rotation(left_leg_id)
+	var arm_rotation_before: Quaternion = skeleton.get_bone_pose_rotation(left_arm_id)
 	idle_driver.set_action(&"walk")
+	idle_driver._process(0.16)
 	if idle_driver.get_action() != &"walk":
-		_fail("Procedural upper-body gait state could not be activated.")
+		_fail("Procedural limb gait state could not be activated.")
+		return
+	if skeleton.get_bone_pose_rotation(left_leg_id).is_equal_approx(leg_rotation_before):
+		_fail("Walking did not apply rotation to the left leg bone.")
+		return
+	if skeleton.get_bone_pose_rotation(left_arm_id).is_equal_approx(arm_rotation_before):
+		_fail("Walking did not apply counter-swing rotation to the left arm bone.")
+		return
+
+	mayar.stop_following()
+	if idle_driver.get_action() != &"idle":
+		_fail("Stopping guide movement did not restore the idle pose.")
 		return
 
 	mayar.present_to_player("اختبار وضعية الشرح")
