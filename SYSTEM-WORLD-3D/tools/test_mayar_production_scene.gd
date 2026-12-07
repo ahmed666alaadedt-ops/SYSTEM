@@ -85,6 +85,11 @@ func _run_scene_test() -> void:
 		return
 	mayar.set("current_movement", 0) # MovementState.IDLE
 
+	idle_driver.set_action(&"walk")
+	if idle_driver.get_action() != &"walk":
+		_fail("Procedural upper-body gait state could not be activated.")
+		return
+
 	mayar.present_to_player("اختبار وضعية الشرح")
 	if idle_driver.get_action() != &"present":
 		_fail("Guide presentation did not activate its presentation gesture.")
