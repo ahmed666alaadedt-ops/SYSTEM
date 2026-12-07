@@ -53,6 +53,21 @@ func _load_model() -> void:
 		return
 
 	print("Mayar GLB loaded. Verified Skeleton3D bones: %d" % actual_joint_count)
+	_attach_procedural_idle(skeleton)
+
+
+func _attach_procedural_idle(skeleton: Skeleton3D) -> void:
+	var idle_script := load("res://scripts/mayar_idle_motion.gd") as Script
+	if idle_script == null:
+		push_warning("Mayar idle-motion script is unavailable; model remains loaded without procedural idle.")
+		return
+
+	var driver := Node.new()
+	driver.name = "MayarProceduralIdle"
+	driver.set_script(idle_script)
+	driver.set("skeleton", skeleton)
+	driver.set("animation_player", get_node_or_null("../../AnimationPlayer") as AnimationPlayer)
+	add_child(driver)
 
 
 func _load_model_from_package() -> Node3D:
