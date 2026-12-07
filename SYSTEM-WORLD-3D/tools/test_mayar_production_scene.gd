@@ -89,24 +89,46 @@ func _run_scene_test() -> void:
 		return
 	mayar.set("current_movement", 0) # MovementState.IDLE
 
-	var left_leg_id := skeleton.find_bone("upperleg01.L")
-	var left_arm_id := skeleton.find_bone("upperarm01.L")
-	if left_leg_id < 0 or left_arm_id < 0:
-		_fail("Verified left arm/leg bones are missing from the imported skeleton.")
-		return
-	var leg_rotation_before: Quaternion = skeleton.get_bone_pose_rotation(left_leg_id)
-	var arm_rotation_before: Quaternion = skeleton.get_bone_pose_rotation(left_arm_id)
+	# Capture all 20 limb rest poses, not just one arm and one leg.
+	var limb_names := [
+		"clavicle.L", "upperarm01.L", "upperarm02.L", "lowerarm01.L", "lowerarm02.L",
+		"clavicle.R", "upperarm01.R", "upperarm02.R", "lowerarm01.R", "lowerarm02.R",
+		"upperleg01.L", "upperleg02.L", "lowerleg01.L", "lowerleg02.L", "foot.L",
+		"upperleg01.R", "upperleg02.R", "lowerleg01.R", "lowerleg02.R", "foot.R"
+	]
+	var rest_poses: Dictionary = {}
+	for bone_name in limb_names:
+		var bone_id := skeleton.find_bone(bone_name)
+		if bone_id < 0:
+			_fail("Verified limb bone is missing: " + bone_name)
+			return
+		rest_poses[bone_name] = skeleton.get_bone_pose_rotation(bone_id)
+
 	idle_driver.set_action(&"walk")
 	idle_driver._process(0.16)
 	if idle_driver.get_action() != &"walk":
 		_fail("Procedural limb gait state could not be activated.")
 		return
-	if skeleton.get_bone_pose_rotation(left_leg_id).is_equal_approx(leg_rotation_before):
-		_fail("Walking did not apply rotation to the left leg bone.")
+
+	var moved_bones := 0
+	for bone_name in limb_names:
+		var bone_id := skeleton.find_bone(bone_name)
+		var posed: Quaternion = skeleton.get_bone_pose_rotation(bone_id)
+		if not posed.is_equal_approx(rest_poses[bone_name]):
+			moved_bones += 1
+	if moved_bones != limb_names.size():
+		_fail("Walking rotated %d of %d expected arm/leg bones." % [moved_bones, limb_names.size()])
 		return
-	if skeleton.get_bone_pose_rotation(left_arm_id).is_equal_approx(arm_rotation_before):
-		_fail("Walking did not apply counter-swing rotation to the left arm bone.")
-		return
+
+	# Returning to idle must restore every limb to its imported rest pose.
+	idle_driver.set_action(&"idle")
+	idle_driver._process(0.016)
+	for bone_name in limb_names:
+		var bone_id := skeleton.find_bone(bone_name)
+		var restored: Quaternion = skeleton.get_bone_pose_rotation(bone_id)
+		if not restored.is_equal_approx(rest_poses[bone_name]):
+			_fail("Idle did not restore the imported rest pose for " + bone_name)
+			return
 
 	mayar.stop_following()
 	if idle_driver.get_action() != &"idle":
@@ -118,7 +140,7 @@ func _run_scene_test() -> void:
 		_fail("Guide presentation did not activate its presentation gesture.")
 		return
 
-	print("MAYAR PRODUCTION SCENE + GESTURES PASS: stationary guide, ZIP model, %d bones" % actual_bones)
+	print("MAYAR PRODUCTION SCENE + 20-LIMB GAIT/RESTORE PASS: stationary guide, ZIP model, %d bones" % actual_bones)
 	quit(0)
 
 
