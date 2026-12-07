@@ -89,7 +89,9 @@ func _run_scene_test() -> void:
 		return
 	mayar.set("current_movement", 0) # MovementState.IDLE
 
-	# Capture all 20 limb rest poses, not just one arm and one leg.
+	# Capture all 20 limb rest poses, then sample more than one gait phase.
+	# At a single phase one knee may be straight, so its bend joints correctly
+	# remain at rest until the opposite half of the stride.
 	var limb_names := [
 		"clavicle.L", "upperarm01.L", "upperarm02.L", "lowerarm01.L", "lowerarm02.L",
 		"clavicle.R", "upperarm01.R", "upperarm02.R", "lowerarm01.R", "lowerarm02.R",
@@ -97,27 +99,34 @@ func _run_scene_test() -> void:
 		"upperleg01.R", "upperleg02.R", "lowerleg01.R", "lowerleg02.R", "foot.R"
 	]
 	var rest_poses: Dictionary = {}
+	var moved_by_bone: Dictionary = {}
 	for bone_name in limb_names:
 		var bone_id := skeleton.find_bone(bone_name)
 		if bone_id < 0:
 			_fail("Verified limb bone is missing: " + bone_name)
 			return
 		rest_poses[bone_name] = skeleton.get_bone_pose_rotation(bone_id)
+		moved_by_bone[bone_name] = false
 
 	idle_driver.set_action(&"walk")
-	idle_driver._process(0.16)
 	if idle_driver.get_action() != &"walk":
 		_fail("Procedural limb gait state could not be activated.")
 		return
 
+	for gait_sample in range(4):
+		idle_driver._process(0.16)
+		for bone_name in limb_names:
+			var bone_id := skeleton.find_bone(bone_name)
+			var posed: Quaternion = skeleton.get_bone_pose_rotation(bone_id)
+			if not posed.is_equal_approx(rest_poses[bone_name]):
+				moved_by_bone[bone_name] = true
+
 	var moved_bones := 0
 	for bone_name in limb_names:
-		var bone_id := skeleton.find_bone(bone_name)
-		var posed: Quaternion = skeleton.get_bone_pose_rotation(bone_id)
-		if not posed.is_equal_approx(rest_poses[bone_name]):
+		if moved_by_bone[bone_name]:
 			moved_bones += 1
 	if moved_bones != limb_names.size():
-		_fail("Walking rotated %d of %d expected arm/leg bones." % [moved_bones, limb_names.size()])
+		_fail("Walking moved %d of %d expected arm/leg bones across four gait phases." % [moved_bones, limb_names.size()])
 		return
 
 	# Returning to idle must restore every limb to its imported rest pose.
