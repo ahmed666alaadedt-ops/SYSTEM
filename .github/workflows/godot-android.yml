@@ -2,6 +2,10 @@ name: Build SYSTEM WORLD 3D Preview
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/godot-android.yml"
   push:
     branches:
       - main
@@ -332,6 +336,16 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
           "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_character_showcase.gd
+
+      - name: Validate Mayar 163-bone production scene and gait
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" \
+            --script res://tools/test_mayar_production_scene.gd \
+            2>&1 | tee "$RUNNER_TEMP/mayar-production-scene-android.log"
 
       - name: Verify Android export configuration
         shell: bash
