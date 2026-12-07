@@ -8,6 +8,8 @@ class_name MayarIdleMotion
 @export var breathing_amount: float = 0.006
 @export var sway_speed: float = 0.42
 @export var sway_amount: float = 0.004
+@export var walk_bob_amount: float = 0.012
+@export var walk_sway_amount: float = 0.022
 
 var skeleton: Skeleton3D
 var animation_player: AnimationPlayer
@@ -45,7 +47,7 @@ func _cache_bone(bone_name: String) -> void:
 
 
 func set_action(action: StringName) -> void:
-	var supported := [&"idle", &"talk", &"present", &"happy", &"concerned", &"thinking"]
+	var supported := [&"idle", &"walk", &"talk", &"present", &"happy", &"concerned", &"thinking"]
 	_action = action if supported.has(action) else &"idle"
 	_action_time = 0.0
 
@@ -70,8 +72,16 @@ func _process(delta: float) -> void:
 	var head_pitch := 0.0
 	var head_yaw := 0.0
 	var torso_lean := 0.0
+	var walk_bob := 0.0
+	var walk_sway := 0.0
 
 	match _action:
+		&"walk":
+			var gait_phase := _action_time * 7.2
+			walk_bob = abs(sin(gait_phase)) * walk_bob_amount
+			walk_sway = sin(gait_phase * 0.5) * walk_sway_amount
+			head_pitch = sin(gait_phase) * 0.008
+			head_yaw = sin(gait_phase * 0.5) * 0.010
 		&"talk":
 			talk_motion = sin(_action_time * 4.2) * 0.010
 			head_pitch = sin(_action_time * 2.3) * 0.018
@@ -90,11 +100,11 @@ func _process(delta: float) -> void:
 			head_pitch = 0.035 + sin(_action_time * 0.8) * 0.006
 			head_yaw = sin(_action_time * 0.55) * 0.025
 
-	_apply("spine01", breath * 0.10 + torso_lean * 0.10, sway * 0.12)
-	_apply("spine02", breath * 0.18 + torso_lean * 0.20, sway * 0.20)
-	_apply("spine03", breath * 0.25 + torso_lean * 0.30 + talk_motion * 0.25, sway * 0.28)
-	_apply("spine04", breath * 0.30 + torso_lean * 0.25 + talk_motion * 0.35, sway * 0.12)
-	_apply("spine05", breath * 0.17 + talk_motion * 0.20, -sway * 0.08)
+	_apply("spine01", breath * 0.10 + torso_lean * 0.10 + walk_bob * 0.12, sway * 0.12 + walk_sway * 0.10)
+	_apply("spine02", breath * 0.18 + torso_lean * 0.20 + walk_bob * 0.22, sway * 0.20 + walk_sway * 0.20)
+	_apply("spine03", breath * 0.25 + torso_lean * 0.30 + talk_motion * 0.25 + walk_bob * 0.30, sway * 0.28 + walk_sway * 0.28)
+	_apply("spine04", breath * 0.30 + torso_lean * 0.25 + talk_motion * 0.35 + walk_bob * 0.22, sway * 0.12 + walk_sway * 0.16)
+	_apply("spine05", breath * 0.17 + talk_motion * 0.20, -sway * 0.08 - walk_sway * 0.10)
 	_apply("neck01", -breath * 0.04 + head_pitch * 0.15, -sway * 0.10)
 	_apply("neck02", -breath * 0.03 + head_pitch * 0.20, -sway * 0.08)
 	_apply("neck03", -breath * 0.02 + head_pitch * 0.25, -sway * 0.06)
