@@ -1,0 +1,48 @@
+name: Validate Mayar 163-Bone Godot Import
+
+on:
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/mayar-163bone-validation.yml"
+  push:
+    branches:
+      - "feature/mayar-163bone-integration-20261207"
+    paths:
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/mayar-163bone-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import-and-validate:
+    name: Godot 4.3 GLB import and 163-bone check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Import Godot project resources
+        working-directory: SYSTEM-WORLD-3D
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --editor --path . --import
+
+      - name: Verify Mayar GLB and exact skeleton size
+        working-directory: SYSTEM-WORLD-3D
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path . --script res://tools/validate_mayar_163bone.gd
