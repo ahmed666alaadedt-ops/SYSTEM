@@ -33,6 +33,11 @@ func _run_validation() -> void:
 		return
 
 	var actual_bones := skeleton.get_bone_count()
+	if actual_bones == EXPECTED_BONES:
+		print("MAYAR SKELETON BONE MAP BEGIN")
+		for bone_id in range(actual_bones):
+			print("BONE|%03d|%s|parent=%d" % [bone_id, skeleton.get_bone_name(bone_id), skeleton.get_bone_parent(bone_id)])
+		print("MAYAR SKELETON BONE MAP END")
 	instance.free()
 	if actual_bones != EXPECTED_BONES:
 		_fail("Expected %d bones, imported %d." % [EXPECTED_BONES, actual_bones])
