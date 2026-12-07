@@ -57,6 +57,7 @@ var animation_player: AnimationPlayer
 var voice_player: AudioStreamPlayer3D
 var follow_target: Node3D
 var motion_driver: Node
+var facial_driver: Node
 
 var current_emotion: Emotion = Emotion.NEUTRAL
 var current_movement: MovementState = MovementState.IDLE
@@ -85,6 +86,10 @@ func _ready() -> void:
 	motion_driver = get_node_or_null(
 		"CharacterModelRoot/ModelAttachmentPoint/MayarProceduralIdle"
 	)
+	facial_driver = get_node_or_null(
+		"CharacterModelRoot/ModelAttachmentPoint/MayarFacialMotion"
+	)
+	_set_facial_expression("neutral")
 
 	play_animation(idle_animation)
 	_set_motion_action(&"idle")
@@ -223,6 +228,7 @@ func say(
 	is_speaking = true
 
 	set_emotion(emotion)
+	_set_facial_talking(true)
 	dialogue_started.emit(message)
 
 	if voice != null and is_instance_valid(voice_player):
@@ -234,6 +240,7 @@ func say(
 
 func finish_speaking() -> void:
 	is_speaking = false
+	_set_facial_talking(false)
 
 	if is_instance_valid(voice_player):
 		if voice_player.playing:
@@ -266,10 +273,22 @@ func _set_motion_action(action: StringName) -> void:
 		motion_driver.call("set_action", action)
 
 
+func _set_facial_expression(expression: String) -> void:
+	if is_instance_valid(facial_driver) and facial_driver.has_method("set_expression"):
+		facial_driver.call("set_expression", StringName(expression))
+
+
+func _set_facial_talking(enabled: bool) -> void:
+	if is_instance_valid(facial_driver) and facial_driver.has_method("set_talking"):
+		facial_driver.call("set_talking", enabled)
+
+
 func present_to_player(message: String) -> void:
 	current_dialogue = message
 	is_speaking = false
+	_set_facial_talking(false)
 	set_emotion(Emotion.SERIOUS)
+	_set_facial_expression("serious")
 	_set_motion_action(&"present")
 	dialogue_started.emit(message)
 
@@ -361,6 +380,7 @@ func set_emotion(emotion: Emotion) -> void:
 			emotion_name = "neutral"
 
 	emotion_changed.emit(emotion_name)
+	_set_facial_expression(emotion_name)
 
 	if not is_speaking:
 		play_animation(animation_name)
