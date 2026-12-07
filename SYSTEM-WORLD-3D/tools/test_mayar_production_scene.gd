@@ -69,6 +69,51 @@ func _run_scene_test() -> void:
 		_fail("Production scene did not bind all 20 verified arm/leg bones.")
 		return
 
+	var facial_driver := loader.get_node_or_null("MayarFacialMotion")
+	if facial_driver == null or facial_driver.get_cached_face_bone_count() < 40:
+		_fail("Production scene did not bind the verified facial skeleton.")
+		return
+	facial_driver.set("blink_enabled", false)
+	var jaw_id := skeleton.find_bone("jaw")
+	var smile_id := skeleton.find_bone("risorius02.L")
+	var eye_id := skeleton.find_bone("eye.L")
+	var jaw_rest: Quaternion = skeleton.get_bone_pose_rotation(jaw_id)
+	var smile_rest: Quaternion = skeleton.get_bone_pose_rotation(smile_id)
+	var eye_rest: Quaternion = skeleton.get_bone_pose_rotation(eye_id)
+	facial_driver.set_expression(&"surprised")
+	facial_driver._process(0.05)
+	if skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
+		_fail("Surprised facial expression did not articulate the jaw.")
+		return
+	facial_driver.set_expression(&"happy")
+	facial_driver._process(0.05)
+	if skeleton.get_bone_pose_rotation(smile_id).is_equal_approx(smile_rest):
+		_fail("Happy facial expression did not animate the smile muscles.")
+		return
+	facial_driver.set_talking(true)
+	facial_driver._process(0.05)
+	if skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
+		_fail("Talking state did not animate the jaw.")
+		return
+	facial_driver.set_talking(false)
+	facial_driver.set_expression(&"neutral")
+	facial_driver.set_eye_direction(Vector2(0.5, -0.25))
+	facial_driver._process(0.05)
+	if skeleton.get_bone_pose_rotation(eye_id).is_equal_approx(eye_rest):
+		_fail("Eye-look control did not move the eye bone.")
+		return
+	facial_driver.set_eye_direction(Vector2.ZERO)
+	facial_driver._process(0.05)
+	if not skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
+		_fail("Neutral face did not restore the jaw rest pose.")
+		return
+	if not skeleton.get_bone_pose_rotation(smile_id).is_equal_approx(smile_rest):
+		_fail("Neutral face did not restore the smile-muscle rest pose.")
+		return
+	if not skeleton.get_bone_pose_rotation(eye_id).is_equal_approx(eye_rest):
+		_fail("Neutral eye direction did not restore the imported eye pose.")
+		return
+
 	mayar.say("اختبار حركة الكلام", HAPPY_EMOTION_VALUE)
 	if idle_driver.get_action() != &"talk":
 		_fail("Dialogue did not activate the procedural talking gesture.")
