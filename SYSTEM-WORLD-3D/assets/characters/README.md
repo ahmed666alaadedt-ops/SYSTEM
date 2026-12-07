@@ -14,6 +14,19 @@ Verified source-file facts:
 
 This is a base mesh, not a finished cinematic character. Face identity, hair, clothing, material refinement, animation authoring, visual review, and mobile optimization remain separate work items. Do not describe this base as a finished realistic character until those passes are complete.
 
+## Facial rig integration — implemented, visual tuning pending
+
+The Mayar production loader now attaches `scripts/mayar_facial_motion.gd` to the original 163-bone skeleton. It binds the verified facial joints for jaw, lips, tongue, eye direction, eyelid/orbicularis muscles, and cheek/smile muscles (42 facial joints found by the runtime test).
+
+Implemented bone-driven controls:
+- Expressions: neutral, happy, sad/concerned, surprised, serious, shy, and thinking.
+- Procedural talking jaw/lip motion while dialogue is active.
+- Automatic blink timing and independent eye-look direction.
+- Personality controller forwards emotion and dialogue state to the facial driver.
+- Production-scene CI verifies jaw articulation, smile-muscle movement, talking motion, eye direction, and return to neutral rest poses.
+
+This is a skeletal expression layer, not a finished facial sculpt. Natural skin/eye shading, eyelid and lip surface deformation, facial blendshapes, phoneme/audio-synced lip sync, hair, and visual review on the target phone remain pending. Headless CI verifies the rig controls but cannot certify that the expressions look natural.
+
 ## Godot 4.3 integration
 
 - Scene: `scenes/miyar_character.tscn`.
