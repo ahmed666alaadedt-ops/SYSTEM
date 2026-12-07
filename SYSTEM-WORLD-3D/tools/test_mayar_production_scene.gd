@@ -64,7 +64,22 @@ func _run_scene_test() -> void:
 		_fail("Production scene did not attach the idle layer to all 9 expected torso/head bones.")
 		return
 
-	print("MAYAR PRODUCTION SCENE + IDLE PASS: stationary guide, ZIP model, %d bones" % actual_bones)
+	mayar.say("اختبار حركة الكلام", MiyarPersonalityController.Emotion.HAPPY)
+	if idle_driver.get_action() != &"talk":
+		_fail("Dialogue did not activate the procedural talking gesture.")
+		return
+
+	mayar.finish_speaking()
+	if idle_driver.get_action() != &"idle":
+		_fail("Finishing dialogue did not restore the idle gesture.")
+		return
+
+	mayar.present_to_player("اختبار وضعية الشرح")
+	if idle_driver.get_action() != &"present":
+		_fail("Guide presentation did not activate its presentation gesture.")
+		return
+
+	print("MAYAR PRODUCTION SCENE + GESTURES PASS: stationary guide, ZIP model, %d bones" % actual_bones)
 	quit(0)
 
 
