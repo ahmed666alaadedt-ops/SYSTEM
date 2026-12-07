@@ -20,14 +20,15 @@ This is a base mesh, not a finished cinematic character. Face identity, hair, cl
 - Loader: `scripts/mayar_glb_model_loader.gd`.
 - Preferred runtime asset: `res://assets/characters/Mayar_Base_Female.glb`.
 - Supported fallback: the loader reads the exact GLB member directly from `res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip` using ZIPReader and imports it through GLTFDocument. The ZIP is not unpacked or modified at runtime.
-- The loader checks for a Skeleton3D and reports its bone count. It does not synthesize a replacement avatar when the asset is absent.
+- The loader rejects the model if no Skeleton3D exists or if its bone count is not exactly 163. It does not synthesize a replacement avatar when the asset is absent or invalid.
 - Mayar remains a stationary guide by default; following is not enabled automatically.
 
 The runtime ZIP fallback means the checked-in import package can be used without manually uploading a second copy of the binary GLB. The isolated CI validator supports both the standalone GLB and the same ZIP member.
 
 ### Verification record
 
-- GitHub Actions run #13 — **success** (Godot 4.3).
+- GitHub Actions run #16 — **success** (Godot 4.3; latest verified run for the current PR head).
+- All 10 workflow steps completed successfully.
 - Standalone GLB import and exact 163-bone check — passed.
 - ZIP-only fallback import and exact 163-bone check — passed.
 - Production loader exercised against the ZIP fallback — passed.
