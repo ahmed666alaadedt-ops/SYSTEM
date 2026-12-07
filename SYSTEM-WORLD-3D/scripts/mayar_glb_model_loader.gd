@@ -54,6 +54,7 @@ func _load_model() -> void:
 
 	print("Mayar GLB loaded. Verified Skeleton3D bones: %d" % actual_joint_count)
 	_attach_procedural_idle(skeleton)
+	_attach_facial_motion(skeleton)
 
 
 func _attach_procedural_idle(skeleton: Skeleton3D) -> void:
@@ -67,6 +68,18 @@ func _attach_procedural_idle(skeleton: Skeleton3D) -> void:
 	driver.set_script(idle_script)
 	driver.set("skeleton", skeleton)
 	driver.set("animation_player", get_node_or_null("../../AnimationPlayer") as AnimationPlayer)
+	add_child(driver)
+
+
+func _attach_facial_motion(skeleton: Skeleton3D) -> void:
+	var facial_script := load("res://scripts/mayar_facial_motion.gd") as Script
+	if facial_script == null:
+		push_warning("Mayar facial-motion script is unavailable; facial rig remains at rest.")
+		return
+	var driver := Node.new()
+	driver.name = "MayarFacialMotion"
+	driver.set_script(facial_script)
+	driver.set("skeleton", skeleton)
 	add_child(driver)
 
 
