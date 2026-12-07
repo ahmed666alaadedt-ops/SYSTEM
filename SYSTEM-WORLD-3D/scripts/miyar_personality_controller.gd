@@ -121,6 +121,7 @@ func stop_following() -> void:
 
 	if not is_speaking:
 		play_animation(idle_animation)
+		_set_motion_action(&"idle")
 
 
 func walk_to(destination: Vector3) -> void:
@@ -131,6 +132,7 @@ func walk_to(destination: Vector3) -> void:
 
 	if distance <= 0.1:
 		current_movement = MovementState.IDLE
+		_set_motion_action(&"idle")
 		return
 
 	play_animation(walk_animation)
