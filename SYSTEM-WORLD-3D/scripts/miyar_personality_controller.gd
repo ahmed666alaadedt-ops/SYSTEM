@@ -56,6 +56,7 @@ enum MovementState {
 var animation_player: AnimationPlayer
 var voice_player: AudioStreamPlayer3D
 var follow_target: Node3D
+var motion_driver: Node
 
 var current_emotion: Emotion = Emotion.NEUTRAL
 var current_movement: MovementState = MovementState.IDLE
@@ -81,8 +82,12 @@ func _ready() -> void:
 	follow_target = get_node_or_null(
 		follow_target_path
 	) as Node3D
+	motion_driver = get_node_or_null(
+		"CharacterModelRoot/ModelAttachmentPoint/MayarProceduralIdle"
+	)
 
 	play_animation(idle_animation)
+	_set_motion_action(&"idle")
 
 
 func _process(delta: float) -> void:
@@ -236,13 +241,28 @@ func finish_speaking() -> void:
 		play_animation(idle_animation)
 	else:
 		play_animation(idle_animation)
+		_set_motion_action(&"idle")
 
 
 func _play_talking_animation() -> void:
 	if has_animation(talk_animation):
 		play_animation(talk_animation)
 	else:
+		_set_motion_action(&"talk")
 		play_animation(idle_animation)
+
+
+func _set_motion_action(action: StringName) -> void:
+	if is_instance_valid(motion_driver) and motion_driver.has_method("set_action"):
+		motion_driver.call("set_action", action)
+
+
+func present_to_player(message: String) -> void:
+	current_dialogue = message
+	is_speaking = false
+	set_emotion(Emotion.SERIOUS)
+	_set_motion_action(&"present")
+	dialogue_started.emit(message)
 
 
 func say_encouragement() -> void:
@@ -335,6 +355,15 @@ func set_emotion(emotion: Emotion) -> void:
 
 	if not is_speaking:
 		play_animation(animation_name)
+		var motion_action: StringName = &"idle"
+		match emotion:
+			Emotion.HAPPY, Emotion.EXCITED, Emotion.LAUGHING:
+				motion_action = &"happy"
+			Emotion.CONCERNED:
+				motion_action = &"concerned"
+			Emotion.THINKING:
+				motion_action = &"thinking"
+		_set_motion_action(motion_action)
 
 
 func laugh() -> void:
