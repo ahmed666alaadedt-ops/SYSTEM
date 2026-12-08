@@ -8,7 +8,7 @@ class_name Assistant3DStage
 @export var platform_radius: float = 2.5
 @export var platform_height: float = 0.18
 @export var assistant_height: float = 0.0
-@export var create_procedural_avatars: bool = true
+@export var create_procedural_avatars: bool = false
 
 var platform: MeshInstance3D
 var outer_ring: MeshInstance3D
@@ -27,17 +27,15 @@ func _ready() -> void:
 	_build_stage()
 
 
-func _process(delta: float) -> void:
-	if is_instance_valid(outer_ring):
-		outer_ring.rotate_y(delta * 0.12)
-
-	if is_instance_valid(inner_ring):
-		inner_ring.rotate_y(-delta * 0.2)
+func _process(_delta: float) -> void:
+	# No rotating rings or circular hologram geometry around the guide.
+	pass
 
 
 func _build_stage() -> void:
-	_create_platform()
-	_create_rings()
+	# Keep only neutral lighting and attachment markers. The old circular
+	# platform and energy rings obscured the character and looked like the
+	# rejected placeholder, so they are intentionally not instantiated.
 	_create_lighting()
 	_create_markers()
 

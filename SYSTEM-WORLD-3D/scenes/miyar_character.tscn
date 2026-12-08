@@ -1,7 +1,7 @@
-
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/miyar_personality_controller.gd" id="1_controller"]
+[ext_resource type="Script" path="res://scripts/mayar_glb_model_loader.gd" id="2_model_loader"]
 
 [node name="Miyar" type="Node3D"]
 script = ExtResource("1_controller")
@@ -10,10 +10,11 @@ voice_player_path = NodePath("VoicePlayer")
 follow_target_path = NodePath("FollowTarget")
 
 [node name="CharacterModelRoot" type="Node3D" parent="."]
-position = Vector3(0, 0, 0)
 
-[node name="ModelAttachmentPoint" type="Marker3D" parent="CharacterModelRoot"]
-position = Vector3(0, 0, 0)
+[node name="ModelAttachmentPoint" type="Node3D" parent="CharacterModelRoot"]
+script = ExtResource("2_model_loader")
+model_path = "res://assets/characters/Mayar_Base_Female.glb"
+expected_joint_count = 163
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 

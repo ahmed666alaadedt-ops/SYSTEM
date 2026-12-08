@@ -1,0 +1,187 @@
+name: Validate Mayar 163-Bone Godot Import
+
+on:
+  pull_request:
+    paths:
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/mayar-163bone-validation.yml"
+  push:
+    branches:
+      - "feature/mayar-163bone-integration-20261207"
+    paths:
+      - "SYSTEM-WORLD-3D/**"
+      - ".github/workflows/mayar-163bone-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import-and-validate:
+    name: Isolated Godot 4.3 GLB import and 163-bone check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.3
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+
+      - name: Prepare isolated GLB validation project
+        shell: bash
+        run: |
+          CHARACTER_DIR="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters"
+          SOURCE="$CHARACTER_DIR/Mayar_Base_Female.glb"
+          ARCHIVE="$CHARACTER_DIR/Mayar_163Bone_Godot_Import_Package.zip"
+          TARGET="$RUNNER_TEMP/mayar-validation"
+
+          mkdir -p "$TARGET/assets/characters" "$TARGET/tools"
+
+          if [ -s "$SOURCE" ]; then
+            cp "$SOURCE" "$TARGET/assets/characters/Mayar_Base_Female.glb"
+          elif [ -s "$ARCHIVE" ]; then
+            python3 - "$ARCHIVE" "$TARGET/assets/characters/Mayar_Base_Female.glb" <<'PY'
+          import sys, zipfile
+          archive, output = sys.argv[1], sys.argv[2]
+          member = "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+          with zipfile.ZipFile(archive) as z:
+              data = z.read(member)
+          if not data.startswith(b"glTF"):
+              raise SystemExit("Embedded Mayar file is not a GLB")
+          with open(output, "wb") as f:
+              f.write(data)
+          print(f"Extracted {member}: {len(data)} bytes")
+          PY
+          else
+            echo "Neither standalone GLB nor Mayar import ZIP was found."
+            exit 1
+          fi
+
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_163bone.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar 163 Bone Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Validate facial controls have real vertex weights
+        run: |
+          python3 "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_facial_weights.py" \
+            "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_163Bone_Godot_Import_Package.zip"
+
+      - name: Import GLB with Godot 4.3
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --editor --path "$RUNNER_TEMP/mayar-validation" --import
+
+      - name: Verify imported GLB and exact skeleton size
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-validation" \
+            --script res://tools/validate_mayar_163bone.gd
+
+      - name: Prepare ZIP-only fallback validation project
+        shell: bash
+        run: |
+          CHARACTER_DIR="$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters"
+          TARGET="$RUNNER_TEMP/mayar-zip-validation"
+          mkdir -p "$TARGET/assets/characters" "$TARGET/tools"
+          cp "$CHARACTER_DIR/Mayar_163Bone_Godot_Import_Package.zip" "$TARGET/assets/characters/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/validate_mayar_163bone.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar ZIP Fallback Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Verify direct ZIP fallback with Godot 4.3
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-zip-validation" \
+            --script res://tools/validate_mayar_163bone.gd
+
+      - name: Prepare production-loader ZIP integration test
+        shell: bash
+        run: |
+          TARGET="$RUNNER_TEMP/mayar-runtime-zip-validation"
+          mkdir -p "$TARGET/assets/characters" "$TARGET/scripts" "$TARGET/tools"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_163Bone_Godot_Import_Package.zip" "$TARGET/assets/characters/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_glb_model_loader.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_idle_motion.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_facial_motion.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_runtime_zip_loader.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar Production ZIP Loader Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Test the actual production loader against ZIP package
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-runtime-zip-validation" \
+            --script res://tools/test_mayar_runtime_zip_loader.gd
+
+
+      - name: Prepare full production character scene test
+        shell: bash
+        run: |
+          TARGET="$RUNNER_TEMP/mayar-production-scene-validation"
+          mkdir -p "$TARGET/assets/characters" "$TARGET/scripts" "$TARGET/scenes" "$TARGET/tools"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/assets/characters/Mayar_163Bone_Godot_Import_Package.zip" "$TARGET/assets/characters/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_glb_model_loader.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/miyar_personality_controller.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_idle_motion.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_facial_motion.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scenes/miyar_character.tscn" "$TARGET/scenes/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_production_scene.gd" "$TARGET/tools/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_material_library.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_material_library.gd" "$TARGET/tools/"
+          cat > "$TARGET/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Mayar Production Scene Validation"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+
+      - name: Validate Mayar approved PBR material palette
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --display-driver headless --path "$RUNNER_TEMP/mayar-production-scene-validation" --script res://tools/test_mayar_material_library.gd
+
+      - name: Validate full production Mayar scene and stationary guide behavior
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$RUNNER_TEMP/mayar-production-scene-validation" \
+            --script res://tools/test_mayar_production_scene.gd
+
+      - name: Import the complete SYSTEM WORLD project for main-scene validation
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --editor --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" --import
+
+      - name: Validate Adam production scene and rigged GLB
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" \
+            --script res://tools/test_adam_production_scene.gd
+
+      - name: Verify the real Mayar character replaces the legacy circular placeholder
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" \
+            --script res://tools/test_mayar_command_center_visual_binding.gd

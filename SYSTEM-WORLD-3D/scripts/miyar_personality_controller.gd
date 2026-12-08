@@ -40,6 +40,7 @@ enum MovementState {
 @export var rotation_speed: float = 5.0
 @export var follow_distance: float = 2.0
 @export var movement_enabled: bool = true
+@export var allow_following: bool = false
 
 @export_group("Animation Names")
 @export var idle_animation: StringName = &"idle"
@@ -55,6 +56,8 @@ enum MovementState {
 var animation_player: AnimationPlayer
 var voice_player: AudioStreamPlayer3D
 var follow_target: Node3D
+var motion_driver: Node
+var facial_driver: Node
 
 var current_emotion: Emotion = Emotion.NEUTRAL
 var current_movement: MovementState = MovementState.IDLE
@@ -80,12 +83,20 @@ func _ready() -> void:
 	follow_target = get_node_or_null(
 		follow_target_path
 	) as Node3D
+	motion_driver = get_node_or_null(
+		"CharacterModelRoot/ModelAttachmentPoint/MayarProceduralIdle"
+	)
+	facial_driver = get_node_or_null(
+		"CharacterModelRoot/ModelAttachmentPoint/MayarFacialMotion"
+	)
+	_set_facial_expression("neutral")
 
 	play_animation(idle_animation)
+	_set_motion_action(&"idle")
 
 
 func _process(delta: float) -> void:
-	if movement_enabled and is_following:
+	if movement_enabled and allow_following and is_following:
 		_follow_player(delta)
 
 
@@ -94,6 +105,11 @@ func _process(delta: float) -> void:
 # ==========================================
 
 func start_following(target: Node3D = null) -> void:
+	if not allow_following:
+		is_following = false
+		current_movement = MovementState.IDLE
+		return
+
 	if target != null:
 		follow_target = target
 
@@ -110,6 +126,7 @@ func stop_following() -> void:
 
 	if not is_speaking:
 		play_animation(idle_animation)
+		_set_motion_action(&"idle")
 
 
 func walk_to(destination: Vector3) -> void:
@@ -120,9 +137,11 @@ func walk_to(destination: Vector3) -> void:
 
 	if distance <= 0.1:
 		current_movement = MovementState.IDLE
+		_set_motion_action(&"idle")
 		return
 
 	play_animation(walk_animation)
+	_set_motion_action(&"walk")
 
 	while is_inside_tree():
 		var remaining := global_position.distance_to(destination)
@@ -143,6 +162,7 @@ func walk_to(destination: Vector3) -> void:
 
 	if not is_speaking:
 		play_animation(idle_animation)
+	_set_motion_action(&"idle")
 
 
 func _follow_player(delta: float) -> void:
@@ -165,9 +185,11 @@ func _follow_player(delta: float) -> void:
 
 		if not is_speaking:
 			play_animation(walk_animation)
+			_set_motion_action(&"walk")
 	else:
 		if not is_speaking:
 			play_animation(idle_animation)
+			_set_motion_action(&"idle")
 
 
 func _rotate_toward(direction: Vector3, delta: float) -> void:
@@ -206,6 +228,7 @@ func say(
 	is_speaking = true
 
 	set_emotion(emotion)
+	_set_facial_talking(true)
 	dialogue_started.emit(message)
 
 	if voice != null and is_instance_valid(voice_player):
@@ -217,6 +240,7 @@ func say(
 
 func finish_speaking() -> void:
 	is_speaking = false
+	_set_facial_talking(false)
 
 	if is_instance_valid(voice_player):
 		if voice_player.playing:
@@ -231,12 +255,42 @@ func finish_speaking() -> void:
 	else:
 		play_animation(idle_animation)
 
+	# Never leave the procedural talk gesture active after speech ends,
+	# including when the guide is currently moving.
+	_set_motion_action(&"idle")
+
 
 func _play_talking_animation() -> void:
 	if has_animation(talk_animation):
 		play_animation(talk_animation)
 	else:
+		_set_motion_action(&"talk")
 		play_animation(idle_animation)
+
+
+func _set_motion_action(action: StringName) -> void:
+	if is_instance_valid(motion_driver) and motion_driver.has_method("set_action"):
+		motion_driver.call("set_action", action)
+
+
+func _set_facial_expression(expression: String) -> void:
+	if is_instance_valid(facial_driver) and facial_driver.has_method("set_expression"):
+		facial_driver.call("set_expression", StringName(expression))
+
+
+func _set_facial_talking(enabled: bool) -> void:
+	if is_instance_valid(facial_driver) and facial_driver.has_method("set_talking"):
+		facial_driver.call("set_talking", enabled)
+
+
+func present_to_player(message: String) -> void:
+	current_dialogue = message
+	is_speaking = false
+	_set_facial_talking(false)
+	set_emotion(Emotion.SERIOUS)
+	_set_facial_expression("serious")
+	_set_motion_action(&"present")
+	dialogue_started.emit(message)
 
 
 func say_encouragement() -> void:
@@ -326,9 +380,19 @@ func set_emotion(emotion: Emotion) -> void:
 			emotion_name = "neutral"
 
 	emotion_changed.emit(emotion_name)
+	_set_facial_expression(emotion_name)
 
 	if not is_speaking:
 		play_animation(animation_name)
+		var motion_action: StringName = &"idle"
+		match emotion:
+			Emotion.HAPPY, Emotion.EXCITED, Emotion.LAUGHING:
+				motion_action = &"happy"
+			Emotion.CONCERNED:
+				motion_action = &"concerned"
+			Emotion.THINKING:
+				motion_action = &"thinking"
+		_set_motion_action(motion_action)
 
 
 func laugh() -> void:
