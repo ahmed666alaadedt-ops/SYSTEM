@@ -36,6 +36,12 @@ This specification records the user's approved reference image for Mayar. It is 
 
 A direct read-only audit of the supplied GLB skin accessors found that 124 of the 163 joints influence at least one vertex. The facial driver now uses only 21 verified weighted face controls; previously referenced controls such as `oris02`, `oris06.L/R`, `levator02/03/04.L/R`, `risorius02.L/R`, and `oculi02.L/R` have no vertex influence in this source and are no longer used for visible facial motion. CI now checks the source GLB's actual `JOINTS_0` / `WEIGHTS_0` data so bone rotation alone cannot falsely pass as facial deformation.
 
+## Source geometry audit (2026-12-08)
+
+The source GLB was extracted from the GitHub Actions source-inspection artifact and parsed directly. It contains two glTF mesh objects: `base` with six primitives (about 71,695 vertices total) and `high-poly` with one primitive (1,076 vertices). Both objects reference the same single `base_female clay` material. The GLB has no embedded image textures and no separate hair, garment, cape, boot, or jewelry mesh objects. The six primitives are sub-parts of one mesh object; they must not be mistaken for six authored clothing/body components.
+
+This confirms the current material library is only a palette until actual geometry and material slots are authored. Do not assign hair/cloth/metal materials across the entire base mesh as a visual shortcut. The extracted inspection artifact is a read-only copy; the source GLB and its 163-joint rig remain unchanged.
+
 ## Current known gaps
 
-The supplied base GLB has one skin with 163 joints, two mesh objects, one clay material, no embedded textures, and no animation clips. The current appearance is therefore only a rigged base, not the approved finished Mayar design. The approved reference image itself is stored separately from the GLB and must not be confused with a completed 3D character.
+The supplied base GLB has one skin with 163 joints, two mesh objects, seven mesh primitives, one clay material, no embedded textures, and no animation clips. The current appearance is therefore only a rigged base, not the approved finished Mayar design. The approved reference image itself is stored separately from the GLB and must not be confused with a completed 3D character.
