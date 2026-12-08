@@ -56,7 +56,8 @@ func _run_adam_scene_test() -> void:
 	if not bool(status.get("has_animation_player", false)):
 		_fail("Adam imported GLB has no AnimationPlayer.")
 		return
-	if (status.get("animation_clips", []) as Array).is_empty():
+	var animation_clips: Array = status.get("animation_clips", [])
+	if animation_clips.is_empty():
 		_fail("Adam imported GLB contains no animation clips.")
 		return
 
@@ -73,7 +74,7 @@ func _run_adam_scene_test() -> void:
 		"ADAM PRODUCTION SCENE PASS: rigged GLB, %d skeleton(s), %d meshes, "
 		% [int(status.get("skeleton_count", 0)), int(status.get("mesh_instance_count", 0))]
 		+ "%d animation clips, adult muscular/tall profile."
-		% (status.get("animation_clips", []) as Array).size()
+		% animation_clips.size()
 	)
 
 	adam.queue_free()
