@@ -83,6 +83,15 @@ func _run_integration_test() -> void:
 		_fail("Main scene did not create the assistant display stage.")
 		return
 
+	for circular_name in ["AssistantPlatform", "OuterEnergyRing", "InnerEnergyRing"]:
+		if stage.get_node_or_null(circular_name) != null:
+			_fail("Rejected circular assistant-stage geometry remains: " + circular_name)
+			return
+
+	if bool(stage.get("create_procedural_avatars")):
+		_fail("Procedural primitive-avatar fallback must remain disabled.")
+		return
+
 	print(
 		"MAYAR MAIN-SCENE BINDING PASS: legacy circle removed; "
 		+ "original GLB loaded; %d bones; %d mesh instances."
