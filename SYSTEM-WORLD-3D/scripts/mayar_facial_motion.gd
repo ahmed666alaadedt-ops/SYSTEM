@@ -50,7 +50,7 @@ func set_expression(value: StringName) -> void:
 	var normalized := String(value).to_lower()
 	if normalized in ["happy", "laughing", "excited", "فرح", "سعيد", "مبتهج"]:
 		_expression = &"happy"
-	elif normalized in ["sad", "concerned", "حزين", "قلق"]:
+	elif normalized in ["sad", "concerned", "worried", "حزين", "قلق", "قلقة"]:
 		_expression = &"sad"
 	elif normalized in ["surprised", "مندهش", "متفاجئ"]:
 		_expression = &"surprised"
