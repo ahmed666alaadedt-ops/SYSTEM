@@ -29,6 +29,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# No rotating rings or circular hologram geometry around the guide.
+	pass
 
 
 func _build_stage() -> void:
