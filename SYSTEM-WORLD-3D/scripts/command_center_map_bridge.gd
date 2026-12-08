@@ -1,4 +1,3 @@
-
 extends "res://scripts/command_center_complete.gd"
 
 # SYSTEM WORLD - Map and Miyar Visual Bridge
@@ -8,6 +7,9 @@ const MapPanelScript = preload(
 	"res://scripts/command_center_map_panel.gd"
 )
 
+# Remove both the legacy body primitives and the two hologram rings that
+# premium_command_center.gd used as the old circular Miyar placeholder.
+# The real Mayar GLB is mounted by Assistant3DStage instead.
 const OLD_MIYAR_PARTS := [
 	"MiyarChairBack",
 	"MiyarChairSeat",
@@ -17,7 +19,9 @@ const OLD_MIYAR_PARTS := [
 	"MiyarLeftArm",
 	"MiyarRightArm",
 	"MiyarLeftLeg",
-	"MiyarRightLeg"
+	"MiyarRightLeg",
+	"MiyarHologramRing",
+	"MiyarInnerOrbit"
 ]
 
 var map_panel: Node
