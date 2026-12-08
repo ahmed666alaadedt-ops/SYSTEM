@@ -168,3 +168,14 @@ jobs:
           "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
             --headless --path "$RUNNER_TEMP/mayar-production-scene-validation" \
             --script res://tools/test_mayar_production_scene.gd
+
+      - name: Import the complete SYSTEM WORLD project for main-scene validation
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --editor --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" --import
+
+      - name: Verify the real Mayar character replaces the legacy circular placeholder
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \
+            --headless --path "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D" \
+            --script res://tools/test_mayar_command_center_visual_binding.gd
