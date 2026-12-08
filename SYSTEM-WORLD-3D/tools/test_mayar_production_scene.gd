@@ -90,6 +90,20 @@ func _run_scene_test() -> void:
 	if skeleton.get_bone_pose_rotation(smile_id).is_equal_approx(smile_rest):
 		_fail("Happy facial expression did not animate the smile muscles.")
 		return
+	var concern_id := skeleton.find_bone("levator02.L")
+	var concern_rest: Quaternion = skeleton.get_bone_pose_rotation(concern_id)
+	facial_driver.set_expression(&"concerned")
+	if facial_driver.get_expression() != &"sad":
+		_fail("Concerned emotion did not map to the supported concerned/sad facial pose.")
+		return
+	facial_driver._process(0.05)
+	if skeleton.get_bone_pose_rotation(concern_id).is_equal_approx(concern_rest):
+		_fail("Concerned facial expression did not articulate the brow muscles.")
+		return
+	facial_driver.set_expression(&"worried")
+	if facial_driver.get_expression() != &"sad":
+		_fail("Worried alias did not map to the supported sad facial pose.")
+		return
 	facial_driver.set_talking(true)
 	facial_driver._process(0.05)
 	if skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
