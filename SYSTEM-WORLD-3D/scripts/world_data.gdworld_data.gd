@@ -1,6 +1,6 @@
 
 extends RefCounted
-class_name SystemWorldData
+class_name SystemWorldDataLegacyCopy
 
 # SYSTEM WORLD
 # Central definition for the four independent worlds.
