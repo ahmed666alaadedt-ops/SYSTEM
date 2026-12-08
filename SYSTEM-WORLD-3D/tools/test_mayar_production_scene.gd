@@ -80,6 +80,11 @@ func _run_scene_test() -> void:
 	var jaw_rest: Quaternion = skeleton.get_bone_pose_rotation(jaw_id)
 	var smile_rest: Quaternion = skeleton.get_bone_pose_rotation(smile_id)
 	var eye_rest: Quaternion = skeleton.get_bone_pose_rotation(eye_id)
+	var lip_id := skeleton.find_bone("oris02")
+	if lip_id < 0:
+		_fail("Verified upper/lower lip control bone is missing.")
+		return
+	var lip_rest: Quaternion = skeleton.get_bone_pose_rotation(lip_id)
 	facial_driver.set_expression(&"surprised")
 	facial_driver._process(0.05)
 	if skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
@@ -109,6 +114,9 @@ func _run_scene_test() -> void:
 	if skeleton.get_bone_pose_rotation(jaw_id).is_equal_approx(jaw_rest):
 		_fail("Talking state did not animate the jaw.")
 		return
+	if skeleton.get_bone_pose_rotation(lip_id).is_equal_approx(lip_rest):
+		_fail("Talking state did not animate the verified lip ring.")
+		return
 	facial_driver.set_talking(false)
 	facial_driver.set_expression(&"neutral")
 	facial_driver.set_eye_direction(Vector2(0.5, -0.25))
@@ -123,6 +131,9 @@ func _run_scene_test() -> void:
 		return
 	if not skeleton.get_bone_pose_rotation(smile_id).is_equal_approx(smile_rest):
 		_fail("Neutral face did not restore the smile-muscle rest pose.")
+		return
+	if not skeleton.get_bone_pose_rotation(lip_id).is_equal_approx(lip_rest):
+		_fail("Neutral face did not restore the imported lip rest pose.")
 		return
 	if not skeleton.get_bone_pose_rotation(eye_id).is_equal_approx(eye_rest):
 		_fail("Neutral eye direction did not restore the imported eye pose.")
