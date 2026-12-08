@@ -132,8 +132,16 @@ func _apply_current_pose() -> void:
 		&"thinking":
 			pose = {"jaw": Vector3(0.008, 0.0, 0.0)}
 	if _talking:
+		# Shape the mouth with the verified jaw and lip rings together. This keeps
+		# speech from looking like a jaw-only hinge while preserving the imported
+		# rest pose whenever talking is disabled.
 		pose["jaw"] = Vector3(0.025 + speech_open * 0.055, 0.0, 0.0)
 		pose["oris01"] = Vector3(speech_open * 0.018, 0.0, 0.0)
+		pose["oris02"] = Vector3(-speech_open * 0.012, 0.0, 0.0)
+		pose["oris06.L"] = Vector3(0.0, 0.0, -speech_open * 0.010)
+		pose["oris07.L"] = Vector3(0.0, 0.0, -speech_open * 0.007)
+		pose["oris06.R"] = Vector3(0.0, 0.0, speech_open * 0.010)
+		pose["oris07.R"] = Vector3(0.0, 0.0, speech_open * 0.007)
 	pose["eye.L"] = Vector3(-_eye_direction.y * 0.10, _eye_direction.x * 0.12, 0.0)
 	pose["eye.R"] = Vector3(-_eye_direction.y * 0.10, _eye_direction.x * 0.12, 0.0)
 	for side in ["L", "R"]:
