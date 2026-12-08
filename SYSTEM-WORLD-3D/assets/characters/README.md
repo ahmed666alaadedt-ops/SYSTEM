@@ -40,11 +40,13 @@ The runtime ZIP fallback means the checked-in import package can be used without
 
 ### Verification record
 
-- GitHub Actions run #27 — **success** (Godot 4.3; latest verified run for the current PR head).
-- All 12 workflow steps completed successfully.
+- GitHub Actions run #115 — **success** (Godot 4.3; commit `d6d1625`).
+- All 13 workflow steps completed successfully.
 - Standalone GLB import and exact 163-bone check — passed.
 - ZIP-only fallback import and exact 163-bone check — passed.
 - Production loader exercised against the ZIP fallback — passed.\n- Full production scene loaded in Godot 4.3; stationary-guide default and exact 163-bone runtime model — passed (`tools/test_mayar_production_scene.gd`).
+- Approved PBR material palette definitions (skin, hair, black cloth, antique gold, sapphire, sheer cape, and boot leather) — passed (`tools/test_mayar_material_library.gd`).
+- Material palette is currently a reusable library only; the source GLB has two mesh objects/seven skinned primitives but no authored hair/clothing component separation, so these materials are not yet assigned to final character parts.
 - Android device visual/performance validation — not yet run.
 
 ## Remaining character work
