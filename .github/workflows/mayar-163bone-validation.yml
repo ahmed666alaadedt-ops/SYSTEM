@@ -156,9 +156,7 @@ jobs:
 
       - name: Validate Mayar approved PBR material palette
         run: |
-          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \\
-            --headless --display-driver headless --path "$RUNNER_TEMP/mayar-production-scene-validation" \\
-            --script res://tools/test_mayar_material_library.gd
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --display-driver headless --path "$RUNNER_TEMP/mayar-production-scene-validation" --script res://tools/test_mayar_material_library.gd
 
       - name: Validate full production Mayar scene and stationary guide behavior
         run: |
