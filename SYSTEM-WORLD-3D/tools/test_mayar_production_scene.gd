@@ -145,16 +145,27 @@ func _run_scene_test() -> void:
 		_fail("Verified eyelid control bone is missing.")
 		return
 	var eyelid_rest: Quaternion = skeleton.get_bone_pose_rotation(eyelid_id)
+	var right_eyelid_id := skeleton.find_bone("orbicularis03.R")
+	if right_eyelid_id < 0:
+		_fail("Verified right eyelid control bone is missing.")
+		return
+	var right_eyelid_rest: Quaternion = skeleton.get_bone_pose_rotation(right_eyelid_id)
 	facial_driver.set("blink_enabled", true)
 	facial_driver.set("_time", 0.07) # Midpoint of the configured 0.14-second blink.
 	facial_driver._process(0.0)
 	if skeleton.get_bone_pose_rotation(eyelid_id).is_equal_approx(eyelid_rest):
-		_fail("Timed blink did not animate the verified eyelid muscle.")
+		_fail("Timed blink did not animate the verified left eyelid muscle.")
+		return
+	if skeleton.get_bone_pose_rotation(right_eyelid_id).is_equal_approx(right_eyelid_rest):
+		_fail("Timed blink did not animate the verified right eyelid muscle.")
 		return
 	facial_driver.set("blink_enabled", false)
 	facial_driver._process(0.0)
 	if not skeleton.get_bone_pose_rotation(eyelid_id).is_equal_approx(eyelid_rest):
-		_fail("Disabling the blink did not restore the imported eyelid rest pose.")
+		_fail("Disabling the blink did not restore the imported left eyelid rest pose.")
+		return
+	if not skeleton.get_bone_pose_rotation(right_eyelid_id).is_equal_approx(right_eyelid_rest):
+		_fail("Disabling the blink did not restore the imported right eyelid rest pose.")
 		return
 
 	mayar.say("اختبار حركة الكلام", HAPPY_EMOTION_VALUE)
