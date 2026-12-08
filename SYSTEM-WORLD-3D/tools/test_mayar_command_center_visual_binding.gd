@@ -36,6 +36,11 @@ func _run_integration_test() -> void:
 	await process_frame
 	await process_frame
 
+	var attached_script := command_center.get_script() as Script
+	if attached_script == null or not attached_script.can_instantiate():
+		_fail("Main command-center bridge script did not compile.")
+		return
+
 	for legacy_name in LEGACY_MIYAR_NODES:
 		if command_center.get_node_or_null(legacy_name) != null:
 			_fail("Legacy circular/primitive Mayar placeholder remains: " + legacy_name)
