@@ -70,19 +70,19 @@ func _run_scene_test() -> void:
 		return
 
 	var facial_driver := loader.get_node_or_null("MayarFacialMotion")
-	if facial_driver == null or facial_driver.get_cached_face_bone_count() < 40:
+	if facial_driver == null or facial_driver.get_cached_face_bone_count() != 21:
 		_fail("Production scene did not bind the verified facial skeleton.")
 		return
 	facial_driver.set("blink_enabled", false)
 	var jaw_id := skeleton.find_bone("jaw")
-	var smile_id := skeleton.find_bone("risorius02.L")
+	var smile_id := skeleton.find_bone("risorius03.L")
 	var eye_id := skeleton.find_bone("eye.L")
 	var jaw_rest: Quaternion = skeleton.get_bone_pose_rotation(jaw_id)
 	var smile_rest: Quaternion = skeleton.get_bone_pose_rotation(smile_id)
 	var eye_rest: Quaternion = skeleton.get_bone_pose_rotation(eye_id)
-	var lip_id := skeleton.find_bone("oris02")
+	var lip_id := skeleton.find_bone("oris01")
 	if lip_id < 0:
-		_fail("Verified upper/lower lip control bone is missing.")
+		_fail("Verified weighted lip control bone is missing.")
 		return
 	var lip_rest: Quaternion = skeleton.get_bone_pose_rotation(lip_id)
 	facial_driver.set_expression(&"surprised")
@@ -95,7 +95,7 @@ func _run_scene_test() -> void:
 	if skeleton.get_bone_pose_rotation(smile_id).is_equal_approx(smile_rest):
 		_fail("Happy facial expression did not animate the smile muscles.")
 		return
-	var concern_id := skeleton.find_bone("levator02.L")
+	var concern_id := skeleton.find_bone("levator05.L")
 	var concern_rest: Quaternion = skeleton.get_bone_pose_rotation(concern_id)
 	facial_driver.set_expression(&"concerned")
 	if facial_driver.get_expression() != &"sad":
@@ -115,7 +115,7 @@ func _run_scene_test() -> void:
 		_fail("Talking state did not animate the jaw.")
 		return
 	if skeleton.get_bone_pose_rotation(lip_id).is_equal_approx(lip_rest):
-		_fail("Talking state did not animate the verified lip ring.")
+		_fail("Talking state did not animate the verified weighted lip control.")
 		return
 	facial_driver.set_talking(false)
 	facial_driver.set_expression(&"neutral")
