@@ -32,6 +32,10 @@ This specification records the user's approved reference image for Mayar. It is 
 - Visual: face, hair, outfit, and materials are reviewed against the approved reference in a rendered Godot scene.
 - Device: Android APK is exported and visually/performance-tested on the user's phone. CI success alone does not satisfy this gate.
 
+## Skin-weight audit
+
+A direct read-only audit of the supplied GLB skin accessors found that 124 of the 163 joints influence at least one vertex. The facial driver now uses only 21 verified weighted face controls; previously referenced controls such as `oris02`, `oris06.L/R`, `levator02/03/04.L/R`, `risorius02.L/R`, and `oculi02.L/R` have no vertex influence in this source and are no longer used for visible facial motion. CI now checks the source GLB's actual `JOINTS_0` / `WEIGHTS_0` data so bone rotation alone cannot falsely pass as facial deformation.
+
 ## Current known gaps
 
 The supplied base GLB has one skin with 163 joints, two mesh objects, one clay material, no embedded textures, and no animation clips. The current appearance is therefore only a rigged base, not the approved finished Mayar design. The approved reference image itself is stored separately from the GLB and must not be confused with a completed 3D character.
