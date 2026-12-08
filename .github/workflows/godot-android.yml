@@ -330,6 +330,44 @@ jobs:
             --path "$PROJECT" \
             --quit
 
+      - name: Extract untouched Mayar GLB for appearance development
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import os
+
+          project = Path(os.environ["GITHUB_WORKSPACE"]) / "SYSTEM-WORLD-3D"
+          package = project / "assets/characters/Mayar_163Bone_Godot_Import_Package.zip"
+          member = "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+          output = Path(os.environ["RUNNER_TEMP"]) / "Mayar_Base_Female.glb"
+
+          if not package.is_file():
+              raise RuntimeError("Mayar import package is missing.")
+          with ZipFile(package) as archive:
+              if member not in archive.namelist():
+                  raise RuntimeError("Expected original Mayar GLB member is missing.")
+              data = archive.read(member)
+
+          if len(data) < 20 or data[:4] != b"glTF":
+              raise RuntimeError("Extracted Mayar source is not a valid GLB binary.")
+          declared_length = int.from_bytes(data[8:12], "little")
+          if declared_length != len(data):
+              raise RuntimeError("Mayar GLB header length does not match extracted bytes.")
+
+          output.write_bytes(data)
+          print(f"Untouched source copy extracted: {output} ({len(data)} bytes)")
+          PY
+
+      - name: Upload Mayar source inspection copy
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mayar-163Bone-source-inspection
+          path: ${{ runner.temp }}/Mayar_Base_Female.glb
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate rigged humanoid character showcase
         shell: bash
         run: |
