@@ -139,6 +139,24 @@ func _run_scene_test() -> void:
 		_fail("Neutral eye direction did not restore the imported eye pose.")
 		return
 
+	# A timed blink must close the eyelids, then restore their imported rest pose.
+	var eyelid_id := skeleton.find_bone("orbicularis03.L")
+	if eyelid_id < 0:
+		_fail("Verified eyelid control bone is missing.")
+		return
+	var eyelid_rest: Quaternion = skeleton.get_bone_pose_rotation(eyelid_id)
+	facial_driver.set("blink_enabled", true)
+	facial_driver.set("_time", 0.07) # Midpoint of the configured 0.14-second blink.
+	facial_driver._process(0.0)
+	if skeleton.get_bone_pose_rotation(eyelid_id).is_equal_approx(eyelid_rest):
+		_fail("Timed blink did not animate the verified eyelid muscle.")
+		return
+	facial_driver.set("blink_enabled", false)
+	facial_driver._process(0.0)
+	if not skeleton.get_bone_pose_rotation(eyelid_id).is_equal_approx(eyelid_rest):
+		_fail("Disabling the blink did not restore the imported eyelid rest pose.")
+		return
+
 	mayar.say("اختبار حركة الكلام", HAPPY_EMOTION_VALUE)
 	if idle_driver.get_action() != &"talk":
 		_fail("Dialogue did not activate the procedural talking gesture.")
