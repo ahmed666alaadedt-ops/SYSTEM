@@ -1,8 +1,9 @@
 extends Node
 class_name MayarFacialMotion
 
-## Bone-driven facial expression layer for Mayar's original 163-bone rig.
-## Uses only facial bones verified in the imported GLB; no fake face geometry.
+## Bone-driven facial motion restricted to controls with verified vertex weights
+## in the supplied GLB. Rotation-only controls without weighted vertices are
+## intentionally excluded because they cannot deform the visible face.
 
 @export var blink_interval: float = 4.6
 @export var blink_duration: float = 0.14
@@ -17,15 +18,14 @@ var _bone_ids: Dictionary = {}
 var _rest_rotations: Dictionary = {}
 
 const FACIAL_BONES := [
-	"jaw", "oris02", "oris01", "oris06.L", "oris07.L", "oris06.R", "oris07.R",
-	"tongue00", "tongue01", "tongue02", "tongue03", "tongue04",
-	"levator02.L", "levator03.L", "levator04.L", "levator05.L",
-	"levator02.R", "levator03.R", "levator04.R", "levator05.R",
-	"oris04.L", "oris03.L", "oris04.R", "oris03.R", "oris06", "oris05",
-	"levator06.L", "levator06.R", "eye.L", "eye.R",
-	"orbicularis03.L", "orbicularis04.L", "orbicularis03.R", "orbicularis04.R",
-	"oculi02.L", "oculi01.L", "oculi02.R", "oculi01.R",
-	"risorius02.L", "risorius03.L", "risorius02.R", "risorius03.R"
+	"jaw", "oris01", "oris03.L", "oris03.R", "oris05",
+	"oris07.L", "oris07.R",
+	"levator05.L", "levator05.R", "levator06.L", "levator06.R",
+	"eye.L", "eye.R",
+	"orbicularis03.L", "orbicularis04.L",
+	"orbicularis03.R", "orbicularis04.R",
+	"oculi01.L", "oculi01.R",
+	"risorius03.L", "risorius03.R"
 ]
 
 
@@ -40,9 +40,11 @@ func _ready() -> void:
 			_bone_ids[bone_name] = bone_id
 			_rest_rotations[bone_name] = skeleton.get_bone_pose_rotation(bone_id)
 	if not _bone_ids.has("jaw") or not _bone_ids.has("eye.L") or not _bone_ids.has("eye.R"):
-		push_error("MayarFacialMotion: required jaw/eye bones are missing; facial driver disabled.")
+		push_error("MayarFacialMotion: required weighted jaw/eye controls are missing; facial driver disabled.")
 		set_process(false)
 		return
+	if _bone_ids.size() != FACIAL_BONES.size():
+		push_warning("MayarFacialMotion: expected %d weighted facial controls, found %d." % [FACIAL_BONES.size(), _bone_ids.size()])
 	_process(0.0)
 
 
@@ -101,27 +103,23 @@ func _apply_current_pose() -> void:
 	match _expression:
 		&"happy":
 			pose = {
-				"risorius02.L": Vector3(0.0, 0.0, -0.12),
 				"risorius03.L": Vector3(0.0, 0.0, -0.08),
-				"risorius02.R": Vector3(0.0, 0.0, 0.12),
 				"risorius03.R": Vector3(0.0, 0.0, 0.08),
 				"levator06.L": Vector3(0.0, 0.0, -0.035),
 				"levator06.R": Vector3(0.0, 0.0, 0.035)
 			}
 		&"sad":
 			pose = {
-				"levator02.L": Vector3(0.0, 0.0, 0.045),
-				"levator03.L": Vector3(0.0, 0.0, 0.035),
-				"levator02.R": Vector3(0.0, 0.0, -0.045),
-				"levator03.R": Vector3(0.0, 0.0, -0.035),
+				"levator05.L": Vector3(0.0, 0.0, 0.045),
+				"levator05.R": Vector3(0.0, 0.0, -0.045),
 				"oris01": Vector3(0.035, 0.0, 0.0)
 			}
 		&"surprised":
 			pose = {"jaw": Vector3(0.18, 0.0, 0.0), "oris01": Vector3(0.045, 0.0, 0.0)}
 		&"serious":
 			pose = {
-				"levator04.L": Vector3(0.0, 0.0, 0.025),
-				"levator04.R": Vector3(0.0, 0.0, -0.025)
+				"levator05.L": Vector3(0.0, 0.0, 0.025),
+				"levator05.R": Vector3(0.0, 0.0, -0.025)
 			}
 		&"shy":
 			pose = {
@@ -132,23 +130,19 @@ func _apply_current_pose() -> void:
 		&"thinking":
 			pose = {"jaw": Vector3(0.008, 0.0, 0.0)}
 	if _talking:
-		# Shape the mouth with the verified jaw and lip rings together. This keeps
-		# speech from looking like a jaw-only hinge while preserving the imported
-		# rest pose whenever talking is disabled.
+		# Animate only jaw and lip controls that actually influence source vertices.
 		pose["jaw"] = Vector3(0.025 + speech_open * 0.055, 0.0, 0.0)
 		pose["oris01"] = Vector3(speech_open * 0.018, 0.0, 0.0)
-		pose["oris02"] = Vector3(-speech_open * 0.012, 0.0, 0.0)
-		pose["oris06.L"] = Vector3(0.0, 0.0, -speech_open * 0.010)
 		pose["oris07.L"] = Vector3(0.0, 0.0, -speech_open * 0.007)
-		pose["oris06.R"] = Vector3(0.0, 0.0, speech_open * 0.010)
 		pose["oris07.R"] = Vector3(0.0, 0.0, speech_open * 0.007)
+		pose["oris03.L"] = Vector3(0.0, 0.0, -speech_open * 0.006)
+		pose["oris03.R"] = Vector3(0.0, 0.0, speech_open * 0.006)
 	pose["eye.L"] = Vector3(-_eye_direction.y * 0.10, _eye_direction.x * 0.12, 0.0)
 	pose["eye.R"] = Vector3(-_eye_direction.y * 0.10, _eye_direction.x * 0.12, 0.0)
 	for side in ["L", "R"]:
 		pose["orbicularis03." + side] = Vector3(blink * 0.20, 0.0, 0.0)
 		pose["orbicularis04." + side] = Vector3(blink * 0.16, 0.0, 0.0)
 		pose["oculi01." + side] = Vector3(blink * 0.10, 0.0, 0.0)
-		pose["oculi02." + side] = Vector3(blink * 0.08, 0.0, 0.0)
 	for bone_name in _bone_ids:
 		var bone_id: int = _bone_ids[bone_name]
 		var rest: Quaternion = _rest_rotations[bone_name]
