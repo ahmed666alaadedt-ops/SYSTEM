@@ -144,6 +144,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_facial_motion.gd" "$TARGET/scripts/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scenes/miyar_character.tscn" "$TARGET/scenes/"
           cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_production_scene.gd" "$TARGET/tools/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/scripts/mayar_material_library.gd" "$TARGET/scripts/"
+          cp "$GITHUB_WORKSPACE/SYSTEM-WORLD-3D/tools/test_mayar_material_library.gd" "$TARGET/tools/"
           cat > "$TARGET/project.godot" <<'EOF'
           config_version=5
           [application]
@@ -151,6 +153,12 @@ jobs:
           [rendering]
           renderer/rendering_method="gl_compatibility"
           EOF
+
+      - name: Validate Mayar approved PBR material palette
+        run: |
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" \\
+            --headless --path "$RUNNER_TEMP/mayar-production-scene-validation" \\
+            --script res://tools/test_mayar_material_library.gd
 
       - name: Validate full production Mayar scene and stationary guide behavior
         run: |
