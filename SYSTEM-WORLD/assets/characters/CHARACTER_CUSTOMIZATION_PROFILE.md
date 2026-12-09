@@ -64,13 +64,14 @@ The canonical in-world player creator now offers a local image picker for PNG, J
 
 ## Adam and adult male NPC base (2026-12-10)
 
-The uploaded Adam source is a GLB 2.0 male base mesh. Its inspected glTF structure contains one skin with exactly 163 joints, two mesh primitives/objects, one material, and zero embedded animation clips. The original file is preserved separately; the runtime target name is `SYSTEM-WORLD/assets/characters/adam_base_163bones.glb`.
+The uploaded Adam source is a GLB 2.0 male base mesh. Its inspected glTF structure contains one skin with exactly 163 joints, two mesh objects (base and high-poly), one material, zero embedded animation clips, and zero morph targets. It is a body base, not a finished dressed character: it does not include separate authored hair or clothing meshes. The original file is preserved separately; the runtime target name is `SYSTEM-WORLD/assets/characters/adam_base_163bones.glb`. A dedicated structural validator is available at `res://tools/validate_adam_163_bone_asset.gd` and must be run after the GLB is installed.
 
 The Adam Power Tower ceremony uses this explicit model path and the `power_staff` outfit profile. It is event-gated to verified milestone-floor completion and does not attach Adam to the player.
 
 Adult male Baghdad residents are routed to the same 163-joint male base only when that exact GLB exists in the canonical assets directory. Their stored/generated resident profiles still determine gender, age, body build, height, skin tone, face shape, hair, eyes, and role outfit. An explicit per-resident `model_path` is never overwritten. The NPC loader rejects a loaded model if its skeleton does not match a profile's exact `required_bone_count`; it does not silently accept a different rig.
 
 Because the Adam GLB has no embedded animations, the shared loader now supplies a limited procedural breathing/idle and walk-cycle motion for imported rigs without an AnimationPlayer. This is a bridge, not a substitute for authored high-quality locomotion, combat, facial blendshapes, or motion-captured animation. The male base includes jaw and eye bones; the current source does not establish dedicated `brow.L`/`brow.R` bones on this asset, so complete brow expression control is not claimed.
+**Still required for Adam’s final visual finish:** separately authored realistic hair and outfit geometry fitted to the 163-bone skeleton; high-quality face detailing and expression controls; authored idle, walk, run, gesture, and presentation animations; and visual review on Android. The current runtime profile sets his identity and role palette, but the uploaded base alone does not supply those missing art assets.
 
 **Asset transfer still pending:** the original GLB is verified in the conversation workspace, but has not yet been added to the GitHub repository. Until it is committed at the target path, neither Adam's 3D ceremony nor the 163-joint adult-male NPC route can load that source asset in the game.
 
