@@ -106,7 +106,9 @@ func _run_validation() -> void:
 	print("SYSTEM NPC SOCIETY OK: residents=", residents.size(),
 		" visible=", pedestrians.size(),
 		" GLB_models=", loaded_models,
-		" child_GLB_models=", child_models,\n\t\t" male_GLB_models=", male_models,\n\t\t" male_base_bones=", male_bone_count)
+		" child_GLB_models=", child_models,
+		" male_GLB_models=", male_models,
+		" male_base_bones=", male_bone_count)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
