@@ -56,6 +56,12 @@ If the selected GLB is missing or cannot be loaded, the existing procedural Godo
 - Player-facing customization UI wired to save/load and cloud profile data.
 - Visual QA and performance testing on target Android devices.
 
+## User reference-photo selection (2026-12-10)
+
+The canonical in-world player creator now offers a local image picker for PNG, JPEG and WebP reference photos (maximum 8 MB). It copies the selected image into the game's private `user://` storage, previews it in the creator, and stores the local path/status in the player appearance profile. The image is not uploaded to a server by this feature.
+
+**Important boundary:** this is a private reference-photo import and preview only. It does not yet reconstruct the face, generate a full-body mesh, or create a rigged GLB. A photo-to-avatar production stage must generate/fit the likeness, retarget or create the humanoid rig, validate exactly 163 bones, and pass Godot/Android visual tests before the result can replace the player's live model. Current image-to-3D candidates return meshes, but their published contracts do not guarantee a humanoid rig or an exact 163-bone skeleton.
+
 ## Validation boundary
 
 A successful source commit or GLB structural validation does not prove Godot import, animation playback, facial quality, or Android performance. Those checks must be run in the actual project environment.
