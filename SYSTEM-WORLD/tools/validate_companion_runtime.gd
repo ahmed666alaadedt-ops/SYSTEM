@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Confirms Miyar and Adam are interface-only assistants, not player followers.
+## Confirms interface-only chat plus event-gated tower-leader presentation (never followers).
 
 func _initialize() -> void:
 	call_deferred("_run_validation")
@@ -29,6 +29,17 @@ func _run_validation() -> void:
 	if manager.get_node_or_null("SYSTEM_Miyar") != null or manager.get_node_or_null("SYSTEM_Adam") != null:
 		_fail("A Miyar/Adam follower model was mounted under the assistant manager")
 		return
+	var power_manager := scene.get_node_or_null("SYSTEMPowerTowerManager")
+	if power_manager == null or manager.get("power_tower_manager") != power_manager:
+		_fail("Adam's reward-ceremony listener is not bound to the canonical Power Tower manager")
+		return
+	var reward_callback := Callable(manager, "_on_power_tower_floor_cleared")
+	if not power_manager.is_connected("floor_cleared", reward_callback):
+		_fail("Adam is not listening to the verified Power Tower reward signal")
+		return
+	if scene.find_child("AdamPowerTowerRewardCeremony", true, false) != null:
+		_fail("Adam was spawned before a verified reward event")
+		return
 	var layer := manager.get_node_or_null("SYSTEMCompanionInterface") as CanvasLayer
 	if layer == null:
 		_fail("The interface-only assistant panel is missing")
@@ -48,7 +59,7 @@ func _run_validation() -> void:
 		_fail("Adam interface selection did not open his SYSTEM explanation")
 		return
 
-	print("SYSTEM ASSISTANT INTERFACE VALIDATION PASSED: Miyar and Adam remain UI-only; no world follower models are created.")
+	print("SYSTEM ASSISTANT VALIDATION PASSED: chat remains UI-only, Adam reward presentation is event-gated, and no follower is created.")
 	quit(0)
 
 

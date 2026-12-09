@@ -50,6 +50,11 @@ func _run_validation() -> void:
 
 	var loaded_models := 0
 	var child_models := 0
+	var male_models := 0
+	var male_bone_count := 0
+	var adult_male_models := 0
+	var male_163_bone_models := 0
+	var male_163_asset_installed := FileAccess.file_exists("res://assets/characters/adam_base_163bones.glb")
 	for npc_id in pedestrians.keys():
 		var record: Dictionary = pedestrians[npc_id]
 		var visual := record.get("visual") as Node
@@ -59,6 +64,16 @@ func _run_validation() -> void:
 		var imported := visual.get("imported_model") as Node3D
 		if is_instance_valid(imported):
 			loaded_models += 1
+			var profile: Dictionary = visual.get("appearance_profile")
+			var gender := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
+			if gender in ["male", "man", "boy", "ذكر", "رجل", "ولد"]:
+				male_models += 1
+				var visual_status: Dictionary = visual.call("get_character_status")
+				male_bone_count = maxi(male_bone_count, int(visual_status.get("bone_count", 0)))
+				if str(visual.get("age_group")) == "adult":
+					adult_male_models += 1
+				if int(visual_status.get("bone_count", 0)) == 163 and bool(visual_status.get("rig_validation_passed", false)):
+					male_163_bone_models += 1
 			if str(visual.get("age_group")) == "child":
 				child_models += 1
 				var child_model_path := str(visual.get("selected_model_path"))
@@ -71,6 +86,12 @@ func _run_validation() -> void:
 		return
 	if child_models < 2:
 		_fail("Child resident GLB models were not represented in the visible population")
+		return
+	if male_models < 1:
+		_fail("No imported male GLB NPC was represented in the visible Baghdad population")
+		return
+	if male_163_asset_installed and adult_male_models > 0 and male_163_bone_models < 1:
+		_fail("The installed Adam male base did not produce a validated 163-bone adult male NPC")
 		return
 
 	var child_id := ""
@@ -95,7 +116,12 @@ func _run_validation() -> void:
 	print("SYSTEM NPC SOCIETY OK: residents=", residents.size(),
 		" visible=", pedestrians.size(),
 		" GLB_models=", loaded_models,
-		" child_GLB_models=", child_models)
+		" child_GLB_models=", child_models,
+		" male_GLB_models=", male_models,
+		" male_base_bones=", male_bone_count,
+		" adult_male_models=", adult_male_models,
+		" male_163_bone_models=", male_163_bone_models,
+		" male_163_asset_installed=", male_163_asset_installed)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")

@@ -6,6 +6,7 @@ class_name SystemNPCVisiblePopulationManager
 ## approximate city-block anchors until real street/navigation data is connected.
 
 const NPCHumanoidVisualScript = preload("res://scripts/npc_character_model.gd")
+const MALE_ADULT_163_MODEL_PATH := "res://assets/characters/adam_base_163bones.glb"
 const NPCThreatReceiverScript = preload("res://scripts/npc_threat_receiver.gd")
 
 const WORLD_ID := 2
@@ -176,6 +177,15 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
 			visual_profile[appearance_key] = appearance_defaults[appearance_key]
+	# Adult male residents share the validated 163-bone male base used by Adam.
+	# Per-resident appearance data (hair, skin, face, body and outfit) remains unique.
+	# Preserve an explicitly authored model_path; never replace it.
+	var npc_gender := str(visual_profile.get("gender", "male")).to_lower()
+	var npc_age := float(visual_profile.get("age", 30.0))
+	if npc_gender in ["male", "man", "ذكر", "رجل"] and npc_age >= 18.0 and npc_age < 60.0:
+		if not visual_profile.has("model_path") and FileAccess.file_exists(MALE_ADULT_163_MODEL_PATH):
+			visual_profile["model_path"] = MALE_ADULT_163_MODEL_PATH
+		visual_profile["required_bone_count"] = 163
 	visual.configure(visual_profile, seed_index)
 
 	var city_name := _city_name_for_npc(npc)
@@ -407,9 +417,31 @@ func _update_service_units(delta: float) -> void:
 		service_units[index] = unit
 
 func get_visible_population_status() -> Dictionary:
+	var imported_male_models := 0
+	var male_163_bone_models := 0
+	var male_adult_residents := 0
+	for record_value in pedestrians.values():
+		var visual := record_value.get("visual") as Node
+		if not is_instance_valid(visual):
+			continue
+		var profile: Dictionary = visual.get("appearance_profile")
+		var gender := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
+		if gender not in ["male", "man", "boy", "ذكر", "رجل", "ولد"]:
+			continue
+		if str(visual.get("age_group")) == "adult":
+			male_adult_residents += 1
+		var status: Dictionary = visual.call("get_character_status")
+		if str(status.get("model_source", "")) == "glb":
+			imported_male_models += 1
+			if int(status.get("bone_count", 0)) == 163 and bool(status.get("rig_validation_passed", false)):
+				male_163_bone_models += 1
 	return {
 		"visible_civilians": pedestrians.size(),
 		"active_emergency_units": service_units.size(),
+		"imported_male_models": imported_male_models,
+		"adult_male_residents": male_adult_residents,
+		"male_163_bone_models": male_163_bone_models,
+		"male_163_bone_asset_installed": FileAccess.file_exists(MALE_ADULT_163_MODEL_PATH),
 		"movement_model": "lightweight_city_block_waypoints",
 		"navigation_mesh_connected": false,
 		"scope": "prototype_visual_pedestrian_and_emergency_response"

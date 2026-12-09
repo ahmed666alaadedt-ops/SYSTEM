@@ -9,6 +9,9 @@ var profile: Dictionary = {}
 var selectors: Dictionary = {}
 var creator_panel: PanelContainer
 var status_label: Label
+var photo_dialog: FileDialog
+var photo_preview: TextureRect
+var photo_status_label: Label
 
 
 func setup(runtime_node: Node) -> void:
@@ -77,6 +80,48 @@ func _build_interface() -> void:
 		["short", "average", "tall"],
 		["قصير", "متوسط", "طويل"])
 
+	var photo_heading := Label.new()
+	photo_heading.text = "صورة مرجعية لشخصيتك"
+	photo_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(photo_heading)
+
+	var photo_note := Label.new()
+	photo_note.text = "تُحفظ الصورة على جهازك كمرجع خاص. اختيار الصورة وحده لا يحولها تلقائياً إلى مجسم ثلاثي الأبعاد."
+	photo_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(photo_note)
+
+	var photo_button := Button.new()
+	photo_button.text = "اختيار صورة من الجهاز"
+	photo_button.custom_minimum_size = Vector2(0, 42)
+	column.add_child(photo_button)
+	photo_button.pressed.connect(_open_photo_picker)
+
+	photo_preview = TextureRect.new()
+	photo_preview.name = "CharacterReferencePhotoPreview"
+	photo_preview.custom_minimum_size = Vector2(0, 170)
+	photo_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	column.add_child(photo_preview)
+
+	photo_status_label = Label.new()
+	photo_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(photo_status_label)
+	_restore_photo_preview()
+
+	photo_dialog = FileDialog.new()
+	photo_dialog.name = "CharacterReferencePhotoPicker"
+	photo_dialog.title = "اختيار صورة مرجعية"
+	photo_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	photo_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	photo_dialog.filters = PackedStringArray([
+		"*.png ; PNG",
+		"*.jpg, *.jpeg ; JPEG",
+		"*.webp ; WebP"
+	])
+	photo_dialog.size = Vector2i(760, 560)
+	add_child(photo_dialog)
+	photo_dialog.file_selected.connect(_on_reference_photo_selected)
+
 	status_label = Label.new()
 	status_label.text = "اختر المظهر ثم احفظ التغييرات"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -115,6 +160,51 @@ func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
 	selectors[profile_key] = option
 
 
+
+func _open_photo_picker() -> void:
+	if is_instance_valid(photo_dialog):
+		photo_dialog.popup_centered()
+
+
+func _on_reference_photo_selected(source_path: String) -> void:
+	var extension := source_path.get_extension().to_lower()
+	if extension not in ["png", "jpg", "jpeg", "webp"]:
+		photo_status_label.text = "نوع الصورة غير مدعوم. اختر PNG أو JPG أو WebP."
+		return
+	var image_bytes := FileAccess.get_file_as_bytes(source_path)
+	if image_bytes.is_empty() or image_bytes.size() > 8 * 1024 * 1024:
+		photo_status_label.text = "تعذر قراءة الصورة أو أن حجمها أكبر من 8 ميغابايت."
+		return
+	var destination := "user://system_character_reference." + extension
+	var output := FileAccess.open(destination, FileAccess.WRITE)
+	if output == null:
+		photo_status_label.text = "تعذر حفظ الصورة داخل بيانات اللعبة."
+		return
+	output.store_buffer(image_bytes)
+	output.close()
+	profile["photo_reference_path"] = destination
+	profile["photo_reference_status"] = "local_reference_only"
+	_show_photo_preview(destination)
+
+
+func _restore_photo_preview() -> void:
+	var saved_path := str(profile.get("photo_reference_path", ""))
+	if not saved_path.is_empty() and FileAccess.file_exists(saved_path):
+		_show_photo_preview(saved_path)
+	else:
+		photo_status_label.text = "لم تُختر صورة بعد."
+
+
+func _show_photo_preview(image_path: String) -> void:
+	var photo := Image.new()
+	var error := photo.load(image_path)
+	if error != OK:
+		photo_status_label.text = "حُفظت الصورة، لكن تعذر عرض المعاينة."
+		return
+	photo_preview.texture = ImageTexture.create_from_image(photo)
+	photo_status_label.text = "تم حفظ الصورة المرجعية محلياً. تحويلها إلى وجه ومجسم 3D بعظام 163 ما زال مرحلة مستقلة ولم يُنفذ بعد."
+
+
 func _toggle_panel() -> void:
 	if is_instance_valid(creator_panel):
 		creator_panel.visible = not creator_panel.visible
@@ -132,4 +222,4 @@ func _apply_profile() -> void:
 	profile["job"] = "hunter"
 	profile["is_player_character"] = true
 	runtime.call("apply_player_appearance", profile, true)
-	status_label.text = "تم تطبيق المظهر وحفظه على هذا الجهاز"
+	status_label.text = "تم تطبيق المظهر وحفظه على هذا الجهاز. الصورة المرجعية محفوظة محلياً، ولم تتحول بعد إلى مجسم 3D."
