@@ -65,6 +65,9 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
+	var requested_model_path := str(profile.get("model_path", "")).strip_edges()
+	if not requested_model_path.is_empty():
+		selected_model_path = requested_model_path
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
 	if _load_imported_model(selected_model_path):
@@ -696,6 +699,7 @@ func _add_hair_capsule(piece_name: String, at: Vector3, radius: float, height: f
 
 func get_character_status() -> Dictionary:
 	var skeleton_count := 0
+	var bone_count := 0
 	var mesh_count := 0
 	var clip_names: Array[String] = []
 	var facial_control_bones: Array[String] = []
@@ -703,6 +707,8 @@ func get_character_status() -> Dictionary:
 		for node in _collect_skeleton_nodes(imported_model):
 			skeleton_count += 1
 			var rig := node as Skeleton3D
+			if bone_count == 0:
+				bone_count = rig.get_bone_count()
 			for bone_name in ["head", "jaw", "eye.L", "eye.R", "brow.L", "brow.R"]:
 				if rig.find_bone(bone_name) >= 0 and not facial_control_bones.has(bone_name):
 					facial_control_bones.append(bone_name)
@@ -716,6 +722,7 @@ func get_character_status() -> Dictionary:
 		"model_path": selected_model_path,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
+		"bone_count": bone_count,
 		"mesh_instance_count": mesh_count,
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
