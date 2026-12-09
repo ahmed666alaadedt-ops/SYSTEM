@@ -110,6 +110,16 @@ func _load_imported_model(path: String) -> bool:
 		push_warning("SYSTEM NPC: GLB root is not Node3D: " + path)
 		return false
 	imported_model.name = "RiggedGLBCharacter"
+	var required_bones := int(appearance_profile.get("required_bone_count", 0))
+	if required_bones > 0:
+		var found_bones := 0
+		for skeleton_node in _collect_skeleton_nodes(imported_model):
+			found_bones = maxi(found_bones, (skeleton_node as Skeleton3D).get_bone_count())
+		if found_bones != required_bones:
+			push_warning("SYSTEM NPC: rig bone-count mismatch for %s (required %d, found %d)." % [path, required_bones, found_bones])
+			imported_model.free()
+			imported_model = null
+			return false
 	var width_scale := 1.0
 	var depth_scale := 1.0
 	if body_type in ["slim", "thin", "lean", "نحيف", "ضعيف"]:
@@ -723,6 +733,8 @@ func get_character_status() -> Dictionary:
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
 		"bone_count": bone_count,
+		"required_bone_count": int(appearance_profile.get("required_bone_count", 0)),
+		"rig_validation_passed": int(appearance_profile.get("required_bone_count", 0)) == 0 or bone_count == int(appearance_profile.get("required_bone_count", 0)),
 		"mesh_instance_count": mesh_count,
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
