@@ -29,7 +29,7 @@ func _run_validation() -> void:
 	if manager.get_node_or_null("SYSTEM_Miyar") != null or manager.get_node_or_null("SYSTEM_Adam") != null:
 		_fail("A Miyar/Adam follower model was mounted under the assistant manager")
 		return
-	var power_manager := scene.get_node_or_null("PowerTowerManager")
+	var power_manager := scene.get_node_or_null("SYSTEMPowerTowerManager")
 	if power_manager == null or manager.get("power_tower_manager") != power_manager:
 		_fail("Adam's reward-ceremony listener is not bound to the canonical Power Tower manager")
 		return
