@@ -15,6 +15,9 @@ const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_
 var imported_model: Node3D
 var fallback_model: Node3D
 var animation_player: AnimationPlayer
+var procedural_skeleton: Skeleton3D
+var procedural_bone_base_rotations: Dictionary = {}
+var procedural_animation_clock := 0.0
 var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
@@ -146,6 +149,8 @@ func _load_imported_model(path: String) -> bool:
 	_sanitize_empty_mesh_instances(imported_model)
 	add_child(imported_model)
 	animation_player = _find_animation_player(imported_model)
+	if not is_instance_valid(animation_player):
+		_cache_procedural_bone_pose()
 	set_activity(current_activity)
 	return true
 
@@ -164,6 +169,57 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
 		if nested != null:
 			return nested
 	return null
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(imported_model) or is_instance_valid(animation_player) or not is_instance_valid(procedural_skeleton):
+		return
+	procedural_animation_clock += delta
+	_apply_procedural_rig_motion()
+
+
+func _cache_procedural_bone_pose() -> void:
+	procedural_skeleton = null
+	procedural_bone_base_rotations.clear()
+	for skeleton_node in _collect_skeleton_nodes(imported_model):
+		procedural_skeleton = skeleton_node as Skeleton3D
+		break
+	if not is_instance_valid(procedural_skeleton):
+		return
+	for bone_name in ["spine01", "spine02", "spine03", "neck01", "head",
+			"upperarm01.L", "upperarm01.R", "upperleg01.L", "upperleg01.R"]:
+		var bone_index := procedural_skeleton.find_bone(bone_name)
+		if bone_index >= 0:
+			procedural_bone_base_rotations[bone_name] = procedural_skeleton.get_bone_pose_rotation(bone_index)
+
+
+func _apply_procedural_rig_motion() -> void:
+	if not is_instance_valid(procedural_skeleton):
+		return
+	var t := procedural_animation_clock
+	var walking := current_activity.to_lower() in ["walk", "work", "eat", "socialize", "wander", "travel", "run", "evade"]
+	var stride := sin(t * (8.2 if current_activity.to_lower() in ["run", "evade"] else 5.2)) if walking else 0.0
+	var breathing := sin(t * 1.65) * 0.018
+	var head_sway := sin(t * 0.72) * 0.012
+	var offsets := {
+		"spine01": breathing * 0.35,
+		"spine02": breathing,
+		"spine03": breathing * 0.55,
+		"neck01": head_sway * 0.35,
+		"head": head_sway,
+		"upperarm01.L": -stride * (0.18 if walking else 0.0),
+		"upperarm01.R": stride * (0.18 if walking else 0.0),
+		"upperleg01.L": stride * (0.30 if walking else 0.0),
+		"upperleg01.R": -stride * (0.30 if walking else 0.0)
+	}
+	for bone_name in offsets.keys():
+		var bone_index := procedural_skeleton.find_bone(str(bone_name))
+		if bone_index < 0 or not procedural_bone_base_rotations.has(bone_name):
+			continue
+		var base_rotation: Quaternion = procedural_bone_base_rotations[bone_name]
+		var offset_rotation := Quaternion(Vector3.RIGHT, float(offsets[bone_name]))
+		procedural_skeleton.set_bone_pose_rotation(bone_index, base_rotation * offset_rotation)
+
 
 var is_defending := false
 
