@@ -6,6 +6,7 @@ class_name SystemNPCVisiblePopulationManager
 ## approximate city-block anchors until real street/navigation data is connected.
 
 const NPCHumanoidVisualScript = preload("res://scripts/npc_character_model.gd")
+const MALE_ADULT_163_MODEL_PATH := "res://assets/characters/adam_base_163bones.glb"
 const NPCThreatReceiverScript = preload("res://scripts/npc_threat_receiver.gd")
 
 const WORLD_ID := 2
@@ -176,6 +177,15 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
 			visual_profile[appearance_key] = appearance_defaults[appearance_key]
+	# Adult male residents share the validated 163-bone male base used by Adam.
+	# Per-resident appearance data (hair, skin, face, body and outfit) remains unique.
+	# Preserve an explicitly authored model_path; never replace it.
+	var npc_gender := str(visual_profile.get("gender", "male")).to_lower()
+	var npc_age := float(visual_profile.get("age", 30.0))
+	if npc_gender in ["male", "man", "ذكر", "رجل"] and npc_age >= 18.0 and npc_age < 60.0:
+		if not visual_profile.has("model_path") and FileAccess.file_exists(MALE_ADULT_163_MODEL_PATH):
+			visual_profile["model_path"] = MALE_ADULT_163_MODEL_PATH
+		visual_profile["required_bone_count"] = 163
 	visual.configure(visual_profile, seed_index)
 
 	var city_name := _city_name_for_npc(npc)
