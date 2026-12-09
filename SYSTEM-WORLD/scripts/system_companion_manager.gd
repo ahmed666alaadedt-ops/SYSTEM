@@ -135,13 +135,14 @@ func _present_adam_reward(floor_number: int, reward_xp: int, rank: String) -> vo
 		"face_shape": "sharp",
 		"job": "power_staff",
 		"model_path": ADAM_MODEL_PATH,
+		"required_bone_count": 163,
 		"is_player_character": false
 	}, 0)
 	var status: Dictionary = visual.call("get_character_status")
-	if str(status.get("model_source", "")) != "glb":
+	if str(status.get("model_source", "")) != "glb" or int(status.get("bone_count", 0)) != 163 or not bool(status.get("rig_validation_passed", false)):
 		adam_ceremony.queue_free()
 		adam_ceremony = null
-		push_warning("SYSTEM Adam ceremony: imported Adam GLB failed to instantiate; no substitute model was shown.")
+		push_warning("SYSTEM Adam ceremony: imported Adam GLB failed the exact 163-bone rig check; no substitute model was shown.")
 		return
 	visual.call("set_activity", "idle")
 	var title := Label3D.new()
