@@ -417,9 +417,31 @@ func _update_service_units(delta: float) -> void:
 		service_units[index] = unit
 
 func get_visible_population_status() -> Dictionary:
+	var imported_male_models := 0
+	var male_163_bone_models := 0
+	var male_adult_residents := 0
+	for record_value in pedestrians.values():
+		var visual := record_value.get("visual") as Node
+		if not is_instance_valid(visual):
+			continue
+		var profile: Dictionary = visual.get("appearance_profile")
+		var gender := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
+		if gender not in ["male", "man", "boy", "ذكر", "رجل", "ولد"]:
+			continue
+		if str(visual.get("age_group")) == "adult":
+			male_adult_residents += 1
+		var status: Dictionary = visual.call("get_character_status")
+		if str(status.get("model_source", "")) == "glb":
+			imported_male_models += 1
+			if int(status.get("bone_count", 0)) == 163 and bool(status.get("rig_validation_passed", false)):
+				male_163_bone_models += 1
 	return {
 		"visible_civilians": pedestrians.size(),
 		"active_emergency_units": service_units.size(),
+		"imported_male_models": imported_male_models,
+		"adult_male_residents": male_adult_residents,
+		"male_163_bone_models": male_163_bone_models,
+		"male_163_bone_asset_installed": FileAccess.file_exists(MALE_ADULT_163_MODEL_PATH),
 		"movement_model": "lightweight_city_block_waypoints",
 		"navigation_mesh_connected": false,
 		"scope": "prototype_visual_pedestrian_and_emergency_response"
