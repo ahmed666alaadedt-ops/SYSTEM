@@ -46,3 +46,11 @@ The Godot NPC loader now applies semantic material overrides separately for skin
 NPC outfit palette selection now considers `world_id` / `world` profile values for modern, historical, mythic/fantasy, and Greed Island worlds, then allows role-based guard, hunter, or royal palettes to override the world default. These are material/color palette variants applied to the current shared clothing geometry; distinct world-specific garment meshes, armor silhouettes, and live hairstyle swapping are still future asset work.
 
 Validation: Godot project import, script parsing, missing-resource scan, and headless main-scene launch passed on commit `f5d6244198d42c9916fc4fbb199cb83a4522b367`. The subsequent face-variant default change is queued for its own validation run.
+
+## Adam original base mesh (2026-12-10)
+
+- `adam_base_male.glb` is the separately preserved original male base uploaded for Adam.
+- The original upload filename is retained alongside the canonical filename; both paths point to the same Git blob.
+- Structural inspection: GLB 2.0, one skin, exactly 163 joints, two meshes, one material, seven skinned primitives, and zero embedded animation clips.
+- The mesh currently contains approximately 109,064 triangles. CI validates the 163-joint skeleton and GLB structure with a 120,000-triangle inspection ceiling; this is not a mobile-performance approval.
+- Facial realism, hair/beard, clothing, combat equipment, animation clips, Godot visual review, and Android device testing are not yet complete. Do not treat this base mesh as a finished Adam character.
