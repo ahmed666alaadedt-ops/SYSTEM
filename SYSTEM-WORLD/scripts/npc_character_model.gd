@@ -834,12 +834,26 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 ## material_override path replaced albedo/normal/roughness textures and made
 ## realistic source assets look flat; per-surface duplicates preserve those maps.
 func _apply_pbr_tint(mesh_node: MeshInstance3D, tint: Color) -> void:
-	if not is_instance_valid(mesh_node) or mesh_node.mesh == null:
+	if not is_instance_valid(mesh_node):
 		return
-	for surface_index in range(mesh_node.mesh.get_surface_count()):
+	# Imported GLBs can contain placeholder MeshInstance3D nodes whose Mesh
+	# resource is missing or whose rendering RID was never created. Skip these
+	# nodes before asking Godot's rendering backend for surface metadata.
+	if bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
+		return
+	var mesh_resource := mesh_node.mesh
+	if mesh_resource == null:
+		return
+	var mesh_rid: RID = mesh_resource.get_rid()
+	if not mesh_rid.is_valid():
+		return
+	var surface_count := mesh_resource.get_surface_count()
+	if surface_count <= 0:
+		return
+	for surface_index in range(surface_count):
 		var source_material := mesh_node.get_surface_override_material(surface_index)
 		if source_material == null:
-			source_material = mesh_node.mesh.surface_get_material(surface_index)
+			source_material = mesh_resource.surface_get_material(surface_index)
 		if source_material is StandardMaterial3D:
 			var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 			material_copy.albedo_color = tint
