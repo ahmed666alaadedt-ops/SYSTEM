@@ -30,6 +30,7 @@ var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
 var facial_hair_attachment: BoneAttachment3D
 var facial_hair_mesh_count := 0
+var outfit_mesh_count := 0
 var is_player_character := false
 var is_female_character := false
 
@@ -495,6 +496,7 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	}
 	var choices: Array = palettes.get(outfit_id.to_lower(), palettes["civilian"])
 	var cloth_color: Color = choices[posmod(variant_index, choices.size())]
+	outfit_mesh_count = 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
@@ -508,6 +510,7 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		elif "boot" in part_name or "glove" in part_name:
 			tint = Color8(28, 24, 22)
 		if tint.a > 0.0:
+			outfit_mesh_count += 1
 			_apply_pbr_tint(mesh_node, tint)
 
 ## Tint imported surfaces without discarding their authored PBR maps. The old
@@ -633,17 +636,7 @@ func set_hair_color(color_id: String) -> void:
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name or "brow" in part_name or "beard" in part_name or "mustache" in part_name:
-			var material := StandardMaterial3D.new()
-			material.albedo_color = selected_color
-			material.roughness = 0.86
-			mesh_node.material_override = material
-	if is_instance_valid(hairstyle_attachment):
-		for child in hairstyle_attachment.get_children():
-			if child is MeshInstance3D:
-				var material := StandardMaterial3D.new()
-				material.albedo_color = selected_color
-				material.roughness = 0.86
-				child.material_override = material
+			_apply_pbr_tint(mesh_node, selected_color)
 	if not appearance_profile.has("beard_color"):
 		_apply_facial_hair(_find_skeleton(imported_model), selected_color)
 
@@ -658,76 +651,21 @@ func set_hair_style(style_id: String) -> void:
 		_apply_hair_style(skeleton, _resolve_hair_color(str(appearance_profile.get("hair_color", "black"))))
 
 func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
+	# Do not synthesize hair from capsules/spheres on a realistic human head.
+	# Those primitives looked like a helmet/cartoon and were never accepted as
+	# the final hairstyle. Only count/tint authored hair meshes from a real asset.
 	if is_instance_valid(hairstyle_attachment):
 		hairstyle_attachment.queue_free()
+	hairstyle_attachment = null
 	hairstyle_mesh_count = 0
-	hairstyle_attachment = BoneAttachment3D.new()
-	hairstyle_attachment.name = "RuntimeHairstyle"
-	hairstyle_attachment.bone_name = "head"
-	skeleton.add_child(hairstyle_attachment)
-	var hair_material := StandardMaterial3D.new()
-	hair_material.albedo_color = color
-	hair_material.roughness = 0.86
-	match hair_style:
-		"fade":
-			_add_hair_capsule("FadeTop", Vector3(0.0, 0.28, 0.0), 0.07, 0.16, hair_material)
-			for side in [-1.0, 1.0]:
-				_add_hair_capsule("FadeTemple", Vector3(0.175 * side, 0.105, 0.0), 0.018, 0.13, hair_material)
-		"quiff":
-			_add_hair_capsule("QuiffBase", Vector3(0.0, 0.25, -0.01), 0.065, 0.18, hair_material)
-			_add_hair_capsule("QuiffFront", Vector3(0.0, 0.30, -0.08), 0.035, 0.20, hair_material)
-			_add_hair_capsule("QuiffSideLeft", Vector3(-0.075, 0.24, -0.02), 0.03, 0.14, hair_material)
-			_add_hair_capsule("QuiffSideRight", Vector3(0.075, 0.24, -0.02), 0.03, 0.14, hair_material)
-		"slick_back":
-			_add_hair_capsule("SlickBackTop", Vector3(0.0, 0.24, 0.045), 0.065, 0.20, hair_material)
-			_add_hair_capsule("SlickBackRear", Vector3(0.0, 0.12, 0.13), 0.04, 0.20, hair_material)
-			_add_hair_capsule("SlickPartLine", Vector3(0.065, 0.25, -0.015), 0.012, 0.16, hair_material)
-		"short":
-			_add_hair_capsule("ShortCutTop", Vector3(0.0, 0.23, 0.0), 0.07, 0.14, hair_material)
-		"medium", "layered":
-			_add_hair_capsule("MediumHairLeft", Vector3(-0.135, 0.09, 0.035), 0.032, 0.22, hair_material)
-			_add_hair_capsule("MediumHairRight", Vector3(0.135, 0.09, 0.035), 0.032, 0.22, hair_material)
-		"long":
-			_add_hair_capsule("LongHairLeft", Vector3(-0.135, 0.02, 0.035), 0.035, 0.38, hair_material)
-			_add_hair_capsule("LongHairRight", Vector3(0.135, 0.02, 0.035), 0.035, 0.38, hair_material)
-			_add_hair_capsule("LongHairBack", Vector3(0.0, 0.02, 0.12), 0.045, 0.42, hair_material)
-		"curly", "afro":
-			for x in [-0.13, -0.08, -0.025, 0.035, 0.09, 0.14]:
-				for z in [-0.055, 0.025]:
-					_add_hair_sphere("CurlyLock", Vector3(x, 0.30, z), Vector3(0.065, 0.065, 0.065), hair_material)
-		"braided", "dreadlocks":
-			var braid_sides: Array = [-1.0]
-			if hair_style == "dreadlocks":
-				braid_sides = [-1.0, 1.0]
-			for side in braid_sides:
-				_add_hair_capsule("BraidLock", Vector3(0.14 * side, 0.00, 0.04), 0.028, 0.36, hair_material)
-				for step in range(5):
-					var y := 0.18 - float(step) * 0.065
-					_add_hair_sphere("BraidKnot", Vector3(0.14 * side, y, 0.065), Vector3(0.045, 0.045, 0.045), hair_material)
-		"ponytail":
-			_add_hair_sphere("PonytailTie", Vector3(0.0, 0.23, 0.14), Vector3(0.075, 0.07, 0.07), hair_material)
-			_add_hair_capsule("Ponytail", Vector3(0.0, 0.04, 0.20), 0.045, 0.40, hair_material)
-		"twin_tails":
-			for side in [-1.0, 1.0]:
-				_add_hair_sphere("TwinTailTie", Vector3(0.14 * side, 0.22, 0.08), Vector3(0.055, 0.055, 0.055), hair_material)
-				_add_hair_capsule("TwinTail", Vector3(0.17 * side, 0.02, 0.11), 0.035, 0.38, hair_material)
-		"bun", "topknot":
-			_add_hair_sphere("HairBun", Vector3(0.0, 0.25, 0.15), Vector3(0.11, 0.12, 0.10), hair_material)
-			if hair_style == "topknot":
-				_add_hair_capsule("TopKnotTail", Vector3(0.0, 0.12, 0.18), 0.035, 0.24, hair_material)
-		"bob":
-			_add_hair_capsule("BobLeft", Vector3(-0.13, 0.12, 0.04), 0.038, 0.25, hair_material)
-			_add_hair_capsule("BobRight", Vector3(0.13, 0.12, 0.04), 0.038, 0.25, hair_material)
-		"pixie", "undercut":
-			_add_hair_capsule("PixieFringe", Vector3(0.0, 0.25, -0.055), 0.035, 0.16, hair_material)
-			if hair_style == "undercut":
-				_add_hair_capsule("UndercutTop", Vector3(0.0, 0.31, 0.02), 0.045, 0.18, hair_material)
-		"spiky":
-			for x in [-0.10, -0.05, 0.0, 0.05, 0.10]:
-				_add_hair_capsule("SpikyLock", Vector3(x, 0.31, 0.0), 0.022, 0.18, hair_material)
-		"side_swept":
-			_add_hair_capsule("SideSweptFringe", Vector3(-0.04, 0.25, -0.07), 0.035, 0.22, hair_material)
-	_apply_facial_hair(skeleton, _resolve_hair_color(str(appearance_profile.get("beard_color", appearance_profile.get("hair_color", "black")))))
+	if not is_instance_valid(imported_model):
+		return
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		var part_name := mesh_node.name.to_lower()
+		if "hair" in part_name and not ("facial" in part_name):
+			hairstyle_mesh_count += 1
+			_apply_pbr_tint(mesh_node, color)
 
 func set_beard_style(style_id: String) -> void:
 	var normalized := style_id.to_lower().strip_edges()
@@ -757,49 +695,24 @@ func set_beard_color(color_id: String) -> void:
 		_apply_facial_hair(skeleton, _resolve_hair_color(color_id))
 
 func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
-	if not is_instance_valid(skeleton):
-		return
+	# Facial hair must be authored strand/mesh geometry, not overlapping
+	# primitive spheres. Keep the style request in the profile, and report it
+	# pending until a real beard asset is attached to the Adam source character.
 	if is_instance_valid(facial_hair_attachment):
 		facial_hair_attachment.queue_free()
+	facial_hair_attachment = null
 	facial_hair_mesh_count = 0
 	var gender := str(appearance_profile.get("gender", appearance_profile.get("appearance", "male"))).to_lower()
 	if gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
 		return
-	var style := str(appearance_profile.get("beard_style", "none")).to_lower()
-	if style in ["", "none", "بدون", "لا شيء"]:
+	if not is_instance_valid(imported_model):
 		return
-	facial_hair_attachment = BoneAttachment3D.new()
-	facial_hair_attachment.name = "RuntimeFacialHair"
-	facial_hair_attachment.bone_name = "head"
-	skeleton.add_child(facial_hair_attachment)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.92
-	match style:
-		"stubble":
-			for x in [-0.085, -0.045, 0.0, 0.045, 0.085]:
-				_add_facial_hair_sphere("Stubble", Vector3(x, -0.105, -0.118), Vector3(0.022, 0.018, 0.012), material)
-			for x in [-0.105, -0.07, 0.07, 0.105]:
-				_add_facial_hair_sphere("JawStubble", Vector3(x, -0.065, -0.09), Vector3(0.018, 0.024, 0.012), material)
-		"short":
-			_add_facial_hair_sphere("ShortBeardChin", Vector3(0.0, -0.105, -0.105), Vector3(0.085, 0.065, 0.045), material)
-			_add_facial_hair_sphere("ShortBeardLeft", Vector3(-0.085, -0.065, -0.065), Vector3(0.035, 0.055, 0.035), material)
-			_add_facial_hair_sphere("ShortBeardRight", Vector3(0.085, -0.065, -0.065), Vector3(0.035, 0.055, 0.035), material)
-			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-		"full":
-			_add_facial_hair_sphere("FullBeardChin", Vector3(0.0, -0.105, -0.105), Vector3(0.105, 0.085, 0.052), material)
-			_add_facial_hair_sphere("FullBeardLeft", Vector3(-0.09, -0.045, -0.075), Vector3(0.045, 0.075, 0.04), material)
-			_add_facial_hair_sphere("FullBeardRight", Vector3(0.09, -0.045, -0.075), Vector3(0.045, 0.075, 0.04), material)
-			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-		"goatee":
-			_add_facial_hair_sphere("GoateeChin", Vector3(0.0, -0.115, -0.12), Vector3(0.055, 0.075, 0.035), material)
-			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-		"mustache":
-			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
-			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		var part_name := mesh_node.name.to_lower()
+		if "beard" in part_name or "mustache" in part_name or "moustache" in part_name:
+			facial_hair_mesh_count += 1
+			_apply_pbr_tint(mesh_node, color)
 
 func _add_facial_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var mesh := SphereMesh.new()
@@ -877,6 +790,10 @@ func get_character_status() -> Dictionary:
 		"hairstyle_mesh_count": hairstyle_mesh_count,
 		"beard_style": str(appearance_profile.get("beard_style", "none")),
 		"facial_hair_mesh_count": facial_hair_mesh_count,
+		"facial_hair_asset_status": "authored_meshes_found" if facial_hair_mesh_count > 0 else "pending_real_beard_asset",
+		"hair_asset_status": "authored_meshes_found" if hairstyle_mesh_count > 0 else "pending_real_hair_asset",
+		"outfit_mesh_count": outfit_mesh_count,
+		"outfit_asset_status": "authored_clothing_found" if outfit_mesh_count > 0 else "pending_real_clothing_asset",
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity,
 		"age_group": age_group,
