@@ -61,6 +61,9 @@ func _build_interface() -> void:
 	_add_selector(column, "لون الشعر", "hair_color",
 		["black", "brown", "blonde", "white", "silver", "red", "blue", "purple", "green"],
 		["أسود", "بني", "أشقر", "أبيض", "فضي", "أحمر", "أزرق", "بنفسجي", "أخضر"])
+	_add_selector(column, "اللحية والشارب", "beard_style",
+		["none", "stubble", "short", "full", "goatee", "mustache"],
+		["بدون", "لحية خفيفة", "لحية قصيرة", "لحية كاملة", "سكسوكة", "شارب فقط"])
 	_add_selector(column, "لون البشرة", "skin_tone",
 		["fair", "olive", "tan", "dark"],
 		["فاتح", "قمحي", "برونزي", "داكن"])
@@ -130,6 +133,8 @@ func _apply_profile() -> void:
 	profile["age_group"] = "adult"
 	profile["age"] = maxi(18, int(profile.get("age", 25)))
 	profile["job"] = "hunter"
+	if str(profile.get("gender", "male")) == "female":
+		profile["beard_style"] = "none"
 	profile["is_player_character"] = true
 	runtime.call("apply_player_appearance", profile, true)
 	status_label.text = "تم تطبيق المظهر وحفظه على هذا الجهاز"
