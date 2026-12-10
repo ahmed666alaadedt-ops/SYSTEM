@@ -93,27 +93,46 @@ func _run_validation() -> void:
 	if str(player_visual.get("current_activity")) != "attack":
 		_fail("Playable Adam avatar was incorrectly blocked from player combat activity")
 		return
-	var adam_motion: Node = player_visual.get("rig_animation_controller")
-	if not is_instance_valid(adam_motion):
+	var player_adam_motion: Node = player_visual.get("rig_animation_controller")
+	if not is_instance_valid(player_adam_motion):
 		_fail("Playable Adam 163-bone rig has no procedural motion controller")
 		return
-	player_visual.call("set_activity", "talk")
+	# Verify guide gestures on an isolated avatar instance. The live player is
+	# also driven by world/input managers during this scene test; those systems
+	# may legitimately change its activity while the validator is sampling.
+	var adam_guide_avatar := avatar_script.new() as Node3D
+	if adam_guide_avatar == null:
+		_fail("Shared avatar loader could not create an isolated Adam guide test rig")
+		return
+	root.add_child(adam_guide_avatar)
+	adam_guide_avatar.call("configure", {"gender": "male", "age": 32, "age_group": "adult", "body_type": "average"}, 0)
+	await process_frame
+	var guide_model := adam_guide_avatar.get("imported_model") as Node3D
+	var guide_rig := _find_skeleton(guide_model) if is_instance_valid(guide_model) else null
+	var adam_motion: Node = adam_guide_avatar.get("rig_animation_controller")
+	if guide_rig == null or guide_rig.get_bone_count() != 163 or not is_instance_valid(adam_motion):
+		_fail("Isolated Adam guide avatar did not load the approved 163-bone rig and motion controller")
+		return
+	var guide_arm_index := guide_rig.find_bone("upperarm01.R")
+	if guide_arm_index < 0:
+		_fail("Adam guide arm bone was not found on the approved rig")
+		return
+	adam_motion.set_process(false)
+	adam_guide_avatar.call("set_activity", "talk")
 	if str(adam_motion.get("activity")) != "talk":
 		_fail("Adam did not enter the Power Tower guide dialogue state")
 		return
-	for _adam_talk_frame in range(8):
-		await process_frame
-	var adam_talk_arm := player_rig.get_bone_pose_rotation(player_rig.find_bone("upperarm01.R"))
-	player_visual.call("set_activity", "present")
+	var adam_talk_arm: Quaternion = guide_rig.get_bone_pose_rotation(guide_arm_index)
+	adam_guide_avatar.call("set_activity", "present")
 	if str(adam_motion.get("activity")) != "present":
 		_fail("Adam did not enter the Power Tower presentation state")
 		return
-	for _adam_present_frame in range(8):
-		await process_frame
-	var adam_present_arm := player_rig.get_bone_pose_rotation(player_rig.find_bone("upperarm01.R"))
+	var adam_present_arm: Quaternion = guide_rig.get_bone_pose_rotation(guide_arm_index)
 	if absf(adam_talk_arm.dot(adam_present_arm)) > 0.99999:
 		_fail("Adam talk and presentation states did not produce distinct arm gestures")
 		return
+	adam_guide_avatar.call("set_activity", "idle")
+	adam_guide_avatar.queue_free()
 	player_visual.call("set_activity", "idle")
 
 	var loaded_163_models := 0
