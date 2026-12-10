@@ -208,15 +208,15 @@ func _load_imported_model(path: String) -> bool:
 	return true
 
 func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
-	# Build an age-specific skinned mesh from the approved master geometry.
-	# The 163-bone Skeleton3D, skin weights, bone indices and hierarchy remain
-	# untouched. This is a procedural anatomical derivation, not a final
-	# artist-sculpted child/elder asset.
+	# Derive age proportions in the imported model's LOCAL space. Do not call
+	# global_transform here: configure() can run before every imported child
+	# has entered the SceneTree, which otherwise floods CI with
+	# "!is_inside_tree()" errors and stalls the NPC validation.
 	var mesh_nodes := _collect_mesh_nodes(root_model)
 	if mesh_nodes.is_empty():
 		return 0
 
-	var root_inverse := root_model.global_transform.affine_inverse()
+	var mesh_to_root: Dictionary = {}
 	var min_y := INF
 	var max_y := -INF
 	var min_x := INF
@@ -225,6 +225,8 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 	var max_z := -INF
 	for node in mesh_nodes:
 		var mesh_instance := node as MeshInstance3D
+		var relative_transform := _get_local_transform_relative(root_model, mesh_instance)
+		mesh_to_root[mesh_instance.get_instance_id()] = relative_transform
 		var source_mesh := mesh_instance.mesh as ArrayMesh
 		if source_mesh == null:
 			continue
@@ -232,7 +234,7 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			var arrays := source_mesh.surface_get_arrays(surface_index)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			for vertex in vertices:
-				var point := root_inverse * (mesh_instance.global_transform * vertex)
+				var point := relative_transform * vertex
 				min_y = minf(min_y, point.y)
 				max_y = maxf(max_y, point.y)
 				min_x = minf(min_x, point.x)
@@ -246,13 +248,14 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 		"min": Vector3(min_x, min_y, min_z),
 		"max": Vector3(max_x, max_y, max_z)
 	}
-	var root_transform := root_model.global_transform
 	var changed_meshes := 0
 	for node in mesh_nodes:
 		var mesh_instance := node as MeshInstance3D
 		var source_mesh := mesh_instance.mesh as ArrayMesh
 		if source_mesh == null:
 			continue
+		var relative_transform: Transform3D = mesh_to_root.get(mesh_instance.get_instance_id(), Transform3D.IDENTITY)
+		var inverse_mesh_transform := relative_transform.affine_inverse()
 		var derived_mesh := ArrayMesh.new()
 		derived_mesh.blend_shape_mode = source_mesh.blend_shape_mode
 		for blend_shape_index in range(source_mesh.get_blend_shape_count()):
@@ -266,20 +269,20 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 				continue
 			var original_vertices := vertices.duplicate()
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-			var inverse_mesh_transform := mesh_instance.global_transform.affine_inverse()
 			for vertex_index in range(vertices.size()):
-				var root_point := root_inverse * (mesh_instance.global_transform * original_vertices[vertex_index])
+				var root_point := relative_transform * original_vertices[vertex_index]
 				var result := _deform_age_vertex(root_point, bounds)
 				var deformed_root: Vector3 = result["position"]
 				var scale_factors: Vector3 = result["scale"]
-				vertices[vertex_index] = inverse_mesh_transform * (root_transform * deformed_root)
+				vertices[vertex_index] = inverse_mesh_transform * deformed_root
 				if normals.size() == vertices.size():
-					var normal := normals[vertex_index]
-					normals[vertex_index] = Vector3(
-						normal.x / maxf(absf(scale_factors.x), 0.01),
-						normal.y / maxf(absf(scale_factors.y), 0.01),
-						normal.z / maxf(absf(scale_factors.z), 0.01)
+					var root_normal := relative_transform.basis * normals[vertex_index]
+					root_normal = Vector3(
+						root_normal.x / maxf(absf(scale_factors.x), 0.01),
+						root_normal.y / maxf(absf(scale_factors.y), 0.01),
+						root_normal.z / maxf(absf(scale_factors.z), 0.01)
 					).normalized()
+					normals[vertex_index] = (inverse_mesh_transform.basis * root_normal).normalized()
 			arrays[Mesh.ARRAY_VERTEX] = vertices
 			if normals.size() == vertices.size():
 				arrays[Mesh.ARRAY_NORMAL] = normals
@@ -291,15 +294,16 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 				if shape_vertices.size() != original_vertices.size():
 					continue
 				for vertex_index in range(shape_vertices.size()):
-					var base_root := root_inverse * (mesh_instance.global_transform * original_vertices[vertex_index])
+					var base_root := relative_transform * original_vertices[vertex_index]
 					var local_delta: Vector3 = shape_vertices[vertex_index]
-					var root_delta := root_inverse.basis * mesh_instance.global_transform.basis * local_delta
+					var root_delta := relative_transform.basis * local_delta
 					var base_deformed: Vector3 = _deform_age_vertex(base_root, bounds)["position"]
 					var target_deformed: Vector3 = _deform_age_vertex(base_root + root_delta, bounds)["position"]
 					var transformed_delta := target_deformed - base_deformed
-					shape_vertices[vertex_index] = inverse_mesh_transform.basis * root_transform.basis * transformed_delta
+					shape_vertices[vertex_index] = inverse_mesh_transform.basis * transformed_delta
 				shape_arrays[Mesh.ARRAY_VERTEX] = shape_vertices
 				blend_shape_arrays[blend_shape_index] = shape_arrays
+
 			derived_mesh.add_surface_from_arrays(
 				source_mesh.surface_get_primitive_type(surface_index),
 				arrays,
@@ -314,6 +318,18 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			mesh_instance.mesh = derived_mesh
 			changed_meshes += 1
 	return changed_meshes
+
+
+func _get_local_transform_relative(root_model: Node3D, node: Node3D) -> Transform3D:
+	# Compose local Node3D transforms from a mesh up to the imported model root.
+	# This is deterministic both before and after SceneTree entry.
+	var result := Transform3D.IDENTITY
+	var current: Node = node
+	while current != null and current != root_model:
+		if current is Node3D:
+			result = (current as Node3D).transform * result
+		current = current.get_parent()
+	return result
 
 
 func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
