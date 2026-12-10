@@ -215,13 +215,24 @@ func _validate_adam_163_rig() -> bool:
 	var unique_skins: Dictionary = {}
 	var skinned_mesh_count := 0
 	for mesh_node in mesh_nodes:
-		if mesh_node.mesh == null:
-			_fail("Adam GLB contains a MeshInstance3D with no Mesh resource")
+		if not is_instance_valid(mesh_node):
+			_fail("Adam GLB contains an invalid MeshInstance3D node")
 			return false
-		if mesh_node.mesh.get_surface_count() < 1:
+		# Hold one resource reference and validate it before any rendering API
+		# call. Imported GLBs may expose freed/empty placeholder Mesh handles.
+		var mesh_resource: Mesh = mesh_node.mesh
+		if not is_instance_valid(mesh_resource):
+			_fail("Adam GLB contains a MeshInstance3D with no valid Mesh resource")
+			return false
+		var mesh_rid: RID = mesh_resource.get_rid()
+		if not mesh_rid.is_valid():
+			_fail("Adam GLB contains a Mesh resource without a valid rendering handle")
+			return false
+		var surface_count := mesh_resource.get_surface_count()
+		if surface_count < 1:
 			_fail("Adam GLB contains a Mesh resource with no render surfaces")
 			return false
-		unique_meshes[mesh_node.mesh.get_instance_id()] = true
+		unique_meshes[mesh_resource.get_instance_id()] = true
 		var assigned_skin := mesh_node.get("skin") as Skin
 		if assigned_skin != null:
 			unique_skins[assigned_skin.get_instance_id()] = true
@@ -307,8 +318,19 @@ func _validate_adam_pbr_appearance() -> bool:
 		return false
 	var preserved_texture_surfaces := 0
 	for mesh_node in _collect_mesh_instances(avatar):
-		for surface_index in range(mesh_node.mesh.get_surface_count()):
-			var source_material := mesh_node.mesh.surface_get_material(surface_index)
+		if not is_instance_valid(mesh_node):
+			continue
+		var mesh_resource: Mesh = mesh_node.mesh
+		if not is_instance_valid(mesh_resource):
+			continue
+		var mesh_rid: RID = mesh_resource.get_rid()
+		if not mesh_rid.is_valid():
+			continue
+		var surface_count := mesh_resource.get_surface_count()
+		if surface_count < 1:
+			continue
+		for surface_index in range(surface_count):
+			var source_material := mesh_resource.surface_get_material(surface_index)
 			if source_material is StandardMaterial3D and (source_material as StandardMaterial3D).albedo_texture != null:
 				preserved_texture_surfaces += 1
 				var applied_material := mesh_node.get_surface_override_material(surface_index)
