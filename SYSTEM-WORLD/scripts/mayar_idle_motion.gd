@@ -90,6 +90,11 @@ func _process(delta: float) -> void:
 	var right_leg_swing := 0.0
 	var left_knee_bend := 0.0
 	var right_knee_bend := 0.0
+	var left_arm_gesture := 0.0
+	var right_arm_gesture := 0.0
+	var left_elbow_gesture := 0.0
+	var right_elbow_gesture := 0.0
+	var hand_flex := 0.0
 
 	match _action:
 		&"walk":
@@ -103,16 +108,32 @@ func _process(delta: float) -> void:
 			head_pitch = sin(gait_phase) * 0.008
 			head_yaw = sin(gait_phase * 0.5) * 0.010
 		&"talk":
+			var gesture_phase := _action_time * 2.1
 			talk_motion = sin(_action_time * 4.2) * 0.010
 			head_pitch = sin(_action_time * 2.3) * 0.018
 			head_yaw = sin(_action_time * 1.4) * 0.012
+			left_arm_gesture = sin(gesture_phase + PI) * 0.045
+			right_arm_gesture = sin(gesture_phase) * 0.065
+			left_elbow_gesture = 0.035 + absf(sin(gesture_phase + PI)) * 0.035
+			right_elbow_gesture = 0.045 + absf(sin(gesture_phase)) * 0.045
+			hand_flex = sin(gesture_phase * 0.7) * 0.025
 		&"present":
+			var presentation_phase := _action_time * 1.35
 			talk_motion = sin(_action_time * 2.0) * 0.008
 			torso_lean = -0.018
 			head_pitch = -0.025 + sin(_action_time * 1.2) * 0.008
+			left_arm_gesture = -0.10 + sin(presentation_phase) * 0.025
+			right_arm_gesture = -0.20 + sin(presentation_phase) * 0.035
+			left_elbow_gesture = 0.18
+			right_elbow_gesture = 0.24 + sin(presentation_phase) * 0.025
+			hand_flex = -0.035
 		&"happy":
 			talk_motion = abs(sin(_action_time * 3.0)) * 0.012
 			head_pitch = -0.012 + sin(_action_time * 2.0) * 0.014
+			left_arm_gesture = -0.045 + sin(_action_time * 2.8) * 0.025
+			right_arm_gesture = -0.045 - sin(_action_time * 2.8) * 0.025
+			left_elbow_gesture = 0.08
+			right_elbow_gesture = 0.08
 		&"concerned":
 			torso_lean = 0.012
 			head_pitch = 0.025 + sin(_action_time * 1.1) * 0.008
@@ -132,6 +153,14 @@ func _process(delta: float) -> void:
 
 	_apply_walk_side("L", left_leg_swing, left_knee_bend)
 	_apply_walk_side("R", right_leg_swing, right_knee_bend)
+	_apply("upperarm01.L", left_arm_gesture, 0.0)
+	_apply("upperarm01.R", right_arm_gesture, 0.0)
+	_apply("upperarm02.L", left_arm_gesture * 0.30, 0.0)
+	_apply("upperarm02.R", right_arm_gesture * 0.30, 0.0)
+	_apply("lowerarm01.L", left_elbow_gesture, hand_flex)
+	_apply("lowerarm01.R", right_elbow_gesture, -hand_flex)
+	_apply("lowerarm02.L", left_elbow_gesture * 0.35, hand_flex * 0.5)
+	_apply("lowerarm02.R", right_elbow_gesture * 0.35, -hand_flex * 0.5)
 
 
 func _apply_walk_side(side: String, leg_swing: float, knee_bend: float) -> void:
