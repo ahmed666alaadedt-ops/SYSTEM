@@ -54,12 +54,21 @@ func set_activity(value: String) -> void:
 	if normalized not in ["idle", "walk", "run", "attack", "defend", "talk", "present", "jump"]:
 		normalized = "idle"
 	activity = normalized
+	# Apply the selected pose immediately as well as during the frame loop.
+	# This keeps guide gestures deterministic for dialogue/UI state changes and
+	# avoids a one-frame stale pose when the activity changes between ticks.
+	_apply_current_pose()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(skeleton):
 		set_process(false)
 		return
 	elapsed += delta
+	_apply_current_pose()
+
+func _apply_current_pose() -> void:
+	if not is_instance_valid(skeleton):
+		return
 	_restore_controlled_bones()
 	match activity:
 		"walk":
