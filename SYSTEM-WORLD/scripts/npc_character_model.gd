@@ -49,6 +49,9 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	if gender_text.is_empty():
 		is_female = (palette_index % 2) == 1
 	is_female_character = is_female
+	# Normalize the resolved gender once so facial hair, model routing, and
+	# player/NPC appearance rules all consume the same explicit profile value.
+	appearance_profile["gender"] = "female" if is_female else "male"
 	var age_value := float(profile.get("age", 30.0))
 	age_group = str(profile.get("age_group", "")).to_lower()
 	if age_group.is_empty():
