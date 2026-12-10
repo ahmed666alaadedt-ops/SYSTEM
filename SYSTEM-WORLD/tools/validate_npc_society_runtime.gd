@@ -75,8 +75,14 @@ func _run_validation() -> void:
 		return
 	player_visual.call("set_beard_style", "full")
 	var player_appearance_status: Dictionary = player_visual.call("get_character_status")
-	if str(player_appearance_status.get("beard_style", "")) != "full" or int(player_appearance_status.get("facial_hair_mesh_count", 0)) < 1:
-		_fail("Playable Adam avatar did not apply the selected beard style")
+	if str(player_appearance_status.get("beard_style", "")) != "full":
+		_fail("Playable Adam avatar did not preserve the selected beard style")
+		return
+	# The source Adam GLB currently has no authored beard mesh. Accept only an
+	# explicit pending status until a real beard asset is added; never require
+	# or generate primitive placeholder facial hair in this structural test.
+	if int(player_appearance_status.get("facial_hair_mesh_count", 0)) == 0 and str(player_appearance_status.get("facial_hair_asset_status", "")) != "pending_real_beard_asset":
+		_fail("Missing authored beard was not exposed as pending")
 		return
 	player_visual.call("set_activity", "attack")
 	if str(player_visual.get("current_activity")) != "attack":
