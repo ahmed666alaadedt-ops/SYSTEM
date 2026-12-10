@@ -151,6 +151,9 @@ func _run_validation() -> void:
 	if player_rig == null or player_rig.get_bone_count() != 163:
 		_fail("Playable male avatar did not load Adam's approved 163-bone master base")
 		return
+	if not _has_visible_skinned_mesh(player_model):
+		_fail("Playable male avatar has a 163-bone skeleton but no visible weighted mesh surfaces")
+		return
 	if not str(player_visual.get("selected_model_path")).ends_with("adam_base_male.glb"):
 		_fail("Playable male avatar selected a model other than Adam's master base")
 		return
@@ -258,6 +261,9 @@ func _run_validation() -> void:
 				invalid_body_profiles += 1
 		var imported := visual.get("imported_model") as Node3D
 		if is_instance_valid(imported):
+			if not _has_visible_skinned_mesh(imported):
+				_fail("Visible NPC has no visible weighted mesh surfaces: " + str(npc_id))
+				return
 			var rig := _find_skeleton(imported)
 			if rig == null or rig.get_bone_count() != 163:
 				legacy_or_wrong_rigs += 1
@@ -422,6 +428,9 @@ func _run_validation() -> void:
 			_fail("Female sculpted body-mesh status was not reported accurately: " + str(female_preset["key"]))
 			return
 		if has_mayar_base:
+			if not _has_visible_skinned_mesh(female_imported):
+				_fail("Mayar GLB parsed with a 163-bone rig but has no visible weighted mesh surfaces: " + str(female_preset["key"]))
+				return
 			var female_rig := _find_skeleton(female_imported) if is_instance_valid(female_imported) else null
 			if female_rig == null or female_rig.get_bone_count() != 163:
 				_fail("Mayar female base exists but did not load as a 163-bone rig: " + str(female_preset["key"]))
@@ -551,3 +560,30 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+func _has_visible_skinned_mesh(root_model: Node) -> bool:
+	if not is_instance_valid(root_model):
+		return false
+	var mesh_nodes := _collect_mesh_instances(root_model)
+	var visible_surface_count := 0
+	var visible_skinned_mesh_count := 0
+	for mesh_node in mesh_nodes:
+		if not is_instance_valid(mesh_node) or not mesh_node.visible or mesh_node.mesh == null:
+			continue
+		if mesh_node.mesh.get_surface_count() < 1:
+			continue
+		if mesh_node.mesh.get_aabb().size.length() <= 0.001:
+			continue
+		visible_surface_count += mesh_node.mesh.get_surface_count()
+		if mesh_node.get("skin") is Skin:
+			visible_skinned_mesh_count += 1
+	return visible_surface_count > 0 and visible_skinned_mesh_count > 0
+
+
+func _collect_mesh_instances(node: Node) -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			result.append(child as MeshInstance3D)
+		result.append_array(_collect_mesh_instances(child))
+	return result
