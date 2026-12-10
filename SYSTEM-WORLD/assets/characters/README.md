@@ -62,3 +62,12 @@ Validation: Godot project import, script parsing, missing-resource scan, and hea
 - The NPC loader can opt into the original Adam base through the profile field `model_base: "adam"`. This is deliberately opt-in: existing NPC assets and default model selection are unchanged until the Adam visual/wardrobe pass is accepted.
 - The controller activates only for a model with exactly 163 bones and no embedded AnimationPlayer. It is a functional motion scaffold, not a set of polished authored mocap clips.
 - The original Adam source still has no embedded animation clips, and this code change does not add hair, beard, clothing, combat gear, or final face detailing. Exact-head Godot validation and visual/device review are still required.
+
+
+## 163-bone-only NPC runtime policy (2026-12-10)
+
+- The six legacy `SYSTEM_Humanoid_*.glb` files and their 45-bone generator are retained in the repository as historical source assets, but the NPC runtime no longer selects or loads them.
+- The NPC loader rejects any imported character GLB unless its Skeleton3D has exactly 163 bones.
+- Male NPCs currently share the verified `adam_base_male.glb` 163-bone rig; female NPCs use the safe Godot fallback until the approved Mayar 163-bone GLB is added to this branch. This is an interim integration state, not completion of the female NPC base.
+- The NPC runtime validator fails if any visible NPC loads a non-163-bone GLB and requires at least one visible NPC to load Adam's verified rig.
+- The old 45-bone files are intentionally not physically deleted so historical assets remain recoverable; they are excluded from runtime selection and validation acceptance.
