@@ -264,10 +264,11 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			if vertices.is_empty():
 				continue
+			var original_vertices := vertices.duplicate()
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var inverse_mesh_transform := mesh_instance.global_transform.affine_inverse()
 			for vertex_index in range(vertices.size()):
-				var root_point := root_inverse * (mesh_instance.global_transform * vertices[vertex_index])
+				var root_point := root_inverse * (mesh_instance.global_transform * original_vertices[vertex_index])
 				var result := _deform_age_vertex(root_point, bounds)
 				var deformed_root: Vector3 = result["position"]
 				var scale_factors: Vector3 = result["scale"]
@@ -284,6 +285,21 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 				arrays[Mesh.ARRAY_NORMAL] = normals
 
 			var blend_shape_arrays: Array = source_mesh.surface_get_blend_shape_arrays(surface_index)
+			for blend_shape_index in range(blend_shape_arrays.size()):
+				var shape_arrays: Array = blend_shape_arrays[blend_shape_index]
+				var shape_vertices: PackedVector3Array = shape_arrays[Mesh.ARRAY_VERTEX]
+				if shape_vertices.size() != original_vertices.size():
+					continue
+				for vertex_index in range(shape_vertices.size()):
+					var base_root := root_inverse * (mesh_instance.global_transform * original_vertices[vertex_index])
+					var local_delta: Vector3 = shape_vertices[vertex_index]
+					var root_delta := root_inverse.basis * mesh_instance.global_transform.basis * local_delta
+					var base_deformed: Vector3 = _deform_age_vertex(base_root, bounds)["position"]
+					var target_deformed: Vector3 = _deform_age_vertex(base_root + root_delta, bounds)["position"]
+					var transformed_delta := target_deformed - base_deformed
+					shape_vertices[vertex_index] = inverse_mesh_transform.basis * root_transform.basis * transformed_delta
+				shape_arrays[Mesh.ARRAY_VERTEX] = shape_vertices
+				blend_shape_arrays[blend_shape_index] = shape_arrays
 			derived_mesh.add_surface_from_arrays(
 				source_mesh.surface_get_primitive_type(surface_index),
 				arrays,
