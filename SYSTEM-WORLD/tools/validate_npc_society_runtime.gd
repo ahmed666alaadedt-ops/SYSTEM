@@ -95,6 +95,33 @@ func _run_validation() -> void:
 	if female_body_values != ["athletic", "average", "curvy"]:
 		_fail("Female player creator must expose athletic, medium, and curvy body presets")
 		return
+
+	# Verify the creator exposes the full appearance controls and the new
+	# local-only reference-photo intake without claiming it reconstructs a face.
+	for selector_key in ["hair_style", "hair_color", "skin_tone", "eye_color", "face_shape", "beard_style", "height_type"]:
+		if not creator_selectors.has(selector_key):
+			_fail("Player creator is missing appearance selector: " + selector_key)
+			return
+	var reference_dialog := creator.get("reference_dialog") as FileDialog
+	if not is_instance_valid(reference_dialog):
+		_fail("Player creator is missing its reference-photo file picker")
+		return
+	var reference_source := "user://system_character_reference_test.png"
+	var reference_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	reference_image.fill(Color(0.35, 0.45, 0.55, 1.0))
+	if reference_image.save_png(reference_source) != OK:
+		_fail("Could not create the local reference-photo test image")
+		return
+	creator.call("_on_reference_photo_selected", ProjectSettings.globalize_path(reference_source))
+	var stored_reference := str(creator.get("profile").get("reference_image_path", ""))
+	if stored_reference.is_empty() or not FileAccess.file_exists(stored_reference):
+		_fail("Player creator did not store the selected reference image locally")
+		return
+	if str(creator.get("profile").get("reference_image_status", "")) != "reference_saved_local_reconstruction_pending":
+		_fail("Reference photo must remain explicitly marked as awaiting 3D likeness reconstruction")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(reference_source))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(stored_reference))
 	creator.queue_free()
 
 	var player_actor := scene.get("player") as CharacterBody3D
