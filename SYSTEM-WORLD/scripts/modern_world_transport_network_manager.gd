@@ -279,11 +279,13 @@ func _build_bridge_railings(samples: Array[Vector3], route_index: int, segment_i
 			rail_surface.add_vertex(upper_a)
 			rail_surface.add_vertex(upper_b)
 		rail_surface.generate_normals()
-		var rail_mesh := MeshInstance3D.new()
-		rail_mesh.name = "BridgeRailing_%02d_%02d_%s" % [route_index, segment_index, str(side_sign)]
-		rail_mesh.mesh = rail_surface.commit()
-		rail_mesh.material_override = railing_material
-		add_child(rail_mesh)
+		var railing_mesh_resource := _commit_surface_tool_if_valid(rail_surface)
+		if railing_mesh_resource != null:
+			var rail_mesh := MeshInstance3D.new()
+			rail_mesh.name = "BridgeRailing_%02d_%02d_%s" % [route_index, segment_index, str(side_sign)]
+			rail_mesh.mesh = railing_mesh_resource
+			rail_mesh.material_override = railing_material
+			add_child(rail_mesh)
 	for index in range(0, samples.size(), 8):
 		var point: Vector3 = samples[index]
 		var lamp := MeshInstance3D.new()
