@@ -1,4 +1,5 @@
 extends Node3D
+const NPC_CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 class_name BaghdadTowerLandmarksManager
 
 const EntranceScript = preload("res://scripts/system_tower_entrance.gd")
@@ -1200,6 +1201,73 @@ func _create_tower_lobby(root: Node3D, tower_id: String, title: String, radius: 
 	lobby.set_meta("lift_door_interactive", true)
 	if tower_id == "hunter_association_tower_baghdad":
 		_create_hunter_guild_recruitment(lobby, radius, center_z, front_z)
+	elif tower_id == "power_tower_baghdad":
+		_create_power_tower_guide(lobby, radius, center_z)
+
+
+func _create_guide_character(parent: Node3D, actor_name: String, profile: Dictionary, outfit_id: String, palette_index: int) -> Node3D:
+	var actor := NPC_CHARACTER_MODEL_SCRIPT.new() as Node3D
+	if actor == null:
+		push_error("SYSTEM GUIDE: could not instantiate the shared 163-bone character loader for " + actor_name)
+		return null
+	actor.name = actor_name
+	actor.call("configure", profile, palette_index)
+	var status: Dictionary = actor.call("get_character_status")
+	if str(status.get("model_source", "")) != "glb" or str(status.get("rig_status", "")) != "verified_163_bone":
+		push_error("SYSTEM GUIDE: refusing non-imported or non-163-bone guide model: " + actor_name + " / " + str(status))
+		actor.free()
+		return null
+	actor.call("set_outfit", outfit_id, palette_index)
+	actor.position = Vector3.ZERO
+	parent.add_child(actor)
+	actor.call("set_activity", "idle")
+	actor.set_meta("system_guide_model_verified_163_bone", true)
+	return actor
+
+
+func _create_power_tower_guide(lobby: Node3D, radius: float, center_z: float) -> void:
+	var guide := Area3D.new()
+	guide.name = "PowerTowerGuideAdam"
+	guide.add_to_group("system_interactable")
+	guide.set_meta("system_power_tower_guide", true)
+	guide.set_meta("system_display_name", "آدم — قائد برج القوة")
+	guide.set_meta("system_interaction_prompt", "تحدث مع آدم عن الطوابق والرتب والتحديات")
+	guide.position = Vector3(radius * 0.62 - 5.0, 0.0, center_z + 5.0)
+	guide.collision_layer = 1
+	guide.collision_mask = 0
+	var shape_node := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 3.4
+	shape_node.shape = shape
+	shape_node.position.y = 1.0
+	guide.add_child(shape_node)
+	var adam_profile := {
+		"name": "آدم",
+		"gender": "male",
+		"age": 35,
+		"age_group": "adult",
+		"job": "power_tower_staff",
+		"world_id": "modern",
+		"body_type": "muscular",
+		"height_type": "tall",
+		"hair_style": "short",
+		"hair_color": "black",
+		"beard_style": "short",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "sharp",
+		"is_player_character": false
+	}
+	_create_guide_character(guide, "AdamGuideCharacter", adam_profile, "power_staff", 0)
+	var guide_label := Label3D.new()
+	guide_label.name = "PowerTowerGuideName"
+	guide_label.text = "آدم — قائد برج القوة"
+	guide_label.position = Vector3(0.0, 2.8, 0.0)
+	guide_label.font_size = 18
+	guide_label.pixel_size = 0.012
+	guide_label.modulate = Color(1.0, 0.82, 0.45)
+	guide.add_child(guide_label)
+	lobby.add_child(guide)
 
 
 func _create_hunter_guild_recruitment(lobby: Node3D, radius: float, center_z: float, front_z: float) -> void:
@@ -1233,20 +1301,23 @@ func _create_hunter_guild_recruitment(lobby: Node3D, radius: float, center_z: fl
 	guide_shape.shape = guide_sphere
 	guide_shape.position.y = 1.0
 	guide.add_child(guide_shape)
-	var guide_marker := MeshInstance3D.new()
-	guide_marker.name = "GuildGuideCharacter"
-	var guide_mesh := CapsuleMesh.new()
-	guide_mesh.radius = 0.58
-	guide_mesh.height = 2.25
-	guide_marker.mesh = guide_mesh
-	guide_marker.position.y = 1.12
-	var guide_material := StandardMaterial3D.new()
-	guide_material.albedo_color = Color(0.08, 0.22, 0.3)
-	guide_material.emission_enabled = true
-	guide_material.emission = Color(0.0, 0.3, 0.46)
-	guide_material.emission_energy_multiplier = 0.65
-	guide_marker.material_override = guide_material
-	guide.add_child(guide_marker)
+	var mayar_profile := {
+		"name": "ميار",
+		"gender": "female",
+		"age": 32,
+		"age_group": "adult",
+		"job": "hunter",
+		"world_id": "modern",
+		"body_type": "athletic",
+		"height_type": "average",
+		"hair_style": "long",
+		"hair_color": "black",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "balanced",
+		"is_player_character": false
+	}
+	_create_guide_character(guide, "MayarGuideCharacter", mayar_profile, "hunter_staff", 1)
 	var guide_label := Label3D.new()
 	guide_label.name = "GuildGuideName"
 	guide_label.text = "مرشد نقابة الصيادين"
