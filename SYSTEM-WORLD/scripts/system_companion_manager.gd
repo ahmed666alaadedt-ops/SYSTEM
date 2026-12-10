@@ -37,7 +37,8 @@ func _create_assistant_interface() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var panel_width := clampf(viewport_size.x - 24.0, 276.0, 390.0)
 	assistant_root.position = Vector2(-panel_width - 12.0, 12.0)
-	assistant_root.size = Vector2(panel_width, 0.0)
+	assistant_root.size = Vector2(panel_width, 226.0)
+	assistant_root.custom_minimum_size = Vector2(panel_width, 226.0)
 	assistant_root.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(assistant_root)
 
