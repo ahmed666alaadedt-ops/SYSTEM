@@ -13,20 +13,6 @@ func _count_meshes(start: Node) -> int:
 	return count
 
 
-func _probe_mesh_resource(mesh_resource: Mesh, node_path: String, probed: Dictionary) -> void:
-	if not is_instance_valid(mesh_resource):
-		return
-	var resource_id := mesh_resource.get_instance_id()
-	if probed.has(resource_id):
-		return
-	probed[resource_id] = true
-	print("SYSTEM MESH SURFACE PROBE: path=", node_path,
-		" class=", mesh_resource.get_class(),
-		" resource_path=", mesh_resource.resource_path,
-		" rid_valid=", mesh_resource.get_rid().is_valid())
-	var surface_count := mesh_resource.get_surface_count()
-	print("SYSTEM MESH SURFACE RESULT: path=", node_path, " surfaces=", surface_count)
-
 func _initialize() -> void:
 	node_added.connect(_on_diagnostic_node_added)
 	call_deferred("_run_diagnostic")
@@ -61,7 +47,6 @@ func _run_diagnostic() -> void:
 	var invalid_multimesh_mesh_rid_paths: Array[String] = []
 	var mesh_count := 0
 	var multimesh_count := 0
-	var probed_mesh_resources: Dictionary = {}
 	while not pending.is_empty():
 		var node: Node = pending.pop_back()
 		if node is MeshInstance3D:
@@ -71,8 +56,6 @@ func _run_diagnostic() -> void:
 				null_mesh_paths.append(str(mesh_instance.get_path()))
 			elif not mesh_instance.mesh.get_rid().is_valid():
 				invalid_mesh_rid_paths.append(str(mesh_instance.get_path()))
-			else:
-				_probe_mesh_resource(mesh_instance.mesh, str(mesh_instance.get_path()), probed_mesh_resources)
 		if node is MultiMeshInstance3D:
 			multimesh_count += 1
 			var multimesh_instance := node as MultiMeshInstance3D
@@ -80,8 +63,6 @@ func _run_diagnostic() -> void:
 				null_multimesh_paths.append(str(multimesh_instance.get_path()))
 			elif not multimesh_instance.multimesh.mesh.get_rid().is_valid():
 				invalid_multimesh_mesh_rid_paths.append(str(multimesh_instance.get_path()))
-			else:
-				_probe_mesh_resource(multimesh_instance.multimesh.mesh, str(multimesh_instance.get_path()) + " [MultiMesh]", probed_mesh_resources)
 		for child in node.get_children():
 			pending.append(child)
 	print("SYSTEM MESH DIAGNOSTIC: mesh_instances=", mesh_count,
@@ -164,16 +145,12 @@ func _run_diagnostic() -> void:
 						post_switch_null_meshes.append(str(post_switch_mesh.get_path()))
 					elif not post_switch_mesh.mesh.get_rid().is_valid():
 						post_switch_invalid_mesh_rids.append(str(post_switch_mesh.get_path()))
-					else:
-						_probe_mesh_resource(post_switch_mesh.mesh, str(post_switch_mesh.get_path()), probed_mesh_resources)
 				if post_switch_node is MultiMeshInstance3D:
 					var post_switch_multi := post_switch_node as MultiMeshInstance3D
 					if post_switch_multi.multimesh == null or post_switch_multi.multimesh.mesh == null:
 						post_switch_invalid_multimeshes.append(str(post_switch_multi.get_path()))
 					elif not post_switch_multi.multimesh.mesh.get_rid().is_valid():
 						post_switch_invalid_multimesh_mesh_rids.append(str(post_switch_multi.get_path()))
-					else:
-						_probe_mesh_resource(post_switch_multi.multimesh.mesh, str(post_switch_multi.get_path()) + " [MultiMesh]", probed_mesh_resources)
 				for post_switch_child in post_switch_node.get_children():
 					post_switch_pending.append(post_switch_child)
 			post_switch_null_mesh_total += post_switch_null_meshes.size()
