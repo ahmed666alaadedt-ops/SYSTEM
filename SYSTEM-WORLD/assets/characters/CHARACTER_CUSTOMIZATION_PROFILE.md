@@ -18,6 +18,8 @@ This document records the profile fields currently read by `SYSTEM-WORLD/scripts
 | `hair_color` | Black, brown, blonde, white, silver/gray, red, yellow/gold, blue/navy/cyan, purple, pink, green, orange/ginger and magenta (English and Arabic aliases supported) |
 | `hair_style` | Short, medium, long/very long, curly/afro, braided/dreadlocks, ponytail, twin tails, bun/topknot, bob, pixie, layered, spiky, side-swept, undercut; styles are not gender-locked, including long hair for men |\n| `eye_color` | Brown, green, gray, hazel, blue (Arabic aliases supported) |
 | `face` | Balanced/default, sharp, soft, broad, long, round; adjusts head-bone scale |
+| `beard_style` | Male facial-hair choice: none, stubble, short, full, goatee, or mustache; generated on the shared head attachment |
+| `beard_color` | Optional independent beard color; defaults to the selected hair color |
 | `job` or `occupation` | Selects civilian, hunter, guard, or royal outfit palette |
 
 ## Example profile
@@ -134,3 +136,12 @@ The 3D preview procedural fallback now exposes runtime hair-color and hairstyle 
 - They remain active residents with family, school, play, social, rest, and ordinary community-life behaviors. The society manager rejects assigning the formal work activity to anyone under 18.
 - Minors cannot initiate attacks or enter offensive combat animations. If the threat/combat system reports that a minor has been attacked, it may call `respond_to_attack()` to trigger a defensive-only state (brace, evade, protect, or call for help); this does not grant an attack action or combat role.
 - Automated QA checks civilian appearance, blocked child attacks, defensive response, and unchanged adult combat behavior.
+
+
+## Adam player master integration (2026-12-10)
+
+The canonical `SYSTEM-WORLD` player runtime creates the playable avatar through the same `npc_character_model.gd` loader used by the visible NPC population. The player profile is marked `is_player_character=true`, saved locally in `user://system_player_profile.cfg`, and applied to the live model. On this branch, the male player selection resolves to the approved `adam_base_male.glb` master model with exactly 163 bones. Male NPC residents use that same master model and receive deterministic appearance variation from their society identity.
+
+The existing player creator now includes beard/moustache selection. The shared model loader builds runtime facial-hair variants for male characters; NPC appearance defaults assign reproducible facial-hair variety. These are initial procedural attachment meshes, not final groomed strand assets or a claim of photoreal beard quality.
+
+The runtime validator now checks that the playable male avatar loads Adam's 163-bone model, accepts a selected beard style, and is allowed to enter the player attack state. CI/device validation results must be recorded separately from source implementation.
