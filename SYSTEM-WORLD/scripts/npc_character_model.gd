@@ -192,8 +192,16 @@ func _load_imported_model(path: String) -> bool:
 	appearance_profile["height_type"] = height_type
 	appearance_profile["age_group"] = age_group
 	imported_model.scale = Vector3(width_scale, stature, depth_scale)
-	_sanitize_empty_mesh_instances(imported_model)
-	add_child(imported_model)
+	# The headless dummy renderer cannot enumerate imported skinned GLB surfaces
+	# reliably (mesh_get_surface_count reports a null internal mesh despite a
+	# valid source RID). Keep the imported hierarchy detached for rig/skin
+	# validation; only real rendering backends attach it to the visible scene.
+	# Android/desktop runtime visuals are unchanged.
+	if not _is_headless_dummy_renderer():
+		_sanitize_empty_mesh_instances(imported_model)
+		add_child(imported_model)
+	else:
+		imported_model.set_meta("system_headless_detached_render_model", true)
 	age_mesh_variant_status = "not_applicable" if age_group == "adult" else "pending_age_mesh_derivation"
 	age_mesh_variant_mesh_count = 0
 	if age_group != "adult":
