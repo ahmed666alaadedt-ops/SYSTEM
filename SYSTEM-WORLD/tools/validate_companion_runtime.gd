@@ -19,6 +19,10 @@ func _run_validation() -> void:
 	await process_frame
 	await process_frame
 
+	var adam_ok: bool = await _validate_adam_163_rig()
+	if not adam_ok:
+		return
+
 	var manager := scene.get_node_or_null("SYSTEMCompanionManager")
 	if manager == null:
 		_fail("SYSTEMCompanionManager assistant interface was not mounted by main.gd")
@@ -55,3 +59,56 @@ func _run_validation() -> void:
 func _fail(reason: String) -> void:
 	push_error("SYSTEM ASSISTANT INTERFACE VALIDATION FAILED: " + reason)
 	quit(1)
+
+
+func _validate_adam_163_rig() -> bool:
+	var adam_scene := load("res://assets/characters/adam_base_male.glb") as PackedScene
+	if adam_scene == null:
+		_fail("Adam original 163-joint GLB could not be imported as a PackedScene")
+		return false
+	var adam_model := adam_scene.instantiate() as Node3D
+	if adam_model == null:
+		_fail("Adam original GLB root is not Node3D")
+		return false
+	root.add_child(adam_model)
+	await process_frame
+	var skeleton := _find_skeleton(adam_model)
+	if skeleton == null:
+		_fail("Adam original GLB has no Skeleton3D")
+		return false
+	if skeleton.get_bone_count() != 163:
+		_fail("Adam original GLB must retain exactly 163 bones; found " + str(skeleton.get_bone_count()))
+		return false
+	for required_bone in ["head", "jaw", "eye.L", "eye.R", "spine05", "upperleg01.L", "upperarm01.R"]:
+		if skeleton.find_bone(required_bone) < 0:
+			_fail("Adam original 163-joint rig is missing bone " + required_bone)
+			return false
+	var controller_script := load("res://scripts/adam_163_rig_controller.gd") as Script
+	if controller_script == null:
+		_fail("Adam 163-joint runtime controller script could not be loaded")
+		return false
+	var controller := controller_script.new() as Node
+	if controller == null:
+		_fail("Adam 163-joint runtime controller could not be instantiated")
+		return false
+	root.add_child(controller)
+	if not bool(controller.call("configure", skeleton)):
+		_fail("Adam 163-joint runtime controller rejected the original skeleton")
+		return false
+	for activity in ["idle", "walk", "run", "attack", "defend", "jump", "talk"]:
+		controller.call("set_activity", activity)
+		await process_frame
+	controller.queue_free()
+	adam_model.queue_free()
+	print("ADAM 163-JOINT RIG VALIDATION PASSED: original GLB imported, required facial/limb bones found, and all seven procedural activity states ran.")
+	return true
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
