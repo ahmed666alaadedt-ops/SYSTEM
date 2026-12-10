@@ -199,11 +199,16 @@ func _run_validation() -> void:
 	# dedicated sculpted elder/child meshes remain a separate completion gate.
 	var preset_scales: Dictionary = {}
 	var preset_profiles := [
-		{"key": "adult_slim", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "slim", "height_type": "average"}},
-		{"key": "adult_muscular", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "muscular", "height_type": "average"}},
-		{"key": "elder", "profile": {"gender": "male", "age": 70, "age_group": "elder", "body_type": "average", "height_type": "average"}},
-		{"key": "child", "profile": {"gender": "male", "age": 10, "age_group": "child", "body_type": "average", "height_type": "average"}}
+		{"key": "male_slim", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "slim", "height_type": "average"}},
+		{"key": "male_muscular", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "muscular", "height_type": "average"}},
+		{"key": "male_large", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "large", "height_type": "average"}},
+		{"key": "female_athletic", "profile": {"gender": "female", "age": 35, "age_group": "adult", "body_type": "athletic", "height_type": "average"}},
+		{"key": "female_medium", "profile": {"gender": "female", "age": 35, "age_group": "adult", "body_type": "average", "height_type": "average"}},
+		{"key": "female_curvy", "profile": {"gender": "female", "age": 35, "age_group": "adult", "body_type": "curvy", "height_type": "average"}},
+		{"key": "elder_male", "profile": {"gender": "male", "age": 70, "age_group": "elder", "body_type": "average", "height_type": "average"}},
+		{"key": "child_male", "profile": {"gender": "male", "age": 10, "age_group": "child", "body_type": "average", "height_type": "average"}}
 	]
+	var preset_scale_signatures: Array[String] = []
 	for preset in preset_profiles:
 		var avatar := avatar_script.new() as Node3D
 		if avatar == null:
@@ -235,9 +240,26 @@ func _run_validation() -> void:
 		if str(preset_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
 			_fail("Sculpted body-mesh status was not reported accurately: " + str(preset["key"]))
 			return
+		if str(preset_status.get("body_type", "")) != str(preset["profile"]["body_type"]):
+			_fail("Requested body preset was not preserved: " + str(preset["key"]))
+			return
 		preset_scales[str(preset["key"])] = imported_avatar.scale
+		preset_scale_signatures.append(str(imported_avatar.scale))
 		avatar.queue_free()
 		await process_frame
+
+	if preset_scales.size() != 8 or preset_scale_signatures.size() != 8:
+		_fail("The six body presets and two independent age profiles were not all exercised")
+		return
+	var unique_body_scales: Array[String] = []
+	for preset_key in ["male_slim", "male_muscular", "male_large", "female_athletic", "female_medium", "female_curvy"]:
+		var scale_signature := str(preset_scales.get(preset_key, Vector3.ZERO))
+		if not unique_body_scales.has(scale_signature):
+			unique_body_scales.append(scale_signature)
+	if unique_body_scales.size() != 6:
+		_fail("The six male/female body presets did not resolve to six distinct runtime proportions")
+		return
+	print("SYSTEM SIX BODY PRESET VALIDATION PASSED: male slim/muscular/large and female athletic/medium/curvy all retain the shared 163-bone master architecture; sculpted anatomy remains pending.")
 
 	# Female avatars must resolve only to Mayar's approved 163-bone base.
 	# Exercise adult, elder and child female profiles independently. If Mayar's
