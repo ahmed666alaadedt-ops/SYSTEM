@@ -276,7 +276,13 @@ jobs:
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
-          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_child_character_safety.gd
+          set +e
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_child_character_safety.gd > "$RUNNER_TEMP/child-character-safety.log" 2>&1
+          godot_status=$?
+          cat "$RUNNER_TEMP/child-character-safety.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|SYSTEM CHILD QA TRANSIENT' "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          exit "$godot_status"
 
       - name: Launch canonical main scene headlessly
         shell: bash
