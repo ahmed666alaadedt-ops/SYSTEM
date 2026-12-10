@@ -108,6 +108,12 @@ func _ready() -> void:
 		if preview == null:
 			push_error("SYSTEM: 3D companion preview stage could not be instantiated.")
 			return
+		# MainScene.tscn contains gameplay CanvasLayers as siblings. They are
+		# hidden and paused so no 2D game UI can cover the 3D guide preview.
+		for existing_child in get_children():
+			existing_child.process_mode = Node.PROCESS_MODE_DISABLED
+			if existing_child is CanvasLayer:
+				(existing_child as CanvasLayer).visible = false
 		preview.name = "SYSTEMCompanion3DPreview"
 		add_child(preview)
 		print("SYSTEM: embedded Mayar and Adam 3D preview mode initialized without player-follow systems.")
