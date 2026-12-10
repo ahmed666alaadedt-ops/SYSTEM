@@ -26,6 +26,9 @@ func _run_validation() -> void:
 	var appearance_ok: bool = await _validate_adam_pbr_appearance()
 	if not appearance_ok:
 		return
+	var mayar_ok: bool = await _validate_mayar_163_rig_and_motion()
+	if not mayar_ok:
+		return
 
 	var manager := scene.get_node_or_null("SYSTEMCompanionManager")
 	if manager == null:
@@ -66,6 +69,73 @@ func _run_validation() -> void:
 
 	print("SYSTEM ASSISTANT INTERFACE VALIDATION PASSED: Miyar and Adam remain UI-only; no world follower models are created.")
 	quit(0)
+
+
+func _validate_mayar_163_rig_and_motion() -> bool:
+	var avatar_script := load("res://scripts/npc_character_model.gd") as Script
+	if avatar_script == null:
+		_fail("Shared character loader could not be loaded for Mayar")
+		return false
+	var avatar := avatar_script.new() as Node3D
+	if avatar == null:
+		_fail("Mayar character loader could not be instantiated")
+		return false
+	root.add_child(avatar)
+	avatar.call("configure", {
+		"name": "ميار",
+		"gender": "female",
+		"age": 32,
+		"age_group": "adult",
+		"job": "hunter",
+		"world_id": "modern",
+		"body_type": "athletic",
+		"height_type": "average",
+		"hair_style": "long",
+		"hair_color": "black",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "balanced"
+	}, 1)
+	await process_frame
+	await process_frame
+	await process_frame
+
+	var status: Dictionary = avatar.call("get_character_status")
+	if str(status.get("model_source", "")) != "glb":
+		_fail("Mayar original imported GLB did not load from the checked-in 163-bone package: " + str(status))
+		return false
+	if str(status.get("rig_status", "")) != "verified_163_bone" or int(status.get("skeleton_count", 0)) < 1:
+		_fail("Mayar model did not retain a verified 163-bone Skeleton3D: " + str(status))
+		return false
+	if int(status.get("mesh_instance_count", 0)) < 1:
+		_fail("Mayar imported GLB has no renderable mesh instances")
+		return false
+	if not bool(status.get("mayar_idle_motion_ready", false)):
+		_fail("Mayar idle motion driver did not bind and initialize against the imported skeleton")
+		return false
+	if not bool(status.get("mayar_facial_motion_ready", false)):
+		_fail("Mayar facial motion driver did not bind and initialize against the imported skeleton")
+		return false
+	if int(status.get("facial_motion_bone_count", 0)) < 3:
+		_fail("Mayar facial driver did not cache the required weighted facial controls")
+		return false
+
+	avatar.call("set_activity", "talk")
+	await process_frame
+	await process_frame
+	var idle_driver := avatar.get("mayar_idle_controller") as Node
+	var facial_driver := avatar.get("mayar_facial_controller") as Node
+	if idle_driver == null or String(idle_driver.call("get_action")) != "talk":
+		_fail("Mayar guide talk action did not reach the 163-bone idle/motion driver")
+		return false
+	if facial_driver == null or not bool(facial_driver.get("_talking")):
+		_fail("Mayar guide talk action did not reach the facial motion driver")
+		return false
+
+	avatar.queue_free()
+	await process_frame
+	print("MAYAR 163-BONE RIG AND MOTION VALIDATION PASSED: original GLB, 163-bone skeleton, idle/facial drivers, and talk action are bound and active.")
+	return true
 
 
 func _fail(reason: String) -> void:
