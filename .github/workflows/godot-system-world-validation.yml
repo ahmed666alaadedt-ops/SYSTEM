@@ -105,6 +105,7 @@ jobs:
           grep -E "SYSTEM MESH DIAGNOSTIC|SYSTEM POST-SWITCH|SYSTEM WORLD LOAD TEST|SYSTEM TRANSIENT" "$RUNNER_TEMP/null-mesh-diagnostic.log" | tail -n 160 || true
           echo "Headless renderer null-mesh engine messages: $(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/null-mesh-diagnostic.log" || true)"
           if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/null-mesh-diagnostic.log"; then exit 1; fi
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/null-mesh-diagnostic.log"; then exit 1; fi
           exit "$godot_status"
 
       - name: Launch main scene headlessly
@@ -118,6 +119,7 @@ jobs:
           grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNNER_TEMP/system-world-runtime.log" || true
           echo "Headless renderer null-mesh shutdown warnings: $(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-world-runtime.log" || true)"
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$RUNNER_TEMP/system-world-runtime.log"; then exit 1; fi
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-world-runtime.log"; then exit 1; fi
           exit "$godot_status"
 
       - name: Validate cinematic modern-world presentation
