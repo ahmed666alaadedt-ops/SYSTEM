@@ -467,9 +467,12 @@ func _build_coastal_beaches() -> void:
 		)
 
 	beach_surface.generate_normals()
+	var beach_mesh := _commit_surface_tool_if_valid(beach_surface)
+	if beach_mesh == null:
+		return
 	var beaches := MeshInstance3D.new()
 	beaches.name = "NaturalCoastlineBeaches"
-	beaches.mesh = beach_surface.commit()
+	beaches.mesh = beach_mesh
 	beaches.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(beaches)
 
@@ -700,9 +703,12 @@ func _build_highways() -> void:
 					Vector3(b_right.x, b_y, b_right.y)
 				)
 	road_surface.generate_normals()
+	var highway_mesh := _commit_surface_tool_if_valid(road_surface)
+	if highway_mesh == null:
+		return
 	var road_visual := MeshInstance3D.new()
 	road_visual.name = "ContinentalHighwayNetwork"
-	road_visual.mesh = road_surface.commit()
+	road_visual.mesh = highway_mesh
 	road_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(road_visual)
 
@@ -773,9 +779,12 @@ func _build_baghdad_tigris_surface() -> void:
 		var b_right := finish - bank_offset
 		_add_surface_quad(surface, Vector3(a_left.x, SEA_LEVEL + 0.28, a_left.y), Vector3(a_right.x, SEA_LEVEL + 0.28, a_right.y), Vector3(b_left.x, SEA_LEVEL + 0.28, b_left.y), Vector3(b_right.x, SEA_LEVEL + 0.28, b_right.y))
 	surface.generate_normals()
+	var tigris_mesh := _commit_surface_tool_if_valid(surface)
+	if tigris_mesh == null:
+		return
 	var river := MeshInstance3D.new()
 	river.name = "BaghdadTigrisRiver"
-	river.mesh = surface.commit()
+	river.mesh = tigris_mesh
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	river.set_meta("system_geography_source", "OpenStreetMap way 24709603")
 	river.set_meta("system_geography_name", "Tigris River")
@@ -825,9 +834,13 @@ func _build_baghdad_republic_bridge() -> void:
 		collision_faces.append(vertex_b)
 		collision_faces.append(vertex_c)
 	surface.generate_normals()
+	var deck_mesh := _commit_surface_tool_if_valid(surface)
+	if deck_mesh == null:
+		bridge.queue_free()
+		return
 	var deck := MeshInstance3D.new()
 	deck.name = "RepublicBridgeDeck"
-	deck.mesh = surface.commit()
+	deck.mesh = deck_mesh
 	deck.set_meta("system_bridge_deck_height_m", BAGHDAD_REPUBLIC_BRIDGE_DECK_HEIGHT)
 	deck.set_meta("system_bridge_polygon_points", baghdad_bridge_outline.size())
 	bridge.add_child(deck)
@@ -909,9 +922,12 @@ func _build_baghdad_bridge_access_causeway() -> void:
 			Vector3(b_right.x, get_terrain_height(b_right.x, b_right.y) + 0.48, b_right.y)
 		)
 	surface.generate_normals()
+	var causeway_mesh := _commit_surface_tool_if_valid(surface)
+	if causeway_mesh == null:
+		return
 	var road := MeshInstance3D.new()
 	road.name = "BaghdadBridgeAccessCauseway"
-	road.mesh = surface.commit()
+	road.mesh = causeway_mesh
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	road.set_meta("system_generated_access_route", true)
 	road.set_meta("system_geography_source", "SYSTEM procedural playable connector; not OpenStreetMap road geometry")
@@ -967,9 +983,12 @@ func _build_rivers_and_lakes() -> void:
 					Vector3(b_right.x, b_y, b_right.y)
 				)
 	river_surface.generate_normals()
+	var connected_river_mesh := _commit_surface_tool_if_valid(river_surface)
+	if connected_river_mesh == null:
+		return
 	var river_visual := MeshInstance3D.new()
 	river_visual.name = "ConnectedRiverNetwork"
-	river_visual.mesh = river_surface.commit()
+	river_visual.mesh = connected_river_mesh
 	river_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(river_visual)
 	_build_mountain_waterfalls()
@@ -995,6 +1014,29 @@ func _build_rivers_and_lakes() -> void:
 		lake_node.material_override = water_material
 		lake_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(lake_node)
+
+
+func _commit_surface_tool_if_valid(surface: SurfaceTool) -> ArrayMesh:
+	# Empty SurfaceTool commits can produce a Mesh RID whose dummy-renderer
+	# surface storage is null. Validate CPU-side arrays before creating or
+	# attaching any ArrayMesh to the scene.
+	var arrays: Array = surface.commit_to_arrays()
+	if arrays.size() <= Mesh.ARRAY_VERTEX:
+		return null
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if vertices.size() < 3:
+		return null
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if not indices.is_empty():
+		if indices.size() < 3 or indices.size() % 3 != 0:
+			return null
+	elif vertices.size() % 3 != 0:
+		return null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not mesh.get_rid().is_valid():
+		return null
+	return mesh
 
 
 func _add_surface_quad(
@@ -1062,9 +1104,12 @@ func _build_mountain_waterfalls() -> void:
 		return
 
 	waterfall_surface.generate_normals()
+	var waterfall_mesh := _commit_surface_tool_if_valid(waterfall_surface)
+	if waterfall_mesh == null:
+		return
 	var waterfall_visual := MeshInstance3D.new()
 	waterfall_visual.name = "MountainWaterfalls"
-	waterfall_visual.mesh = waterfall_surface.commit()
+	waterfall_visual.mesh = waterfall_mesh
 	waterfall_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(waterfall_visual)
 	print("SYSTEM WORLD: generated ", waterfall_count, " terrain-based waterfalls.")
