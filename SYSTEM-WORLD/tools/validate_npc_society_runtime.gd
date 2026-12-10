@@ -250,6 +250,27 @@ func _run_validation() -> void:
 			if not is_instance_valid(female_avatar.get("mayar_idle_controller")) or not is_instance_valid(female_avatar.get("mayar_facial_controller")):
 				_fail("Mayar motion/facial drivers were not attached to the 163-bone female avatar: " + str(female_preset["key"]))
 				return
+			if str(female_preset["key"]) == "adult_female_player":
+				female_avatar.call("set_activity", "talk")
+				var idle_driver: Node = female_avatar.get("mayar_idle_controller")
+				if String(idle_driver.call("get_action")) != "talk":
+					_fail("Playable Mayar did not enter the talk motion state")
+					return
+				female_avatar.call("set_activity", "present")
+				if String(idle_driver.call("get_action")) != "present":
+					_fail("Playable Mayar did not enter the guide presentation motion state")
+					return
+				var face_driver: Node = female_avatar.get("mayar_facial_controller")
+				if int(face_driver.call("get_cached_face_bone_count")) < 3:
+					_fail("Playable Mayar facial driver did not cache the required jaw and eye controls")
+					return
+				face_driver.call("set_expression", &"happy")
+				if String(face_driver.call("get_expression")) != "happy":
+					_fail("Playable Mayar facial expression control did not respond")
+					return
+				face_driver.call("set_eye_direction", Vector2(0.35, -0.2))
+				female_avatar.call("set_activity", "idle")
+				print("SYSTEM PLAYABLE MAYAR VALIDATION PASSED: original 163-bone base, stable player node, talk/present motion and facial/eye controls.")
 		else:
 			if is_instance_valid(female_imported):
 				_fail("Female avatar silently loaded a substitute model while Mayar's approved base is absent: " + str(female_preset["key"]))
