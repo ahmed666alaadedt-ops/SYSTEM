@@ -216,6 +216,16 @@ func _run_validation() -> void:
 		if str(female_status.get("gender", "")) != "female":
 			_fail("Female gender was not preserved by shared avatar loader: " + str(female_preset["key"]))
 			return
+		if str(female_preset["key"]) == "adult_female_player":
+			if not bool(female_avatar.get("is_player_character")):
+				_fail("Playable Mayar avatar was not marked as the player character")
+				return
+			if str(female_avatar.name) != "PlayerCharacterVisual":
+				_fail("Playable Mayar avatar did not preserve the stable PlayerCharacterVisual node name")
+				return
+			if not str(female_avatar.get("selected_model_path")).ends_with("Mayar_163Bone_Godot_Import_Package.zip"):
+				_fail("Playable Mayar avatar selected a model other than the approved 163-bone source")
+				return
 		if str(female_status.get("age_group", "")) != str(female_preset["profile"]["age_group"]):
 			_fail("Female age group was not preserved: " + str(female_preset["key"]))
 			return
