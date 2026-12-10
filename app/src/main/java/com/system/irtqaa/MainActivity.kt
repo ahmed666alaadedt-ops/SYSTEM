@@ -324,7 +324,7 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                                 miyarDialog = "explain"
                                             },
                                             onTalkClick = {
-                                                miyarDialog = "chat"
+                                                miyarDialog = "adam_explain"
                                             }
                                         )
 
@@ -552,19 +552,17 @@ fun SystemApp(account: SystemFirebaseAccount) {
                 }
 
                 if (miyarDialog != null) {
-                    val dialogTitle =
-                        if (miyarDialog == "explain") {
-                            "مرحباً، أنا ميار"
-                        } else {
-                            "التحدث مع ميار"
-                        }
+                    val dialogTitle = when (miyarDialog) {
+                        "explain" -> "مرحباً، أنا ميار"
+                        "adam_explain" -> "مرحباً، أنا آدم"
+                        else -> "التحدث مع ميار"
+                    }
 
-                    val dialogMessage =
-                        if (miyarDialog == "explain") {
-                            "أنا مرشدتك داخل SYSTEM. سأساعدك على فهم نظام التطور، والمهام، والمستويات، والعوالم، وكيفية استخدام التطبيق. سيتم توسيع الشرح وربطه بأقسام النظام تباعاً."
-                        } else {
-                            "واجهة المحادثة مع ميار ضمن مراحل التطوير. سيجري ربط المحادثة النصية والصوتية عندما تكتمل مكوناتها."
-                        }
+                    val dialogMessage = when (miyarDialog) {
+                        "explain" -> "أنا ميار، قائدة نقابة الصيادين. أشرح لك التسجيل والاختبارات والرتب والمهام ومكافآت الصيادين."
+                        "adam_explain" -> "أنا آدم، قائد برج القوة المستقل ذي 200 طابق. أشرح لك تحديات الطوابق والرتب من F إلى SSS وشروط الدخول ومكافآت الانتصار."
+                        else -> "واجهة المحادثة مع ميار ضمن مراحل التطوير. سيجري ربط المحادثة النصية والصوتية عندما تكتمل مكوناتها."
+                    }
 
                     AlertDialog(
                         onDismissRequest = {
