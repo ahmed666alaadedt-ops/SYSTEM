@@ -69,13 +69,6 @@ jobs:
           fi
           test -s "$RAW_DIR/system_intro.mp4"
 
-          if [[ -f "$NODPI_DIR/system_launcher_icon-2.png" ]]; then
-            mv "$NODPI_DIR/system_launcher_icon-2.png" "$NODPI_DIR/system_launcher_icon_2.png"
-          fi
-          if [[ -f "$DRAWABLE_DIR/system_launcher_icon-4.png" ]]; then
-            mv "$DRAWABLE_DIR/system_launcher_icon-4.png" "$DRAWABLE_DIR/system_launcher_icon_4.png"
-          fi
-
           cp "SYSTEM-WORLD-3D/assets/1000220666-1.png" "$NODPI_DIR/system_launcher_icon_3d.png"
           # Enforce the exact user-approved launcher icon and intro video.
           printf "%s  %s\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "SYSTEM-WORLD-3D/assets/1000220666-1.png" | sha256sum --check --status
@@ -89,10 +82,12 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           # Android 8-12 use the two-layer adaptive icon; Android 13+ adds the monochrome layer in v33.
           test -f app/src/main/res/mipmap-anydpi-v26/ic_system.xml
-          test -f app/src/main/res/drawable/ic_system_foreground.xml
-          test -f app/src/main/res/drawable/ic_system_monochrome.xml
           test -f app/src/main/res/mipmap-anydpi-v33/ic_system.xml
-          grep -q '<monochrome android:drawable="@drawable/ic_system_monochrome"' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
+          test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
+          printf "%s  %s\\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png" | sha256sum --check --status
+          grep -q '<foreground android:drawable="@drawable/system_launcher_icon_3d"' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
+          grep -q '<foreground android:drawable="@drawable/system_launcher_icon_3d"' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
+          ! grep -q 'monochrome\|ic_system_foreground\|ic_system_monochrome' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           test -s app/src/main/res/raw/system_intro.mp4
           test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
           test -s app/src/main/res/drawable-nodpi/system_home_background.png

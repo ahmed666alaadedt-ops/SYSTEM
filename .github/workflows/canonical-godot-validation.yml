@@ -39,8 +39,9 @@ jobs:
           test -f SYSTEM-WORLD/project.godot
           test -f SYSTEM-WORLD/MainScene.tscn
           grep -Fq 'run/main_scene="res://MainScene.tscn"' SYSTEM-WORLD/project.godot
-          test -s SYSTEM-WORLD/assets/system_world_icon.svg
-          grep -Fq 'config/icon="res://assets/system_world_icon.svg"' SYSTEM-WORLD/project.godot
+          test -s SYSTEM-WORLD/assets/system_world_icon.png
+          printf "%s  %s\\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "SYSTEM-WORLD/assets/system_world_icon.png" | sha256sum --check --status
+          grep -Fq 'config/icon="res://assets/system_world_icon.png"' SYSTEM-WORLD/project.godot
           python3 - <<'PY'
           import json
           from pathlib import Path
