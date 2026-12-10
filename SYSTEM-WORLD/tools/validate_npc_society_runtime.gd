@@ -93,6 +93,27 @@ func _run_validation() -> void:
 	if str(player_visual.get("current_activity")) != "attack":
 		_fail("Playable Adam avatar was incorrectly blocked from player combat activity")
 		return
+	var adam_motion: Node = player_visual.get("rig_animation_controller")
+	if not is_instance_valid(adam_motion):
+		_fail("Playable Adam 163-bone rig has no procedural motion controller")
+		return
+	player_visual.call("set_activity", "talk")
+	if str(adam_motion.get("activity")) != "talk":
+		_fail("Adam did not enter the Power Tower guide dialogue state")
+		return
+	for _adam_talk_frame in range(8):
+		await process_frame
+	var adam_talk_arm := player_rig.get_bone_pose_rotation(player_rig.find_bone("upperarm01.R"))
+	player_visual.call("set_activity", "present")
+	if str(adam_motion.get("activity")) != "present":
+		_fail("Adam did not enter the Power Tower presentation state")
+		return
+	for _adam_present_frame in range(8):
+		await process_frame
+	var adam_present_arm := player_rig.get_bone_pose_rotation(player_rig.find_bone("upperarm01.R"))
+	if absf(adam_talk_arm.dot(adam_present_arm)) > 0.99999:
+		_fail("Adam talk and presentation states did not produce distinct arm gestures")
+		return
 	player_visual.call("set_activity", "idle")
 
 	var loaded_163_models := 0
