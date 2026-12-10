@@ -229,7 +229,7 @@ func _build_corridor_segment(start: Vector3, finish: Vector3, route_index: int, 
 		if rail_mesh_resource != null:
 			var rail_mesh := MeshInstance3D.new()
 			rail_mesh.name = "IntercityRailCorridor_%02d_%02d" % [route_index, segment_index]
-				rail_mesh.mesh = rail_mesh_resource
+			rail_mesh.mesh = rail_mesh_resource
 			rail_mesh.material_override = rail_material
 			rail_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(rail_mesh)
