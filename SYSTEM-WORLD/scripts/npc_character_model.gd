@@ -239,8 +239,13 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 		var mesh_instance := node as MeshInstance3D
 		var relative_transform := _get_local_transform_relative(root_model, mesh_instance)
 		mesh_to_root[mesh_instance.get_instance_id()] = relative_transform
-		var source_mesh := mesh_instance.mesh as ArrayMesh
-		if source_mesh == null:
+		if not is_instance_valid(mesh_instance):
+			continue
+		var mesh_resource: Mesh = mesh_instance.mesh
+		if not is_instance_valid(mesh_resource):
+			continue
+		var source_mesh := mesh_resource as ArrayMesh
+		if not is_instance_valid(source_mesh):
 			continue
 		var source_mesh_rid: RID = source_mesh.get_rid()
 		if not source_mesh_rid.is_valid():
@@ -269,8 +274,13 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 	var changed_meshes := 0
 	for node in mesh_nodes:
 		var mesh_instance := node as MeshInstance3D
-		var source_mesh := mesh_instance.mesh as ArrayMesh
-		if source_mesh == null:
+		if not is_instance_valid(mesh_instance):
+			continue
+		var mesh_resource: Mesh = mesh_instance.mesh
+		if not is_instance_valid(mesh_resource):
+			continue
+		var source_mesh := mesh_resource as ArrayMesh
+		if not is_instance_valid(source_mesh):
 			continue
 		var source_mesh_rid: RID = source_mesh.get_rid()
 		if not source_mesh_rid.is_valid():
@@ -286,7 +296,7 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			derived_mesh.add_blend_shape(source_mesh.get_blend_shape_name(blend_shape_index))
 
 		var changed_surfaces := 0
-		for surface_index in range(source_mesh.get_surface_count()):
+		for surface_index in range(source_surface_count):
 			var arrays := source_mesh.surface_get_arrays(surface_index)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			if vertices.is_empty():
@@ -870,8 +880,8 @@ func _apply_pbr_tint(mesh_node: MeshInstance3D, tint: Color) -> void:
 	# nodes before asking Godot's rendering backend for surface metadata.
 	if bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
 		return
-	var mesh_resource := mesh_node.mesh
-	if mesh_resource == null:
+	var mesh_resource: Mesh = mesh_node.mesh
+	if not is_instance_valid(mesh_resource):
 		return
 	var mesh_rid: RID = mesh_resource.get_rid()
 	if not mesh_rid.is_valid():
@@ -892,9 +902,13 @@ func _sanitize_empty_mesh_instances(root: Node) -> void:
 	for child in root.get_children():
 		if child is MeshInstance3D:
 			var mesh_node := child as MeshInstance3D
-			var replace_mesh := mesh_node.mesh == null
+			# Read the property once. The imported scene may contain freed or
+			# invalid placeholder resources; never dereference the node property
+			# again after the validity check.
+			var mesh_resource: Mesh = mesh_node.mesh
+			var replace_mesh := not is_instance_valid(mesh_resource)
 			if not replace_mesh:
-				var mesh_rid: RID = mesh_node.mesh.get_rid()
+				var mesh_rid: RID = mesh_resource.get_rid()
 				replace_mesh = not mesh_rid.is_valid()
 			if replace_mesh:
 				# An empty ArrayMesh has no rendering surfaces/RID in Godot 4.3's
@@ -916,8 +930,9 @@ func _collect_mesh_nodes(root: Node) -> Array[Node]:
 			# Sanitized empty meshes intentionally carry a valid empty ArrayMesh
 			# resource so the scene remains stable. Never ask the headless renderer
 			# for a surface count on that empty placeholder RID.
-			if mesh_node.mesh != null and not bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
-				var mesh_rid: RID = mesh_node.mesh.get_rid()
+			var mesh_resource: Mesh = mesh_node.mesh
+			if is_instance_valid(mesh_resource) and not bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
+				var mesh_rid: RID = mesh_resource.get_rid()
 				if mesh_rid.is_valid():
 					result.append(mesh_node)
 		result.append_array(_collect_mesh_nodes(child))
