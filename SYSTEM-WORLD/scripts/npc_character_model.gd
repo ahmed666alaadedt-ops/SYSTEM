@@ -159,9 +159,12 @@ func _load_imported_model(path: String) -> bool:
 		"muscular", "strong", "قوي", "ضخم العضلات", "عضلي":
 			width_scale = 1.13
 			depth_scale = 1.08
-		"heavy", "overweight", "stocky", "large", "curvy", "بدين", "سمين", "ممتلئ", "ممتلئة", "ضخم":
+		"heavy", "overweight", "stocky", "large", "بدين", "سمين", "ممتلئ", "ضخم":
 			width_scale = 1.18
 			depth_scale = 1.14
+		"curvy", "ممتلئة":
+			width_scale = 1.15
+			depth_scale = 1.20
 		"average", "medium", "متوسط", "متوسطة":
 			pass
 		_:
