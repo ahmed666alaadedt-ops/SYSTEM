@@ -194,7 +194,7 @@ func _load_imported_model(path: String) -> bool:
 	if age_group != "adult":
 		age_mesh_variant_mesh_count = _apply_age_specific_mesh_variant(imported_model)
 		if age_mesh_variant_mesh_count > 0:
-			age_mesh_variant_status = "derived_skinned_mesh_child" if age_group == "child" else "derived_skinned_mesh_elder"
+			age_mesh_variant_status = "procedurally_deformed_skinned_mesh_child" if age_group == "child" else "procedurally_deformed_skinned_mesh_elder"
 		else:
 			age_mesh_variant_status = "failed_age_mesh_derivation"
 			push_error("SYSTEM NPC: age-specific mesh derivation failed; master geometry remains visible for diagnosis.")
