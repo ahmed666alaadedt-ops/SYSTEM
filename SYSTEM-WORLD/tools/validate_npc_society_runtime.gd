@@ -574,7 +574,7 @@ func _has_visible_skinned_mesh(root_model: Node) -> bool:
 		if bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
 			continue
 		var mesh_resource: Mesh = mesh_node.mesh
-		if mesh_resource == null:
+		if not is_instance_valid(mesh_resource):
 			continue
 		# The dummy/headless renderer does not own real mesh surface storage.
 		# Validate the imported mesh reference and skin binding structurally,
