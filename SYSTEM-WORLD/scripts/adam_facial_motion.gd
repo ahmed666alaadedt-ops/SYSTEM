@@ -117,7 +117,7 @@ func _apply_current_pose() -> void:
 	var yaw := _eye_direction.x * 0.16
 	var pitch := -_eye_direction.y * 0.12
 	for side in ["L", "R"]:
-		var eye_name := "eye." + side
+		var eye_name: String = "eye." + str(side)
 		var eye_id: int = _bone_ids[eye_name]
 		var eye_rest: Quaternion = _rest_rotations[eye_name]
 		var eye_scale: Vector3 = _rest_scales[eye_name]
