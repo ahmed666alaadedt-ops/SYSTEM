@@ -12,6 +12,7 @@ const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
 const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Female.glb"
 const ADAM_BASE_MODEL_PATH := "res://assets/characters/adam_base_male.glb"
+const MIYAR_BASE_MODEL_PATH := "res://assets/characters/ميار_base_female.glb"
 const ADAM_RIG_CONTROLLER = preload("res://scripts/adam_163_rig_controller.gd")
 
 var imported_model: Node3D
@@ -30,6 +31,7 @@ var hairstyle_mesh_count := 0
 var facial_hair_attachment: BoneAttachment3D
 var facial_hair_mesh_count := 0
 var is_player_character := false
+var is_female_character := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	appearance_profile = profile.duplicate(true)
@@ -45,6 +47,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
 	if gender_text.is_empty():
 		is_female = (palette_index % 2) == 1
+	is_female_character = is_female
 	var age_value := float(profile.get("age", 30.0))
 	age_group = str(profile.get("age_group", "")).to_lower()
 	if age_group.is_empty():
@@ -74,7 +77,11 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	# profiles; age/body variation is applied by scale/profile until dedicated
 	# 163-bone variants are authored. Female NPCs use the safe fallback until
 	# Mayar's 163-bone GLB is integrated into this repository.
-	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else ""
+	# Both sexes resolve to their approved 163-bone master source. The female
+	# source is intentionally not substituted with the rejected legacy 45-bone
+	# humanoid GLBs; until Mayar's original file is present, women remain clearly
+	# marked as awaiting that asset rather than silently borrowing Adam's rig.
+	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else MIYAR_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
 	if _load_imported_model(selected_model_path):
@@ -847,8 +854,13 @@ func get_character_status() -> Dictionary:
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
+	var rig_status := "verified_163_bone" if is_instance_valid(imported_model) else "unverified_fallback"
+	if is_female_character and not is_instance_valid(imported_model):
+		rig_status = "pending_miyar_163_bone_base"
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
+		"rig_status": rig_status,
+		"gender": "female" if is_female_character else "male",
 		"model_path": selected_model_path,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
