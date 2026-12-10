@@ -94,6 +94,13 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else MIYAR_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
+	# The child-character safety QA exercises gameplay rules only. Do not import
+	# GLB or fallback render resources in this headless-only test profile: Godot
+	# 4.3's dummy renderer can emit mesh_get_surface_count errors while importing
+	# or releasing render-only resources. Separate companion QA owns the 163-bone
+	# GLB/surface checks; production profiles never set this private flag.
+	if _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false)):
+		return
 	if _load_imported_model(selected_model_path):
 		var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower()
 		var world_value := str(profile.get("world_id", profile.get("world", "modern"))).to_lower()
@@ -185,17 +192,7 @@ func _load_imported_model(path: String) -> bool:
 	appearance_profile["height_type"] = height_type
 	appearance_profile["age_group"] = age_group
 	imported_model.scale = Vector3(width_scale, stature, depth_scale)
-	# The child-character safety test validates gameplay rules, not rendering.
-	# Godot 4.3's headless dummy renderer can emit mesh_get_surface_count errors
-	# for imported GLB surfaces even when the scene has no null Mesh resources.
-	# Keep the real 163-bone skeleton/controllers, but omit render-only nodes
-	# for this explicitly opted-in headless QA profile. Normal runtime visuals
-	# and all authored GLB files remain untouched.
-	var headless_character_qa := _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false))
-	if headless_character_qa:
-		_strip_render_meshes_for_headless_qa(imported_model)
-	else:
-		_sanitize_empty_mesh_instances(imported_model)
+	_sanitize_empty_mesh_instances(imported_model)
 	add_child(imported_model)
 	age_mesh_variant_status = "not_applicable" if age_group == "adult" else "pending_age_mesh_derivation"
 	age_mesh_variant_mesh_count = 0
@@ -228,17 +225,6 @@ func _load_imported_model(path: String) -> bool:
 				rig_animation_controller = null
 	set_activity(current_activity)
 	return true
-
-func _strip_render_meshes_for_headless_qa(root: Node) -> void:
-	for child in root.get_children():
-		_strip_render_meshes_for_headless_qa(child)
-		if child is MeshInstance3D:
-			# Preserve any non-render helper children before freeing the mesh node.
-			for nested in child.get_children():
-				child.remove_child(nested)
-				root.add_child(nested)
-			root.remove_child(child)
-			child.free()
 
 
 func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
