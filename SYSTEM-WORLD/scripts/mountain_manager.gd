@@ -106,7 +106,10 @@ func _create_mountain(index: int, world_x: float, world_z: float) -> void:
 			_add_triangle(surface, vertices, colors, b, c, d)
 
 	surface.generate_normals()
-	var mountain_mesh := surface.commit()
+	var mountain_mesh := _commit_surface_tool_if_valid(surface)
+	if mountain_mesh == null:
+		mountain_body.queue_free()
+		return
 
 	var visual := MeshInstance3D.new()
 	visual.name = "MountainTerrain"
@@ -115,6 +118,26 @@ func _create_mountain(index: int, world_x: float, world_z: float) -> void:
 	mountain_body.add_child(visual)
 
 	_create_mountain_collision(mountain_body, vertices)
+
+
+func _commit_surface_tool_if_valid(surface: SurfaceTool) -> ArrayMesh:
+	var arrays: Array = surface.commit_to_arrays()
+	if arrays.size() <= Mesh.ARRAY_VERTEX:
+		return null
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if vertices.size() < 3:
+		return null
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if not indices.is_empty():
+		if indices.size() < 3 or indices.size() % 3 != 0:
+			return null
+	elif vertices.size() % 3 != 0:
+		return null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not mesh.get_rid().is_valid():
+		return null
+	return mesh
 
 
 func _calculate_height(
