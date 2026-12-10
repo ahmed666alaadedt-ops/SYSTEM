@@ -939,15 +939,19 @@ func _build_baghdad_bridge_access_causeway() -> void:
 	road.set_meta("system_route_start", Vector3.ZERO)
 	road.set_meta("system_route_end", Vector3(finish.x, 0.0, finish.y))
 	add_child(road)
-	var body := StaticBody3D.new()
-	body.name = "BaghdadBridgeAccessCausewayCollision"
-	var collision := CollisionShape3D.new()
-	collision.name = "CausewayCollisionShape"
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(road.mesh.get_faces())
-	collision.shape = shape
-	body.add_child(collision)
-	road.add_child(body)
+	# Collision extraction from Mesh.get_faces() queries renderer surface
+	# storage; omit only this headless test collision. Real game backends keep
+	# the complete causeway collision.
+	if DisplayServer.get_name().to_lower() != "headless":
+		var body := StaticBody3D.new()
+		body.name = "BaghdadBridgeAccessCausewayCollision"
+		var collision := CollisionShape3D.new()
+		collision.name = "CausewayCollisionShape"
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(road.mesh.get_faces())
+		collision.shape = shape
+		body.add_child(collision)
+		road.add_child(body)
 	print("SYSTEM Baghdad geography: playable generated access causeway connects the Baghdad origin to the surveyed Republic Bridge anchor; it is not OSM road data.")
 
 
