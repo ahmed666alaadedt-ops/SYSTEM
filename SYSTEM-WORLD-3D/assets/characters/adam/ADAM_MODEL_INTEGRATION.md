@@ -1,13 +1,14 @@
 # Adam Base Model — Integration Record
 
-Status: BASE MODEL VERIFIED LOCALLY; BINARY REPOSITORY TRANSFER PENDING.
+Status: RUNTIME GLB COMMITTED; REFERENCE-COPY TRANSFER PENDING; VISUAL/ANIMATION ACCEPTANCE INCOMPLETE.
 
 ## Source asset
 - Original uploaded file: `male-base-mesh-base_male (9).glb`
-- Intended in-project filename: `adam_base_male.glb`
-- Intended destination: `SYSTEM-WORLD-3D/assets/characters/adam/adam_base_male.glb`
-- File size: 4,498,248 bytes
-- SHA-256: `86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86`
+- Runtime filename: `adam_base_male.glb`
+- Runtime destination: `SYSTEM-WORLD/assets/characters/adam_base_male.glb`
+- Reference destination (not yet populated): `SYSTEM-WORLD-3D/assets/characters/adam/adam_base_male.glb`
+- Original source file size: 4,498,248 bytes
+- Original source SHA-256: `86c7cdfa989924b45e2e5110c131a4a4e6251ceb4e71246be68e468f3a32ca86`
 - Container: glTF 2.0 binary (GLB)
 - Meshes: 2 (`base`, `high-poly`)
 - Skin: 1
@@ -16,30 +17,46 @@ Status: BASE MODEL VERIFIED LOCALLY; BINARY REPOSITORY TRANSFER PENDING.
 - Embedded animations: 0
 - Source metadata declares CC0 1.0 Universal.
 
-## Verified locally
-The uploaded GLB header and JSON chunk were parsed. The file length matches the GLB header length. The skin contains exactly 163 joints. No animation clips are embedded.
+## Repository placement verified
+The runtime asset is present on this branch at:
+`SYSTEM-WORLD/assets/characters/adam_base_male.glb`
 
-## Important limitation
-The binary GLB has NOT yet been committed to this repository. The GitHub connector available for this operation supports UTF-8 text content and Git objects, but does not provide a binary/LFS upload operation. This record is not a substitute for the model, and the model must not be treated as present in the game until the binary is committed and loaded by Godot.
+GitHub returned the file as base64-encoded binary content, confirming that the runtime-path asset is committed and retrievable. Its Git blob SHA is:
+`2bb101b4c9e6b8eaa2b7b87f229ae319f00f6773`
+
+This corrects the earlier status statement that the binary had not been committed. That statement was inaccurate for the runtime path. The separate reference-copy path under `SYSTEM-WORLD-3D/assets/characters/adam/` remains pending and is not required to describe the runtime asset's current location.
+
+The original uploaded source must remain unchanged. All modeling and material work must use a separate working copy.
+
+## Verified source-model properties
+The original uploaded GLB was previously parsed locally: its GLB header length matched the file length, its skin contained exactly 163 joints, and it contained no embedded animation clips. The repository presence check above does not by itself re-run a complete structural inspection of the committed copy or prove successful Godot import.
+
+## Current implementation boundary
+- The male runtime loader targets `res://assets/characters/adam_base_male.glb`.
+- The existing player avatar and male NPC appearance pipeline use Adam as their shared male base.
+- Procedural appearance options are preliminary; they are not production-quality hair grooming, facial hair, skin shading, or clothing.
+- The procedural rig controller is not a substitute for authored/mocap animation clips.
+- Independent senior-male and child-male GLB bases have not yet been delivered and individually verified at 163 joints.
+- The female runtime base is still a separate pending integration task.
 
 ## Required next steps
-1. Transfer the original binary unchanged to the destination above; verify its SHA-256 after download from GitHub.
-2. Keep the source file unchanged and use a separate working copy for all modeling.
-3. Preserve the 163-joint skeleton; validate every derived male base independently.
-4. Add realistic hair, facial hair, skin materials, clothing, and armor as separate editable assets.
-5. Author and validate idle, walk, run, talk, combat, dodge, and hit/reaction animation clips against the same skeleton.
-6. Prepare independent senior-male and child-male bases; do not claim either has 163 joints until each GLB is inspected.
-7. Connect the model to the existing character scene only after inspecting its current loader and dependencies.
-8. Run Godot import/runtime checks, Android export/CI, then visual and performance checks on HONOR 50.
+1. Re-verify the committed runtime GLB's exact byte length, SHA-256, and 163-joint hierarchy from the repository copy.
+2. Import the committed model in Godot and inspect its skeleton, skin bindings, materials, scale, and visible mesh.
+3. Build a separate working copy for realistic face, hair, beard, skin materials, clothing, and armor; do not overwrite the source.
+4. Author and validate idle, walk, run, talk, combat, dodge, and hit/reaction animation clips against the same skeleton.
+5. Prepare independent senior-male and child-male bases; do not claim either has 163 joints until each GLB is inspected.
+6. Keep player and male NPCs on the shared Adam base/profile pipeline unless a separately validated base is intentionally introduced.
+7. Run Godot import/runtime checks, Android export/CI, then visual and performance checks on HONOR 50.
 
 ## Acceptance gates
-- Repository asset exists and checksum matches.
+- Runtime asset exists at the path recorded above.
+- Exact repository-copy checksum and file structure are verified.
 - Godot imports the model without errors.
-- Skeleton has exactly 163 joints.
-- Animation clips play on the intended skeleton without deformation errors.
-- Character is visible in the actual game scene.
+- Skeleton has exactly 163 joints and skin bindings remain valid.
+- Authored animation clips play without deformation errors.
+- Character is visible and correctly scaled in the actual game scene.
 - Android build passes.
 - Visual and movement checks on HONOR 50 pass.
 
 ## Branch policy
-This work is isolated on `feature/adam-original-model-integration-20261210`. Do not merge to `main` without explicit user approval.
+This work is isolated on `feature/adam-original-model-integration-20261210`. Keep the pull request in Draft and do not merge to `main` without explicit user approval.
