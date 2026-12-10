@@ -270,9 +270,22 @@ func _run_validation() -> void:
 				if String(idle_driver.call("get_action")) != "talk":
 					_fail("Playable Mayar did not enter the talk motion state")
 					return
+				for _gesture_frame in range(8):
+					await process_frame
+				var mayar_rig := _find_skeleton(female_avatar.get("imported_model"))
+				if mayar_rig == null or mayar_rig.find_bone("upperarm01.R") < 0:
+					_fail("Mayar guide gesture bone was not found on the 163-bone skeleton")
+					return
+				var talk_arm_pose := mayar_rig.get_bone_pose_rotation(mayar_rig.find_bone("upperarm01.R"))
 				female_avatar.call("set_activity", "present")
 				if String(idle_driver.call("get_action")) != "present":
 					_fail("Playable Mayar did not enter the guide presentation motion state")
+					return
+				for _presentation_frame in range(8):
+					await process_frame
+				var presentation_arm_pose := mayar_rig.get_bone_pose_rotation(mayar_rig.find_bone("upperarm01.R"))
+				if absf(talk_arm_pose.dot(presentation_arm_pose)) > 0.99999:
+					_fail("Mayar talk and presentation states did not produce distinct arm gestures")
 					return
 				var face_driver: Node = female_avatar.get("mayar_facial_controller")
 				if int(face_driver.call("get_cached_face_bone_count")) < 3:
