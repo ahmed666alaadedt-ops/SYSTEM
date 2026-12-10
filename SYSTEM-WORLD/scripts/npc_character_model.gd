@@ -117,6 +117,11 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		set_appearance(palette_index)
 		set_outfit(outfit_id, palette_index)
 		return
+	# A failed/missing imported asset must not silently create primitive render
+	# meshes inside the headless behavior-only safety test. Production profiles
+	# never set this private QA flag and retain the normal visual fallback.
+	if _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false)):
+		return
 	_build_fallback(appearance_profile, palette_index)
 
 func _load_imported_model(path: String) -> bool:
