@@ -113,6 +113,53 @@ func _run_validation() -> void:
 		_fail("No visible NPC loaded the verified 163-bone Adam base")
 		return
 
+	# Exercise independent body/age presets through the exact shared loader used
+	# by player avatars and visible NPCs. These are runtime scale presets only;
+	# dedicated sculpted elder/child meshes remain a separate completion gate.
+	var avatar_script := load("res://scripts/npc_character_model.gd") as Script
+	if avatar_script == null:
+		_fail("Shared NPC/player avatar loader could not be loaded for body preset checks")
+		return
+	var preset_scales: Dictionary = {}
+	var preset_profiles := [
+		{"key": "adult_slim", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "slim", "height_type": "average"}},
+		{"key": "adult_muscular", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "muscular", "height_type": "average"}},
+		{"key": "elder", "profile": {"gender": "male", "age": 70, "age_group": "elder", "body_type": "average", "height_type": "average"}},
+		{"key": "child", "profile": {"gender": "male", "age": 10, "age_group": "child", "body_type": "average", "height_type": "average"}}
+	]
+	for preset in preset_profiles:
+		var avatar := avatar_script.new() as Node3D
+		if avatar == null:
+			_fail("Shared avatar loader did not instantiate for preset " + str(preset["key"]))
+			return
+		root.add_child(avatar)
+		avatar.call("configure", preset["profile"], 0)
+		await process_frame
+		var imported_avatar := avatar.get("imported_model") as Node3D
+		var preset_rig := _find_skeleton(imported_avatar) if is_instance_valid(imported_avatar) else null
+		if preset_rig == null or preset_rig.get_bone_count() != 163:
+			_fail("Age/body preset did not retain Adam's 163-bone rig: " + str(preset["key"]))
+			return
+		var preset_status: Dictionary = avatar.call("get_character_status")
+		if str(preset_status.get("age_group", "")) != str(preset["profile"]["age_group"]):
+			_fail("Age group was not preserved by shared avatar loader: " + str(preset["key"]))
+			return
+		preset_scales[str(preset["key"])] = imported_avatar.scale
+		avatar.queue_free()
+		await process_frame
+
+	var slim_scale: Vector3 = preset_scales["adult_slim"]
+	var muscular_scale: Vector3 = preset_scales["adult_muscular"]
+	var elder_scale: Vector3 = preset_scales["elder"]
+	var child_scale: Vector3 = preset_scales["child"]
+	if not (slim_scale.x < muscular_scale.x):
+		_fail("Slim and muscular body presets did not produce distinct proportions")
+		return
+	if not (child_scale.y < elder_scale.y and elder_scale.y < slim_scale.y):
+		_fail("Child, elder and adult stature presets were not independent")
+		return
+	print("SYSTEM NPC BODY PRESET VALIDATION PASSED: slim/muscular body profiles and child/elder/adult age profiles retain the 163-bone master rig.")
+
 	var child_id := ""
 	for npc in residents:
 		if float(npc.get("age_years", 99.0)) < 18.0:
