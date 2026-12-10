@@ -98,6 +98,7 @@ func _run_validation() -> void:
 	var loaded_163_models := 0
 	var legacy_or_wrong_rigs := 0
 	var fallback_models := 0
+	var female_npc_mayar_rigs := 0
 	var male_body_profiles := 0
 	var female_body_profiles := 0
 	var invalid_body_profiles := 0
@@ -125,8 +126,17 @@ func _run_validation() -> void:
 				legacy_or_wrong_rigs += 1
 			else:
 				loaded_163_models += 1
-				if not str(visual.get("selected_model_path")).ends_with("adam_base_male.glb"):
-					_fail("NPC loaded a model other than the approved 163-bone Adam base")
+				var selected_path := str(visual.get("selected_model_path"))
+				if gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
+					if not selected_path.ends_with("Mayar_163Bone_Godot_Import_Package.zip"):
+						_fail("Female NPC did not load Mayar's approved 163-bone source package")
+						return
+					if not is_instance_valid(visual.get("mayar_idle_controller")) or not is_instance_valid(visual.get("mayar_facial_controller")):
+						_fail("Female NPC did not receive Mayar's shared idle and facial controllers")
+						return
+					female_npc_mayar_rigs += 1
+				elif not selected_path.ends_with("adam_base_male.glb"):
+					_fail("Male NPC loaded a model other than the approved 163-bone Adam base")
 					return
 		else:
 			fallback_models += 1
@@ -138,7 +148,10 @@ func _run_validation() -> void:
 		_fail("NPC gender/body preset mismatch detected: " + str(invalid_body_profiles))
 		return
 	if loaded_163_models < 1:
-		_fail("No visible NPC loaded the verified 163-bone Adam base")
+		_fail("No visible NPC loaded the verified 163-bone master base")
+		return
+	if female_npc_mayar_rigs < 1:
+		_fail("No visible female NPC loaded Mayar's verified 163-bone master base")
 		return
 
 	# Exercise independent body/age presets through the exact shared loader used
