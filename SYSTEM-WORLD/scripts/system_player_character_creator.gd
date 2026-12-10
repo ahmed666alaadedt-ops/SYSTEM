@@ -11,6 +11,7 @@ var creator_panel: PanelContainer
 var status_label: Label
 var reference_dialog: FileDialog
 var reference_status_label: Label
+var visual_status_label: Label
 
 
 func setup(runtime_node: Node) -> void:
@@ -90,6 +91,11 @@ func _build_interface() -> void:
 	status_label.text = "اختر المظهر ثم احفظ التغييرات"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(status_label)
+
+	visual_status_label = Label.new()
+	visual_status_label.text = "حالة تفاصيل المجسم ستظهر بعد تطبيق الشخصية."
+	visual_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(visual_status_label)
 
 	var apply_button := Button.new()
 	apply_button.text = "حفظ وتطبيق المظهر"
@@ -269,4 +275,21 @@ func _apply_profile() -> void:
 		profile["beard_style"] = "none"
 	profile["is_player_character"] = true
 	runtime.call("apply_player_appearance", profile, true)
-	status_label.text = "تم تطبيق المظهر وحفظه على هذا الجهاز"
+	status_label.text = "تم تطبيق خيارات الملف وحفظها محلياً؛ تفاصيل الأصول تُعرض أدناه."
+	_refresh_visual_status()
+
+
+func _refresh_visual_status() -> void:
+	if not is_instance_valid(visual_status_label) or not is_instance_valid(runtime):
+		return
+	var model := runtime.get("player_mesh") as Node
+	if not is_instance_valid(model) or not model.has_method("get_character_status"):
+		visual_status_label.text = "حالة المجسم غير متاحة حالياً."
+		return
+	var status: Dictionary = model.call("get_character_status")
+	var rig_text := "163 عظمة مؤكدة" if str(status.get("rig_status", "")) == "verified_163_bone" else "هيكل 163 عظمة لم يُؤكد بعد"
+	var hair_text := "موجود" if str(status.get("hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات الشعر الواقعية"
+	var beard_text := "موجود" if str(status.get("facial_hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات اللحية والشارب"
+	var outfit_text := "موجود" if str(status.get("outfit_asset_status", "")) == "authored_clothing_found" else "قيد تجهيز مجسمات الملابس والأزياء"
+	var eyes_text := "موجودة" if str(status.get("eye_color_asset_status", "")) == "authored_eye_meshes_found" else "مجسمات العين الواقعية قيد المراجعة"
+	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, hair_text, beard_text, eyes_text, outfit_text]
