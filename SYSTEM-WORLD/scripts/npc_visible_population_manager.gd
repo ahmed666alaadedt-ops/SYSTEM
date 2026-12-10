@@ -182,6 +182,10 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)],
 		"beard_style": "none" if is_female_profile else (["none", "stubble", "short", "full", "goatee", "mustache"][posmod(appearance_seed / 23, 6)])
 	}
+	# Normalize older saved profiles into the current three-preset contract for
+	# their gender, without overwriting a valid user-authored body selection.
+	if not body_presets.has(str(visual_profile.get("body_type", ""))):
+		visual_profile["body_type"] = appearance_defaults["body_type"]
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
 			visual_profile[appearance_key] = appearance_defaults[appearance_key]
