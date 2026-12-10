@@ -153,14 +153,15 @@ func _process(delta: float) -> void:
 
 	_apply_walk_side("L", left_leg_swing, left_knee_bend)
 	_apply_walk_side("R", right_leg_swing, right_knee_bend)
-	_apply("upperarm01.L", left_arm_gesture, 0.0)
-	_apply("upperarm01.R", right_arm_gesture, 0.0)
-	_apply("upperarm02.L", left_arm_gesture * 0.30, 0.0)
-	_apply("upperarm02.R", right_arm_gesture * 0.30, 0.0)
-	_apply("lowerarm01.L", left_elbow_gesture, hand_flex)
-	_apply("lowerarm01.R", right_elbow_gesture, -hand_flex)
-	_apply("lowerarm02.L", left_elbow_gesture * 0.35, hand_flex * 0.5)
-	_apply("lowerarm02.R", right_elbow_gesture * 0.35, -hand_flex * 0.5)
+	if _action in [&"talk", &"present", &"happy"]:
+		_apply("upperarm01.L", left_arm_gesture, 0.0)
+		_apply("upperarm01.R", right_arm_gesture, 0.0)
+		_apply("upperarm02.L", left_arm_gesture * 0.30, 0.0)
+		_apply("upperarm02.R", right_arm_gesture * 0.30, 0.0)
+		_apply("lowerarm01.L", left_elbow_gesture, hand_flex)
+		_apply("lowerarm01.R", right_elbow_gesture, -hand_flex)
+		_apply("lowerarm02.L", left_elbow_gesture * 0.35, hand_flex * 0.5)
+		_apply("lowerarm02.R", right_elbow_gesture * 0.35, -hand_flex * 0.5)
 
 
 func _apply_walk_side(side: String, leg_swing: float, knee_bend: float) -> void:
