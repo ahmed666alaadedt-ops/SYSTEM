@@ -156,23 +156,31 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 	var visual_profile := npc.duplicate(true)
 	visual_profile["name"] = str(npc.get("name", npc.get("display_name", npc_id)))
 	visual_profile["job"] = str(npc.get("occupation", npc.get("job", "")))
-	# Society records store age_years; the character renderer consumes age.
-	# Preserve the real age so child and elder residents load their dedicated GLBs.
+	# Preserve real age; the shared loader currently applies age-aware scaling
+	# to Adam's verified male rig. Dedicated sculpted elder/child meshes remain
+	# pending validation, and female rigs wait for Mayar's original 163-bone GLB.
 	visual_profile["age"] = float(npc.get("age_years", npc.get("age", 30.0)))
 
 	# Give residents stable, reproducible visual variety while preserving any
 	# explicit appearance data already stored on their society profile.
 	var appearance_seed := absi(npc_id.hash())
+	var default_gender := str(visual_profile.get("gender", "")).to_lower()
+	if default_gender.is_empty():
+		default_gender = "female" if posmod(appearance_seed, 2) == 1 else "male"
+	var is_female_profile := default_gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
+	var male_body_presets := ["slim", "muscular", "large"]
+	var female_body_presets := ["athletic", "average", "curvy"]
+	var body_presets: Array = female_body_presets if is_female_profile else male_body_presets
 	var appearance_defaults := {
-		"gender": "female" if posmod(appearance_seed, 2) == 1 else "male",
+		"gender": default_gender,
 		"skin_tone": ["fair", "olive", "tan", "dark"][posmod(appearance_seed / 3, 4)],
 		"hair_color": ["black", "brown", "blonde", "gray", "red"][posmod(appearance_seed / 5, 5)],
 		"eye_color": ["brown", "green", "gray", "hazel", "blue"][posmod(appearance_seed / 7, 5)],
 		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(appearance_seed / 11, 7)],
-		"body_type": ["slim", "average", "athletic", "heavy", "muscular"][posmod(appearance_seed / 13, 5)],
+		"body_type": body_presets[posmod(appearance_seed / 13, body_presets.size())],
 		"height_type": ["short", "average", "tall"][posmod(appearance_seed / 17, 3)],
 		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)],
-		"beard_style": "none" if posmod(appearance_seed, 2) == 1 else ["none", "stubble", "short", "full", "goatee", "mustache"][posmod(appearance_seed / 23, 6)]
+		"beard_style": "none" if is_female_profile else (["none", "stubble", "short", "full", "goatee", "mustache"][posmod(appearance_seed / 23, 6)])
 	}
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
