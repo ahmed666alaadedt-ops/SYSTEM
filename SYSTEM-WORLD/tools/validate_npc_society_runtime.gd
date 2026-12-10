@@ -323,17 +323,23 @@ func _run_validation() -> void:
 		if str(preset_status.get("age_group", "")) != str(preset["profile"]["age_group"]):
 			_fail("Age group was not preserved by shared avatar loader: " + str(preset["key"]))
 			return
+		var headless_mesh_backend := DisplayServer.get_name().to_lower() == "headless"
 		var expected_age_status := "master_163_bone_base"
 		if str(preset["profile"]["age_group"]) == "child":
-			expected_age_status = "procedurally_deformed_skinned_mesh_child"
+			expected_age_status = "headless_mesh_derivation_skipped" if headless_mesh_backend else "procedurally_deformed_skinned_mesh_child"
 		elif str(preset["profile"]["age_group"]) == "elder":
-			expected_age_status = "procedurally_deformed_skinned_mesh_elder"
+			expected_age_status = "headless_mesh_derivation_skipped" if headless_mesh_backend else "procedurally_deformed_skinned_mesh_elder"
 		if str(preset_status.get("age_variant_status", "")) != expected_age_status:
-			_fail("Age-specific skinned mesh variant was not generated/reported accurately: " + str(preset["key"]))
+			_fail("Age-specific mesh status did not accurately identify the active rendering backend: " + str(preset["key"]))
 			return
-		if str(preset["profile"]["age_group"]) != "adult" and int(preset_status.get("age_variant_mesh_count", 0)) < 1:
-			_fail("Child/elder profile did not produce a distinct derived skinned mesh: " + str(preset["key"]))
-			return
+		var age_mesh_count := int(preset_status.get("age_variant_mesh_count", 0))
+		if str(preset["profile"]["age_group"]) != "adult":
+			if headless_mesh_backend and age_mesh_count != 0:
+				_fail("Headless validation unexpectedly attempted real mesh surface deformation: " + str(preset["key"]))
+				return
+			if not headless_mesh_backend and age_mesh_count < 1:
+				_fail("Child/elder profile did not produce a distinct derived skinned mesh: " + str(preset["key"]))
+				return
 		if str(preset_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
 			_fail("Sculpted body-mesh status was not reported accurately: " + str(preset["key"]))
 			return
@@ -395,17 +401,23 @@ func _run_validation() -> void:
 		if str(female_status.get("age_group", "")) != str(female_preset["profile"]["age_group"]):
 			_fail("Female age group was not preserved: " + str(female_preset["key"]))
 			return
+		var headless_female_mesh_backend := DisplayServer.get_name().to_lower() == "headless"
 		var expected_female_age_status := "master_163_bone_base"
 		if str(female_preset["profile"]["age_group"]) == "child":
-			expected_female_age_status = "procedurally_deformed_skinned_mesh_child"
+			expected_female_age_status = "headless_mesh_derivation_skipped" if headless_female_mesh_backend else "procedurally_deformed_skinned_mesh_child"
 		elif str(female_preset["profile"]["age_group"]) == "elder":
-			expected_female_age_status = "procedurally_deformed_skinned_mesh_elder"
+			expected_female_age_status = "headless_mesh_derivation_skipped" if headless_female_mesh_backend else "procedurally_deformed_skinned_mesh_elder"
 		if str(female_status.get("age_variant_status", "")) != expected_female_age_status:
-			_fail("Female age-specific skinned mesh variant was not generated/reported accurately: " + str(female_preset["key"]))
+			_fail("Female age-mesh status did not accurately identify the active rendering backend: " + str(female_preset["key"]))
 			return
-		if str(female_preset["profile"]["age_group"]) != "adult" and int(female_status.get("age_variant_mesh_count", 0)) < 1:
-			_fail("Female child/elder profile did not produce a distinct derived skinned mesh: " + str(female_preset["key"]))
-			return
+		var female_age_mesh_count := int(female_status.get("age_variant_mesh_count", 0))
+		if str(female_preset["profile"]["age_group"]) != "adult":
+			if headless_female_mesh_backend and female_age_mesh_count != 0:
+				_fail("Headless female validation unexpectedly attempted real mesh surface deformation: " + str(female_preset["key"]))
+				return
+			if not headless_female_mesh_backend and female_age_mesh_count < 1:
+				_fail("Female child/elder profile did not produce a distinct derived skinned mesh: " + str(female_preset["key"]))
+				return
 		if str(female_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
 			_fail("Female sculpted body-mesh status was not reported accurately: " + str(female_preset["key"]))
 			return
@@ -475,7 +487,7 @@ func _run_validation() -> void:
 	if not (slim_scale.x < muscular_scale.x):
 		_fail("Slim and muscular body presets did not produce distinct proportions")
 		return
-	print("SYSTEM NPC AGE MESH VALIDATION PASSED: male/female child and elder profiles generated separate deformed skinned meshes while retaining 163-bone master rigs.")
+	print("SYSTEM NPC AGE PROFILE VALIDATION PASSED: child/elder profiles retain 163-bone rigs; headless renderer skips mesh deformation, while real rendering backends perform the procedural variant. Authored age-specific models remain pending.")
 
 	var child_id := ""
 	for npc in residents:
