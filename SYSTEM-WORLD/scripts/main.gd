@@ -1534,8 +1534,13 @@ func apply_player_appearance(profile: Dictionary, persist: bool = true) -> void:
 	player_appearance_profile = _default_player_appearance_profile()
 	player_appearance_profile.merge(profile, true)
 	player_appearance_profile["is_player_character"] = true
-	player_appearance_profile["age_group"] = "adult"
-	player_appearance_profile["age"] = maxi(18, int(player_appearance_profile.get("age", 25)))
+	var selected_age_group := str(player_appearance_profile.get("age_group", "adult")).to_lower()
+	if selected_age_group == "elder":
+		player_appearance_profile["age_group"] = "elder"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 68)), 60, 100)
+	else:
+		player_appearance_profile["age_group"] = "adult"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 25)), 18, 59)
 	player_appearance_profile["job"] = "hunter"
 	player_mesh = PlayerCharacterModelScript.new()
 	player_mesh.name = "PlayerCharacterVisual"
