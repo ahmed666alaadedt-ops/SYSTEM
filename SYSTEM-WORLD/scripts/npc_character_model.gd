@@ -336,12 +336,20 @@ func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
 			result.y = minimum.y + (point.y - minimum.y) * factors.y
 			result.x = center_x + (point.x - center_x) * factors.x
 			result.z = center_z + (point.z - center_z) * factors.z
-		else:
+		elif normalized_height < 0.72:
 			factors.y = 0.88
 			factors.x = 0.94
 			factors.z = 0.94
 			var leg_height := height * 0.48 * 0.90
 			result.y = minimum.y + leg_height + (point.y - (minimum.y + height * 0.48)) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+		else:
+			factors.y = 1.04
+			factors.x = 1.12
+			factors.z = 1.10
+			var body_height := height * (0.48 * 0.90 + 0.24 * 0.88)
+			result.y = minimum.y + body_height + (point.y - (minimum.y + height * 0.72)) * factors.y
 			result.x = center_x + (point.x - center_x) * factors.x
 			result.z = center_z + (point.z - center_z) * factors.z
 	elif age_group == "elder":
