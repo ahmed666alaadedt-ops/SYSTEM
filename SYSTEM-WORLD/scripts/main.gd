@@ -96,6 +96,29 @@ var first_person := false
 
 
 func _ready() -> void:
+	# Android embeds this lightweight stage in the four-world guide. It renders
+	# the original Mayar/Adam 163-bone GLBs and exits before creating the player,
+	# city, or any follower/companion gameplay systems.
+	if OS.get_cmdline_user_args().has("--system-companion-preview"):
+		var preview_script := load("res://scripts/system_companion_preview.gd") as Script
+		if preview_script == null:
+			push_error("SYSTEM: 3D companion preview script could not be loaded.")
+			return
+		var preview := preview_script.new() as Node3D
+		if preview == null:
+			push_error("SYSTEM: 3D companion preview stage could not be instantiated.")
+			return
+		# MainScene.tscn contains gameplay CanvasLayers as siblings. They are
+		# hidden and paused so no 2D game UI can cover the 3D guide preview.
+		for existing_child in get_children():
+			existing_child.process_mode = Node.PROCESS_MODE_DISABLED
+			if existing_child is CanvasLayer:
+				(existing_child as CanvasLayer).visible = false
+		preview.name = "SYSTEMCompanion3DPreview"
+		add_child(preview)
+		print("SYSTEM: embedded Mayar and Adam 3D preview mode initialized without player-follow systems.")
+		return
+
 	create_world_manager()
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
@@ -1182,7 +1205,18 @@ func _on_interaction_performed(
 			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_tower_guide"):
+		var mayar_guide := target.get_node_or_null("MayarGuideCharacter")
+		if is_instance_valid(mayar_guide) and mayar_guide.has_method("set_activity"):
+			mayar_guide.call("set_activity", "talk")
 		_start_hunter_guild_escort(target)
+		return
+	if target.has_meta("system_power_tower_guide"):
+		var adam_guide := target.get_node_or_null("AdamGuideCharacter")
+		if is_instance_valid(adam_guide) and adam_guide.has_method("set_activity"):
+			adam_guide.call("set_activity", "talk")
+		if interaction_prompt_label != null:
+			interaction_prompt_label.text = "آدم: أهلاً بك في برج القوة. أشرح لك الطوابق الـ200، والرتب من F إلى SSS، وتحديات الزعماء ومكافآت الانتصار."
+			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_guide"):
 		_handle_hunter_exam_guide_interaction()
@@ -1503,6 +1537,7 @@ func _default_player_appearance_profile() -> Dictionary:
 		"skin_tone": "olive",
 		"hair_style": "short",
 		"hair_color": "black",
+		"beard_style": "none",
 		"eye_color": "brown",
 		"face_shape": "balanced",
 		"job": "hunter",
@@ -1533,8 +1568,13 @@ func apply_player_appearance(profile: Dictionary, persist: bool = true) -> void:
 	player_appearance_profile = _default_player_appearance_profile()
 	player_appearance_profile.merge(profile, true)
 	player_appearance_profile["is_player_character"] = true
-	player_appearance_profile["age_group"] = "adult"
-	player_appearance_profile["age"] = maxi(18, int(player_appearance_profile.get("age", 25)))
+	var selected_age_group := str(player_appearance_profile.get("age_group", "adult")).to_lower()
+	if selected_age_group == "elder":
+		player_appearance_profile["age_group"] = "elder"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 68)), 60, 100)
+	else:
+		player_appearance_profile["age_group"] = "adult"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 25)), 18, 59)
 	player_appearance_profile["job"] = "hunter"
 	player_mesh = PlayerCharacterModelScript.new()
 	player_mesh.name = "PlayerCharacterVisual"

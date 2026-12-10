@@ -46,3 +46,29 @@ The Godot NPC loader now applies semantic material overrides separately for skin
 NPC outfit palette selection now considers `world_id` / `world` profile values for modern, historical, mythic/fantasy, and Greed Island worlds, then allows role-based guard, hunter, or royal palettes to override the world default. These are material/color palette variants applied to the current shared clothing geometry; distinct world-specific garment meshes, armor silhouettes, and live hairstyle swapping are still future asset work.
 
 Validation: Godot project import, script parsing, missing-resource scan, and headless main-scene launch passed on commit `f5d6244198d42c9916fc4fbb199cb83a4522b367`. The subsequent face-variant default change is queued for its own validation run.
+
+## Adam original base mesh (2026-12-10)
+
+- `adam_base_male.glb` is the separately preserved original male base uploaded for Adam.
+- The original upload filename is retained alongside the canonical filename; both paths point to the same Git blob.
+- Structural inspection: GLB 2.0, one skin, exactly 163 joints, two meshes, one material, seven skinned primitives, and zero embedded animation clips.
+- The mesh currently contains approximately 109,064 triangles. CI validates the 163-joint skeleton and GLB structure with a 120,000-triangle inspection ceiling; this is not a mobile-performance approval.
+- Facial realism, hair/beard, clothing, combat equipment, animation clips, Godot visual review, and Android device testing are not yet complete. Do not treat this base mesh as a finished Adam character.
+
+
+## Adam 163-joint player/NPC master runtime (2026-12-10)
+
+- Added `scripts/adam_163_rig_controller.gd`, a procedural runtime pose controller mapped to the original Adam rig's verified bone names. It currently provides idle breathing, walk, run, attack, defend, jump and talking pose patterns.
+- The canonical playable male avatar and male NPC population both use the same `adam_base_male.glb` master through `npc_character_model.gd`; player profiles are marked `is_player_character=true` so player combat remains enabled while civilian NPCs remain non-combatants.
+- Player appearance selections are applied through the existing creator and saved locally. Male NPC appearance variation is seeded from each resident identity and uses the same shared appearance loader.
+- The controller activates only for a model with exactly 163 bones and no embedded AnimationPlayer. It is a functional motion scaffold, not a set of polished authored mocap clips.
+- The original Adam source still has no embedded animation clips. The runtime now has initial procedural hairstyle and beard/moustache options, but strand-groomed hair/beard, clothing, combat gear, final face detailing, and visual/device review are still required.
+
+
+## 163-bone-only NPC runtime policy (2026-12-10)
+
+- The six legacy `SYSTEM_Humanoid_*.glb` files and their 45-bone generator are retained in the repository as historical source assets, but the NPC runtime no longer selects or loads them.
+- The NPC loader rejects any imported character GLB unless its Skeleton3D has exactly 163 bones.
+- Male NPCs currently share the verified `adam_base_male.glb` 163-bone rig; female NPCs use the safe Godot fallback until the approved Mayar 163-bone GLB is added to this branch. This is an interim integration state, not completion of the female NPC base.
+- The NPC runtime validator fails if any visible NPC loads a non-163-bone GLB and requires at least one visible NPC to load Adam's verified rig.
+- The old 45-bone files are intentionally not physically deleted so historical assets remain recoverable; they are excluded from runtime selection and validation acceptance.

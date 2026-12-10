@@ -123,12 +123,18 @@ func _build_roof(parent: Node3D, material: Material) -> void:
 			var c := a + arc_segments + 1
 			var d := c + 1
 			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	# The cave roof must contain complete triangle data before an ArrayMesh
+	# is created; never attach a zero-surface mesh to the renderer.
+	if vertices.size() < 3 or indices.size() < 3 or indices.size() % 3 != 0:
+		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not mesh.get_rid().is_valid():
+		return
 	var roof := MeshInstance3D.new()
 	roof.name = "CaveArchedRockCeiling"
 	roof.mesh = mesh

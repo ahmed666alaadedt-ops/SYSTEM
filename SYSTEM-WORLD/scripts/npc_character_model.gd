@@ -11,30 +11,57 @@ const ELDER_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Ma
 const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Female.glb"
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
 const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Female.glb"
+const ADAM_BASE_MODEL_PATH := "res://assets/characters/adam_base_male.glb"
+const MIYAR_BASE_MODEL_PATH := "res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip"
+const MIYAR_PACKAGE_MEMBER := "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+const MAYAR_IDLE_SCRIPT_PATH := "res://scripts/mayar_idle_motion.gd"
+const MAYAR_FACIAL_SCRIPT_PATH := "res://scripts/mayar_facial_motion.gd"
+const ADAM_FACIAL_SCRIPT_PATH := "res://scripts/adam_facial_motion.gd"
+const ADAM_RIG_CONTROLLER = preload("res://scripts/adam_163_rig_controller.gd")
 
 var imported_model: Node3D
 var fallback_model: Node3D
 var animation_player: AnimationPlayer
+var rig_animation_controller: Node
+var mayar_idle_controller: Node
+var mayar_facial_controller: Node
+var adam_facial_controller: Node
+var eye_mesh_count := 0
 var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
 var age_group := "adult"
+var age_mesh_variant_status := "not_applicable"
+var age_mesh_variant_mesh_count := 0
 var body_type := "average"
 var height_type := "average"
 var hair_style := "short"
 var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
+var facial_hair_attachment: BoneAttachment3D
+var facial_hair_mesh_count := 0
+var outfit_mesh_count := 0
 var is_player_character := false
+var is_female_character := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
-	name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	appearance_profile = profile.duplicate(true)
 	is_player_character = bool(profile.get("is_player_character", false))
+	# Keep the stable child name expected by the player creator, runtime
+	# validators, and world systems. NPC visuals may use a descriptive name.
+	if is_player_character:
+		name = "PlayerCharacterVisual"
+	else:
+		name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	hair_style = _normalize_hair_style(str(profile.get("hair_style", "short")))
 	var gender_text := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
 	if gender_text.is_empty():
 		is_female = (palette_index % 2) == 1
+	is_female_character = is_female
+	# Normalize the resolved gender once so facial hair, model routing, and
+	# player/NPC appearance rules all consume the same explicit profile value.
+	appearance_profile["gender"] = "female" if is_female else "male"
 	var age_value := float(profile.get("age", 30.0))
 	age_group = str(profile.get("age_group", "")).to_lower()
 	if age_group.is_empty():
@@ -59,14 +86,21 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		# Keep the civilian-only rule consistent in both imported and fallback models.
 		appearance_profile["job"] = "civilian"
 		appearance_profile["occupation"] = "civilian"
-	if age_group == "child":
-		selected_model_path = CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH
-	elif age_group == "elder":
-		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
-	else:
-		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
+	# 163-bone policy: never load the rejected legacy 45-bone humanoid GLBs.
+	# Male NPCs share Adam's verified 163-bone master base; female NPCs load
+	# Mayar's untouched 163-bone GLB from the checked-in import package.
+	# Age/body profiles remain independent dimensions; dedicated sculpted
+	# variants are still pending and must not be confused with final anatomy.
+	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else MIYAR_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
+	# The child-character safety QA exercises gameplay rules only. Do not import
+	# GLB or fallback render resources in this headless-only test profile: Godot
+	# 4.3's dummy renderer can emit mesh_get_surface_count errors while importing
+	# or releasing render-only resources. Separate companion QA owns the 163-bone
+	# GLB/surface checks; production profiles never set this private flag.
+	if _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false)):
+		return
 	if _load_imported_model(selected_model_path):
 		var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower()
 		var world_value := str(profile.get("world_id", profile.get("world", "modern"))).to_lower()
@@ -90,6 +124,11 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		set_appearance(palette_index)
 		set_outfit(outfit_id, palette_index)
 		return
+	# A failed/missing imported asset must not silently create primitive render
+	# meshes inside the headless behavior-only safety test. Production profiles
+	# never set this private QA flag and retain the normal visual fallback.
+	if _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false)):
+		return
 	_build_fallback(appearance_profile, palette_index)
 
 func _load_imported_model(path: String) -> bool:
@@ -98,43 +137,382 @@ func _load_imported_model(path: String) -> bool:
 	# directly, then let load() resolve the imported PackedScene.
 	if not FileAccess.file_exists(path):
 		return false
-	var packed := load(path) as PackedScene
-	if packed == null:
-		push_warning("SYSTEM NPC: GLB scene could not be loaded: " + path)
-		return false
-	imported_model = packed.instantiate() as Node3D
+	if path == MIYAR_BASE_MODEL_PATH:
+		imported_model = _load_mayar_from_package()
+	else:
+		var packed := load(path) as PackedScene
+		if packed == null:
+			push_warning("SYSTEM NPC: GLB scene could not be loaded: " + path)
+			return false
+		imported_model = packed.instantiate() as Node3D
 	if imported_model == null:
-		push_warning("SYSTEM NPC: GLB root is not Node3D: " + path)
+		push_warning("SYSTEM NPC: model could not be instantiated: " + path)
 		return false
 	imported_model.name = "RiggedGLBCharacter"
+	var imported_skeleton := _find_skeleton(imported_model)
+	if imported_skeleton == null or imported_skeleton.get_bone_count() != 163:
+		push_error("SYSTEM NPC: rejected non-163-bone model: " + path)
+		imported_model.queue_free()
+		imported_model = null
+		return false
+	# Body type and age are independent profile dimensions. These scale presets
+	# provide safe runtime variation while dedicated sculpted body meshes are
+	# authored and validated; they are not a substitute for final anatomy work.
 	var width_scale := 1.0
 	var depth_scale := 1.0
-	if body_type in ["slim", "thin", "lean", "نحيف", "ضعيف"]:
-		width_scale = 0.84
-		depth_scale = 0.90
-	elif body_type in ["heavy", "overweight", "بدين", "سمين"]:
-		width_scale = 1.18
-		depth_scale = 1.14
-	elif body_type in ["athletic", "رياضي"]:
-		width_scale = 1.06
-		depth_scale = 1.02
-	elif body_type in ["muscular", "strong", "قوي", "ضخم العضلات"]:
-		width_scale = 1.14
-		depth_scale = 1.08
+	match body_type:
+		"slim", "thin", "lean", "نحيف", "ضعيف":
+			width_scale = 0.88
+			depth_scale = 0.94
+		"athletic", "رياضي":
+			width_scale = 1.05
+			depth_scale = 1.02
+		"muscular", "strong", "قوي", "ضخم العضلات", "عضلي":
+			width_scale = 1.13
+			depth_scale = 1.08
+		"heavy", "overweight", "stocky", "large", "بدين", "سمين", "ممتلئ", "ضخم":
+			width_scale = 1.18
+			depth_scale = 1.14
+		"curvy", "ممتلئة":
+			width_scale = 1.15
+			depth_scale = 1.20
+		"average", "medium", "متوسط", "متوسطة":
+			pass
+		_:
+			push_warning("SYSTEM NPC: unknown body type '" + body_type + "'; using average proportions.")
 	var stature := 1.0
 	if height_type in ["short", "قصير", "قصيرة"]:
 		stature = 0.92
 	elif height_type in ["tall", "طويل", "طويلة"]:
 		stature = 1.08
+	# Age-specific proportions are generated from vertex-level mesh shaping
+	# below. Do not uniformly scale an adult body and label it a child/elder.
+	# Height selection remains an independent player customization dimension.
+	appearance_profile["body_type"] = body_type
+	appearance_profile["height_type"] = height_type
+	appearance_profile["age_group"] = age_group
 	imported_model.scale = Vector3(width_scale, stature, depth_scale)
-	# Some exported GLBs contain empty MeshInstance3D placeholders. Give those
-	# nodes a valid zero-surface mesh before entering the scene tree so the
-	# rendering server never receives a null mesh handle.
-	_sanitize_empty_mesh_instances(imported_model)
-	add_child(imported_model)
+	# The headless dummy renderer cannot enumerate imported skinned GLB surfaces
+	# reliably (mesh_get_surface_count reports a null internal mesh despite a
+	# valid source RID). Keep the imported hierarchy detached for rig/skin
+	# validation; only real rendering backends attach it to the visible scene.
+	# Android/desktop runtime visuals are unchanged.
+	if not _is_headless_dummy_renderer():
+		_sanitize_empty_mesh_instances(imported_model)
+		add_child(imported_model)
+	else:
+		imported_model.set_meta("system_headless_detached_render_model", true)
+	age_mesh_variant_status = "not_applicable" if age_group == "adult" else "pending_age_mesh_derivation"
+	age_mesh_variant_mesh_count = 0
+	if age_group != "adult":
+		if _is_headless_dummy_renderer():
+			# The headless CI renderer has no real mesh surface storage. Keep the
+			# approved 163-bone source untouched here; run vertex deformation only
+			# on a real rendering backend (Android/desktop) where Mesh surfaces exist.
+			age_mesh_variant_status = "headless_mesh_derivation_skipped"
+		else:
+			age_mesh_variant_mesh_count = _apply_age_specific_mesh_variant(imported_model)
+			if age_mesh_variant_mesh_count > 0:
+				age_mesh_variant_status = "procedurally_deformed_skinned_mesh_child" if age_group == "child" else "procedurally_deformed_skinned_mesh_elder"
+			else:
+				age_mesh_variant_status = "failed_age_mesh_derivation"
+				push_error("SYSTEM NPC: age-specific mesh derivation failed; master geometry remains visible for diagnosis.")
 	animation_player = _find_animation_player(imported_model)
+	if is_female_character:
+		_attach_mayar_motion_drivers(imported_skeleton)
+	else:
+		_attach_adam_facial_driver(imported_skeleton)
+	if animation_player == null:
+		var rig_skeleton := _find_skeleton(imported_model)
+		if is_instance_valid(rig_skeleton) and rig_skeleton.get_bone_count() == 163:
+			rig_animation_controller = ADAM_RIG_CONTROLLER.new()
+			rig_animation_controller.name = "Adam163RigAnimationController"
+			add_child(rig_animation_controller)
+			if not rig_animation_controller.call("configure", rig_skeleton):
+				rig_animation_controller.queue_free()
+				rig_animation_controller = null
 	set_activity(current_activity)
 	return true
+
+
+func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
+	if _is_headless_dummy_renderer():
+		return 0
+	# Derive age proportions in the imported model's LOCAL space. Do not call
+	# global_transform here: configure() can run before every imported child
+	# has entered the SceneTree, which otherwise floods CI with
+	# "!is_inside_tree()" errors and stalls the NPC validation.
+	var mesh_nodes := _collect_mesh_nodes(root_model)
+	if mesh_nodes.is_empty():
+		return 0
+
+	var mesh_to_root: Dictionary = {}
+	var min_y := INF
+	var max_y := -INF
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for node in mesh_nodes:
+		var mesh_instance := node as MeshInstance3D
+		if not is_instance_valid(mesh_instance):
+			continue
+		var relative_transform := _get_local_transform_relative(root_model, mesh_instance)
+		mesh_to_root[mesh_instance.get_instance_id()] = relative_transform
+		var mesh_resource: Mesh = mesh_instance.mesh
+		if not is_instance_valid(mesh_resource):
+			continue
+		var source_mesh := mesh_resource as ArrayMesh
+		if not is_instance_valid(source_mesh):
+			continue
+		var source_mesh_rid: RID = source_mesh.get_rid()
+		if not source_mesh_rid.is_valid():
+			continue
+		var source_surface_count := source_mesh.get_surface_count()
+		if source_surface_count < 1:
+			continue
+		for surface_index in range(source_surface_count):
+			var arrays := source_mesh.surface_get_arrays(surface_index)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var point := relative_transform * vertex
+				min_y = minf(min_y, point.y)
+				max_y = maxf(max_y, point.y)
+				min_x = minf(min_x, point.x)
+				max_x = maxf(max_x, point.x)
+				min_z = minf(min_z, point.z)
+				max_z = maxf(max_z, point.z)
+	if max_y - min_y < 0.001:
+		return 0
+
+	var bounds := {
+		"min": Vector3(min_x, min_y, min_z),
+		"max": Vector3(max_x, max_y, max_z)
+	}
+	var changed_meshes := 0
+	for node in mesh_nodes:
+		var mesh_instance := node as MeshInstance3D
+		if not is_instance_valid(mesh_instance):
+			continue
+		var mesh_resource: Mesh = mesh_instance.mesh
+		if not is_instance_valid(mesh_resource):
+			continue
+		var source_mesh := mesh_resource as ArrayMesh
+		if not is_instance_valid(source_mesh):
+			continue
+		var source_mesh_rid: RID = source_mesh.get_rid()
+		if not source_mesh_rid.is_valid():
+			continue
+		var source_surface_count := source_mesh.get_surface_count()
+		if source_surface_count < 1:
+			continue
+		var relative_transform: Transform3D = mesh_to_root.get(mesh_instance.get_instance_id(), Transform3D.IDENTITY)
+		var inverse_mesh_transform := relative_transform.affine_inverse()
+		var derived_mesh := ArrayMesh.new()
+		derived_mesh.blend_shape_mode = source_mesh.blend_shape_mode
+		for blend_shape_index in range(source_mesh.get_blend_shape_count()):
+			derived_mesh.add_blend_shape(source_mesh.get_blend_shape_name(blend_shape_index))
+
+		var changed_surfaces := 0
+		for surface_index in range(source_surface_count):
+			var arrays := source_mesh.surface_get_arrays(surface_index)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty():
+				continue
+			var original_vertices := vertices.duplicate()
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			for vertex_index in range(vertices.size()):
+				var root_point := relative_transform * original_vertices[vertex_index]
+				var result := _deform_age_vertex(root_point, bounds)
+				var deformed_root: Vector3 = result["position"]
+				var scale_factors: Vector3 = result["scale"]
+				vertices[vertex_index] = inverse_mesh_transform * deformed_root
+				if normals.size() == vertices.size():
+					var root_normal := relative_transform.basis * normals[vertex_index]
+					root_normal = Vector3(
+						root_normal.x / maxf(absf(scale_factors.x), 0.01),
+						root_normal.y / maxf(absf(scale_factors.y), 0.01),
+						root_normal.z / maxf(absf(scale_factors.z), 0.01)
+					).normalized()
+					normals[vertex_index] = (inverse_mesh_transform.basis * root_normal).normalized()
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			if normals.size() == vertices.size():
+				arrays[Mesh.ARRAY_NORMAL] = normals
+
+			var blend_shape_arrays: Array = source_mesh.surface_get_blend_shape_arrays(surface_index)
+			for blend_shape_index in range(blend_shape_arrays.size()):
+				var shape_arrays: Array = blend_shape_arrays[blend_shape_index]
+				var shape_vertices: PackedVector3Array = shape_arrays[Mesh.ARRAY_VERTEX]
+				if shape_vertices.size() != original_vertices.size():
+					continue
+				for vertex_index in range(shape_vertices.size()):
+					var base_root := relative_transform * original_vertices[vertex_index]
+					var local_delta: Vector3 = shape_vertices[vertex_index]
+					var root_delta := relative_transform.basis * local_delta
+					var base_deformed: Vector3 = _deform_age_vertex(base_root, bounds)["position"]
+					var target_deformed: Vector3 = _deform_age_vertex(base_root + root_delta, bounds)["position"]
+					var transformed_delta := target_deformed - base_deformed
+					shape_vertices[vertex_index] = inverse_mesh_transform.basis * transformed_delta
+				shape_arrays[Mesh.ARRAY_VERTEX] = shape_vertices
+				blend_shape_arrays[blend_shape_index] = shape_arrays
+
+			derived_mesh.add_surface_from_arrays(
+				source_mesh.surface_get_primitive_type(surface_index),
+				arrays,
+				blend_shape_arrays
+			)
+			var new_surface := derived_mesh.get_surface_count() - 1
+			derived_mesh.surface_set_material(new_surface, source_mesh.surface_get_material(surface_index))
+			derived_mesh.surface_set_name(new_surface, source_mesh.surface_get_name(surface_index))
+			changed_surfaces += 1
+
+		if changed_surfaces > 0:
+			mesh_instance.mesh = derived_mesh
+			changed_meshes += 1
+	return changed_meshes
+
+
+func _get_local_transform_relative(root_model: Node3D, node: Node3D) -> Transform3D:
+	# Compose local Node3D transforms from a mesh up to the imported model root.
+	# This is deterministic both before and after SceneTree entry.
+	var result := Transform3D.IDENTITY
+	var current: Node = node
+	while current != null and current != root_model:
+		if current is Node3D:
+			result = (current as Node3D).transform * result
+		current = current.get_parent()
+	return result
+
+
+func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	var height := maxf(maximum.y - minimum.y, 0.001)
+	var normalized_height := clampf((point.y - minimum.y) / height, 0.0, 1.0)
+	var center_x := (minimum.x + maximum.x) * 0.5
+	var center_z := (minimum.z + maximum.z) * 0.5
+	var result := point
+	var factors := Vector3.ONE
+
+	if age_group == "child":
+		# Child proportions: larger cranium and shorter torso/limbs. This is vertex-level shaping, not uniform scaling.
+		if normalized_height < 0.48:
+			factors.y = 0.90
+			factors.x = 0.96
+			factors.z = 0.96
+			result.y = minimum.y + (point.y - minimum.y) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+		elif normalized_height < 0.72:
+			factors.y = 0.88
+			factors.x = 0.94
+			factors.z = 0.94
+			var leg_height := height * 0.48 * 0.90
+			result.y = minimum.y + leg_height + (point.y - (minimum.y + height * 0.48)) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+		else:
+			var head_weight := _age_smooth_band(0.70, 0.88, normalized_height)
+			factors.y = lerpf(1.0, 1.04, head_weight)
+			factors.x = lerpf(1.0, 1.12, head_weight)
+			factors.z = lerpf(1.0, 1.10, head_weight)
+			var body_height := height * (0.48 * 0.90 + 0.24 * 0.88)
+			result.y = minimum.y + body_height + (point.y - (minimum.y + height * 0.72)) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+	elif age_group == "elder":
+		# Elder proportions: slightly narrowed shoulders/limbs, compressed
+		# upper torso and a gentle forward stoop. Skeleton and skinning stay fixed.
+		var upper_body_weight := _age_smooth_band(0.48, 0.82, normalized_height)
+		var head_weight := _age_smooth_band(0.78, 0.94, normalized_height)
+		factors.x = lerpf(1.0, 0.95, upper_body_weight)
+		factors.y = lerpf(1.0, 0.97, upper_body_weight)
+		factors.z = lerpf(1.0, 0.96, upper_body_weight)
+		result.x = center_x + (point.x - center_x) * factors.x
+		result.y = point.y - upper_body_weight * height * 0.012
+		# Godot character forward is -Z; the stoop is deliberately subtle.
+		result.z = point.z - upper_body_weight * height * 0.025 - head_weight * height * 0.012
+	return {"position": result, "scale": factors}
+
+
+func _age_smooth_band(start_value: float, end_value: float, value: float) -> float:
+	var t := clampf((value - start_value) / maxf(end_value - start_value, 0.001), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _load_mayar_from_package() -> Node3D:
+	# Load the untouched Mayar 163-bone GLB directly from the checked-in ZIP.
+	# No generated substitute is used and the source archive is never modified.
+	var zip_reader := ZIPReader.new()
+	if zip_reader.open(MIYAR_BASE_MODEL_PATH) != OK:
+		push_error("SYSTEM NPC: could not open Mayar 163-bone import package.")
+		return null
+	if not zip_reader.get_files().has(MIYAR_PACKAGE_MEMBER):
+		zip_reader.close()
+		push_error("SYSTEM NPC: original Mayar GLB is missing from the import package.")
+		return null
+	var glb_bytes := zip_reader.read_file(MIYAR_PACKAGE_MEMBER)
+	zip_reader.close()
+	if glb_bytes.size() < 20 or glb_bytes.slice(0, 4).get_string_from_ascii() != "glTF":
+		push_error("SYSTEM NPC: Mayar package member is not a valid GLB binary.")
+		return null
+	var declared_size := int(glb_bytes.decode_u32(8))
+	if declared_size != glb_bytes.size():
+		push_error("SYSTEM NPC: Mayar GLB header size does not match its byte length.")
+		return null
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var parse_error := document.append_from_buffer(glb_bytes, "res://assets/characters/", state)
+	if parse_error != OK:
+		push_error("SYSTEM NPC: Godot failed to parse Mayar GLB from ZIP. Error: " + str(parse_error))
+		return null
+	var generated := document.generate_scene(state)
+	if generated == null:
+		push_error("SYSTEM NPC: Godot failed to generate Mayar scene from ZIP.")
+		return null
+	return generated as Node3D
+
+
+func _attach_mayar_motion_drivers(skeleton: Skeleton3D) -> void:
+	var idle_script := load(MAYAR_IDLE_SCRIPT_PATH) as Script
+	if idle_script != null:
+		mayar_idle_controller = Node.new()
+		mayar_idle_controller.name = "MayarProceduralIdle"
+		mayar_idle_controller.set_script(idle_script)
+		mayar_idle_controller.set("animation_player", animation_player)
+		# Assign the verified rig before add_child() invokes _ready(). The
+		# deferred initializer must never observe an empty Skeleton3D reference.
+		mayar_idle_controller.set("skeleton", skeleton)
+		add_child(mayar_idle_controller)
+		if mayar_idle_controller.has_method("bind_skeleton"):
+			mayar_idle_controller.call("bind_skeleton", skeleton)
+	else:
+		push_warning("SYSTEM NPC: Mayar idle controller script is missing.")
+	var facial_script := load(MAYAR_FACIAL_SCRIPT_PATH) as Script
+	if facial_script != null:
+		mayar_facial_controller = Node.new()
+		mayar_facial_controller.name = "MayarFacialMotion"
+		mayar_facial_controller.set_script(facial_script)
+		# Match the idle controller: the rig reference is present before _ready().
+		mayar_facial_controller.set("skeleton", skeleton)
+		add_child(mayar_facial_controller)
+		if mayar_facial_controller.has_method("bind_skeleton"):
+			mayar_facial_controller.call("bind_skeleton", skeleton)
+	else:
+		push_warning("SYSTEM NPC: Mayar facial controller script is missing.")
+
+
+func _attach_adam_facial_driver(skeleton: Skeleton3D) -> void:
+	var facial_script := load(ADAM_FACIAL_SCRIPT_PATH) as Script
+	if facial_script == null:
+		push_warning("SYSTEM NPC: Adam facial motion script is missing.")
+		return
+	adam_facial_controller = Node.new()
+	adam_facial_controller.name = "AdamFacialMotion"
+	adam_facial_controller.set_script(facial_script)
+	adam_facial_controller.set("skeleton", skeleton)
+	add_child(adam_facial_controller)
+
 
 func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 	fallback_model = FALLBACK_VISUAL.new()
@@ -180,8 +558,39 @@ func respond_to_attack() -> bool:
 	return true
 
 func _apply_activity_animation(value: String) -> void:
+	var normalized_activity := value.to_lower()
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_talking", normalized_activity in ["talk", "speak", "speaking", "present", "explain", "يتكلم", "كلام", "شرح"])
+	if is_instance_valid(mayar_idle_controller):
+		var activity := value.to_lower()
+		var mayar_action: StringName = &"idle"
+		if activity in ["walk", "work", "eat", "socialize", "wander", "travel"]:
+			mayar_action = &"walk"
+		elif activity in ["talk", "speak", "speaking", "يتكلم", "كلام"]:
+			mayar_action = &"talk"
+		elif activity in ["present", "explain", "شرح"]:
+			mayar_action = &"present"
+		# The imported base GLB may start an idle clip automatically. That clip
+		# owns the skeleton and makes MayarIdleMotion intentionally pause, which
+		# would suppress guide gestures forever. The current source has no
+		# authored talk/presentation clips, so release the skeleton to the
+		# procedural 163-bone driver whenever a guide action is requested.
+		if mayar_action in [&"talk", &"present"] and is_instance_valid(animation_player):
+			# Stop playback and deactivate the imported player while the procedural
+			# guide controller owns the 163-bone rig. stop() alone can leave the
+			# AnimationPlayer active in the imported scene and competing for poses.
+			animation_player.stop()
+			animation_player.active = false
+		mayar_idle_controller.set_process(true)
+		mayar_idle_controller.call("set_action", mayar_action)
+		if is_instance_valid(mayar_facial_controller):
+			mayar_facial_controller.call("set_talking", mayar_action == &"talk" or mayar_action == &"present")
+		return
 	if is_instance_valid(fallback_model):
 		fallback_model.call("set_activity", value)
+		return
+	if is_instance_valid(rig_animation_controller):
+		rig_animation_controller.call("set_activity", value)
 		return
 	if not is_instance_valid(animation_player):
 		return
@@ -257,6 +666,7 @@ func set_appearance(variant_index: int = 0) -> void:
 	set_face_shape(face_shape)
 	var lip_color := Color8(150, 78, 75)
 	var sclera_color := Color8(238, 232, 218)
+	eye_mesh_count = 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
@@ -267,30 +677,22 @@ func set_appearance(variant_index: int = 0) -> void:
 		var is_sclera := "eyewhite" in part_name or "sclera" in part_name or "eyeleft" in part_name or "eyeright" in part_name or part_name.ends_with("_eyes")
 		var is_lip := "lip" in part_name or "mouth" in part_name
 		var is_highlight := "highlight" in part_name or "catchlight" in part_name
-		if is_skin or is_hair or is_iris or is_pupil or is_sclera or is_lip or is_highlight:
-			var material := StandardMaterial3D.new()
-			if is_skin:
-				material.albedo_color = skin_color
-				material.roughness = 0.78
-			elif is_hair:
-				material.albedo_color = hair_color
-				material.roughness = 0.86
-			elif is_iris:
-				material.albedo_color = eye_color
-				material.roughness = 0.24
-			elif is_pupil:
-				material.albedo_color = Color8(8, 7, 8)
-				material.roughness = 0.18
-			elif is_sclera:
-				material.albedo_color = sclera_color
-				material.roughness = 0.3
-			elif is_lip:
-				material.albedo_color = lip_color
-				material.roughness = 0.5
-			else:
-				material.albedo_color = Color8(255, 248, 232)
-				material.roughness = 0.2
-			mesh_node.material_override = material
+		if is_iris or is_pupil or is_sclera or is_highlight:
+			eye_mesh_count += 1
+		if is_skin:
+			_apply_pbr_tint(mesh_node, skin_color)
+		elif is_hair:
+			_apply_pbr_tint(mesh_node, hair_color)
+		elif is_iris:
+			_apply_pbr_tint(mesh_node, eye_color)
+		elif is_pupil:
+			_apply_pbr_tint(mesh_node, Color8(8, 7, 8))
+		elif is_sclera:
+			_apply_pbr_tint(mesh_node, sclera_color)
+		elif is_lip:
+			_apply_pbr_tint(mesh_node, lip_color)
+		elif is_highlight:
+			_apply_pbr_tint(mesh_node, Color8(255, 248, 232))
 	var hair_rig := _find_skeleton(imported_model)
 	if is_instance_valid(hair_rig):
 		_apply_hair_style(hair_rig, hair_color)
@@ -351,6 +753,12 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Applies skeletal facial poses when the imported GLB contains the facial control bones.
 ## These are bone-driven poses, not blendshape morph targets.
 func set_facial_expression(expression: String) -> void:
+	if is_instance_valid(mayar_facial_controller):
+		mayar_facial_controller.call("set_expression", StringName(expression.to_lower()))
+		return
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_expression", StringName(expression.to_lower()))
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
@@ -415,6 +823,12 @@ func set_facial_expression(expression: String) -> void:
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
 func set_eye_direction(direction: Vector2) -> void:
+	if is_instance_valid(mayar_facial_controller):
+		mayar_facial_controller.call("set_eye_direction", direction)
+		return
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_eye_direction", direction)
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
@@ -450,6 +864,7 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	}
 	var choices: Array = palettes.get(outfit_id.to_lower(), palettes["civilian"])
 	var cloth_color: Color = choices[posmod(variant_index, choices.size())]
+	outfit_mesh_count = 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
@@ -463,18 +878,55 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		elif "boot" in part_name or "glove" in part_name:
 			tint = Color8(28, 24, 22)
 		if tint.a > 0.0:
-			var material := StandardMaterial3D.new()
-			material.albedo_color = tint
-			material.roughness = 0.78
-			mesh_node.material_override = material
+			outfit_mesh_count += 1
+			_apply_pbr_tint(mesh_node, tint)
+
+## Tint imported surfaces without discarding their authored PBR maps. The old
+## material_override path replaced albedo/normal/roughness textures and made
+## realistic source assets look flat; per-surface duplicates preserve those maps.
+func _is_headless_dummy_renderer() -> bool:
+	return DisplayServer.get_name().to_lower() == "headless"
+
+
+func _apply_pbr_tint(mesh_node: MeshInstance3D, tint: Color) -> void:
+	if _is_headless_dummy_renderer():
+		return
+	if not is_instance_valid(mesh_node):
+		return
+	# Imported GLBs can contain placeholder MeshInstance3D nodes whose Mesh
+	# resource is missing or whose rendering RID was never created. Skip these
+	# nodes before asking Godot's rendering backend for surface metadata.
+	if bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
+		return
+	var mesh_resource: Mesh = mesh_node.mesh
+	if not is_instance_valid(mesh_resource):
+		return
+	var mesh_rid: RID = mesh_resource.get_rid()
+	if not mesh_rid.is_valid():
+		return
+	var surface_count := mesh_resource.get_surface_count()
+	if surface_count <= 0:
+		return
+	for surface_index in range(surface_count):
+		var source_material := mesh_node.get_surface_override_material(surface_index)
+		if source_material == null:
+			source_material = mesh_resource.surface_get_material(surface_index)
+		if source_material is StandardMaterial3D:
+			var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			material_copy.albedo_color = tint
+			mesh_node.set_surface_override_material(surface_index, material_copy)
 
 func _sanitize_empty_mesh_instances(root: Node) -> void:
 	for child in root.get_children():
 		if child is MeshInstance3D:
 			var mesh_node := child as MeshInstance3D
-			var replace_mesh := mesh_node.mesh == null
+			# Read the property once. The imported scene may contain freed or
+			# invalid placeholder resources; never dereference the node property
+			# again after the validity check.
+			var mesh_resource: Mesh = mesh_node.mesh
+			var replace_mesh := not is_instance_valid(mesh_resource)
 			if not replace_mesh:
-				var mesh_rid: RID = mesh_node.mesh.get_rid()
+				var mesh_rid: RID = mesh_resource.get_rid()
 				replace_mesh = not mesh_rid.is_valid()
 			if replace_mesh:
 				# An empty ArrayMesh has no rendering surfaces/RID in Godot 4.3's
@@ -496,8 +948,9 @@ func _collect_mesh_nodes(root: Node) -> Array[Node]:
 			# Sanitized empty meshes intentionally carry a valid empty ArrayMesh
 			# resource so the scene remains stable. Never ask the headless renderer
 			# for a surface count on that empty placeholder RID.
-			if mesh_node.mesh != null and not bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
-				var mesh_rid: RID = mesh_node.mesh.get_rid()
+			var mesh_resource: Mesh = mesh_node.mesh
+			if is_instance_valid(mesh_resource) and not bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
+				var mesh_rid: RID = mesh_resource.get_rid()
 				if mesh_rid.is_valid():
 					result.append(mesh_node)
 		result.append_array(_collect_mesh_nodes(child))
@@ -576,17 +1029,9 @@ func set_hair_color(color_id: String) -> void:
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name or "brow" in part_name or "beard" in part_name or "mustache" in part_name:
-			var material := StandardMaterial3D.new()
-			material.albedo_color = selected_color
-			material.roughness = 0.86
-			mesh_node.material_override = material
-	if is_instance_valid(hairstyle_attachment):
-		for child in hairstyle_attachment.get_children():
-			if child is MeshInstance3D:
-				var material := StandardMaterial3D.new()
-				material.albedo_color = selected_color
-				material.roughness = 0.86
-				child.material_override = material
+			_apply_pbr_tint(mesh_node, selected_color)
+	if not appearance_profile.has("beard_color"):
+		_apply_facial_hair(_find_skeleton(imported_model), selected_color)
 
 func set_hair_style(style_id: String) -> void:
 	hair_style = _normalize_hair_style(style_id)
@@ -599,100 +1044,68 @@ func set_hair_style(style_id: String) -> void:
 		_apply_hair_style(skeleton, _resolve_hair_color(str(appearance_profile.get("hair_color", "black"))))
 
 func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
+	# Do not synthesize hair from capsules/spheres on a realistic human head.
+	# Those primitives looked like a helmet/cartoon and were never accepted as
+	# the final hairstyle. Only count/tint authored hair meshes from a real asset.
 	if is_instance_valid(hairstyle_attachment):
 		hairstyle_attachment.queue_free()
+	hairstyle_attachment = null
 	hairstyle_mesh_count = 0
-	hairstyle_attachment = BoneAttachment3D.new()
-	hairstyle_attachment.name = "RuntimeHairstyle"
-	hairstyle_attachment.bone_name = "head"
-	skeleton.add_child(hairstyle_attachment)
-	var hair_material := StandardMaterial3D.new()
-	hair_material.albedo_color = color
-	hair_material.roughness = 0.86
-	match hair_style:
-		"fade":
-			_add_hair_capsule("FadeTop", Vector3(0.0, 0.28, 0.0), 0.07, 0.16, hair_material)
-			for side in [-1.0, 1.0]:
-				_add_hair_capsule("FadeTemple", Vector3(0.175 * side, 0.105, 0.0), 0.018, 0.13, hair_material)
-		"quiff":
-			_add_hair_capsule("QuiffBase", Vector3(0.0, 0.25, -0.01), 0.065, 0.18, hair_material)
-			_add_hair_capsule("QuiffFront", Vector3(0.0, 0.30, -0.08), 0.035, 0.20, hair_material)
-			_add_hair_capsule("QuiffSideLeft", Vector3(-0.075, 0.24, -0.02), 0.03, 0.14, hair_material)
-			_add_hair_capsule("QuiffSideRight", Vector3(0.075, 0.24, -0.02), 0.03, 0.14, hair_material)
-		"slick_back":
-			_add_hair_capsule("SlickBackTop", Vector3(0.0, 0.24, 0.045), 0.065, 0.20, hair_material)
-			_add_hair_capsule("SlickBackRear", Vector3(0.0, 0.12, 0.13), 0.04, 0.20, hair_material)
-			_add_hair_capsule("SlickPartLine", Vector3(0.065, 0.25, -0.015), 0.012, 0.16, hair_material)
-		"short":
-			_add_hair_capsule("ShortCutTop", Vector3(0.0, 0.23, 0.0), 0.07, 0.14, hair_material)
-		"medium", "layered":
-			_add_hair_capsule("MediumHairLeft", Vector3(-0.135, 0.09, 0.035), 0.032, 0.22, hair_material)
-			_add_hair_capsule("MediumHairRight", Vector3(0.135, 0.09, 0.035), 0.032, 0.22, hair_material)
-		"long":
-			_add_hair_capsule("LongHairLeft", Vector3(-0.135, 0.02, 0.035), 0.035, 0.38, hair_material)
-			_add_hair_capsule("LongHairRight", Vector3(0.135, 0.02, 0.035), 0.035, 0.38, hair_material)
-			_add_hair_capsule("LongHairBack", Vector3(0.0, 0.02, 0.12), 0.045, 0.42, hair_material)
-		"curly", "afro":
-			for x in [-0.13, -0.08, -0.025, 0.035, 0.09, 0.14]:
-				for z in [-0.055, 0.025]:
-					_add_hair_sphere("CurlyLock", Vector3(x, 0.30, z), Vector3(0.065, 0.065, 0.065), hair_material)
-		"braided", "dreadlocks":
-			var braid_sides: Array = [-1.0]
-			if hair_style == "dreadlocks":
-				braid_sides = [-1.0, 1.0]
-			for side in braid_sides:
-				_add_hair_capsule("BraidLock", Vector3(0.14 * side, 0.00, 0.04), 0.028, 0.36, hair_material)
-				for step in range(5):
-					var y := 0.18 - float(step) * 0.065
-					_add_hair_sphere("BraidKnot", Vector3(0.14 * side, y, 0.065), Vector3(0.045, 0.045, 0.045), hair_material)
-		"ponytail":
-			_add_hair_sphere("PonytailTie", Vector3(0.0, 0.23, 0.14), Vector3(0.075, 0.07, 0.07), hair_material)
-			_add_hair_capsule("Ponytail", Vector3(0.0, 0.04, 0.20), 0.045, 0.40, hair_material)
-		"twin_tails":
-			for side in [-1.0, 1.0]:
-				_add_hair_sphere("TwinTailTie", Vector3(0.14 * side, 0.22, 0.08), Vector3(0.055, 0.055, 0.055), hair_material)
-				_add_hair_capsule("TwinTail", Vector3(0.17 * side, 0.02, 0.11), 0.035, 0.38, hair_material)
-		"bun", "topknot":
-			_add_hair_sphere("HairBun", Vector3(0.0, 0.25, 0.15), Vector3(0.11, 0.12, 0.10), hair_material)
-			if hair_style == "topknot":
-				_add_hair_capsule("TopKnotTail", Vector3(0.0, 0.12, 0.18), 0.035, 0.24, hair_material)
-		"bob":
-			_add_hair_capsule("BobLeft", Vector3(-0.13, 0.12, 0.04), 0.038, 0.25, hair_material)
-			_add_hair_capsule("BobRight", Vector3(0.13, 0.12, 0.04), 0.038, 0.25, hair_material)
-		"pixie", "undercut":
-			_add_hair_capsule("PixieFringe", Vector3(0.0, 0.25, -0.055), 0.035, 0.16, hair_material)
-			if hair_style == "undercut":
-				_add_hair_capsule("UndercutTop", Vector3(0.0, 0.31, 0.02), 0.045, 0.18, hair_material)
-		"spiky":
-			for x in [-0.10, -0.05, 0.0, 0.05, 0.10]:
-				_add_hair_capsule("SpikyLock", Vector3(x, 0.31, 0.0), 0.022, 0.18, hair_material)
-		"side_swept":
-			_add_hair_capsule("SideSweptFringe", Vector3(-0.04, 0.25, -0.07), 0.035, 0.22, hair_material)
+	if not is_instance_valid(imported_model):
+		return
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		var part_name := mesh_node.name.to_lower()
+		if "hair" in part_name and not ("facial" in part_name):
+			hairstyle_mesh_count += 1
+			_apply_pbr_tint(mesh_node, color)
 
-func _add_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	var instance := MeshInstance3D.new()
-	instance.name = piece_name
-	instance.mesh = mesh
-	instance.position = at
-	instance.scale = dimensions
-	instance.material_override = mat
-	hairstyle_attachment.add_child(instance)
-	hairstyle_mesh_count += 1
+func set_beard_style(style_id: String) -> void:
+	var normalized := style_id.to_lower().strip_edges()
+	if normalized in ["none", "بدون", "لا شيء", "لا توجد"]:
+		normalized = "none"
+	elif normalized in ["stubble", "خفيفة", "لحية خفيفة"]:
+		normalized = "stubble"
+	elif normalized in ["short", "قصيرة", "لحية قصيرة"]:
+		normalized = "short"
+	elif normalized in ["full", "كاملة", "لحية كاملة"]:
+		normalized = "full"
+	elif normalized in ["goatee", "سكسوكة"]:
+		normalized = "goatee"
+	elif normalized in ["mustache", "شارب", "شنب"]:
+		normalized = "mustache"
+	else:
+		normalized = "none"
+	appearance_profile["beard_style"] = normalized
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if is_instance_valid(skeleton):
+		_apply_facial_hair(skeleton, _resolve_hair_color(str(appearance_profile.get("beard_color", appearance_profile.get("hair_color", "black")))))
 
-func _add_hair_capsule(piece_name: String, at: Vector3, radius: float, height: float, mat: Material) -> void:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
-	var instance := MeshInstance3D.new()
-	instance.name = piece_name
-	instance.mesh = mesh
-	instance.position = at
-	instance.material_override = mat
-	hairstyle_attachment.add_child(instance)
-	hairstyle_mesh_count += 1
+func set_beard_color(color_id: String) -> void:
+	appearance_profile["beard_color"] = color_id
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if is_instance_valid(skeleton):
+		_apply_facial_hair(skeleton, _resolve_hair_color(color_id))
+
+func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
+	# Facial hair must be authored strand/mesh geometry, not overlapping
+	# primitive spheres. Keep the style request in the profile, and report it
+	# pending until a real beard asset is attached to the Adam source character.
+	if is_instance_valid(facial_hair_attachment):
+		facial_hair_attachment.queue_free()
+	facial_hair_attachment = null
+	facial_hair_mesh_count = 0
+	var gender := str(appearance_profile.get("gender", appearance_profile.get("appearance", "male"))).to_lower()
+	if gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
+		return
+	if not is_instance_valid(imported_model):
+		return
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		var part_name := mesh_node.name.to_lower()
+		if "beard" in part_name or "mustache" in part_name or "moustache" in part_name:
+			facial_hair_mesh_count += 1
+			_apply_pbr_tint(mesh_node, color)
 
 func get_character_status() -> Dictionary:
 	var skeleton_count := 0
@@ -711,22 +1124,47 @@ func get_character_status() -> Dictionary:
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
+	var rig_status := "verified_163_bone" if is_instance_valid(imported_model) else "unverified_fallback"
+	if is_female_character and not is_instance_valid(imported_model):
+		rig_status = "pending_miyar_163_bone_base"
 	return {
 		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
+		"rig_status": rig_status,
+		"gender": "female" if is_female_character else "male",
 		"model_path": selected_model_path,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
 		"mesh_instance_count": mesh_count,
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
-		"facial_controls_complete": facial_control_bones.size() == 6,
+		"facial_controls_complete": facial_control_bones.has("head") and facial_control_bones.has("jaw") and facial_control_bones.has("eye.L") and facial_control_bones.has("eye.R") and (not is_female_character or (facial_control_bones.has("brow.L") and facial_control_bones.has("brow.R"))),
+		"facial_motion_driver": "mayar" if is_instance_valid(mayar_facial_controller) else ("adam" if is_instance_valid(adam_facial_controller) else "none"),
+		"facial_motion_bone_count": mayar_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(mayar_facial_controller) else (adam_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(adam_facial_controller) else 0),
+		"mayar_idle_motion_ready": is_instance_valid(mayar_idle_controller) and bool(mayar_idle_controller.get("_initialized")),
+		"mayar_facial_motion_ready": is_instance_valid(mayar_facial_controller) and bool(mayar_facial_controller.get("_initialized")),
+		"eye_mesh_count": eye_mesh_count,
+		"eye_color_asset_status": "authored_eye_meshes_found" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
 		"hair_style": hair_style,
 		"hairstyle_mesh_count": hairstyle_mesh_count,
+		"beard_style": str(appearance_profile.get("beard_style", "none")),
+		"facial_hair_mesh_count": facial_hair_mesh_count,
+		"facial_hair_asset_status": "authored_meshes_found" if facial_hair_mesh_count > 0 else "pending_real_beard_asset",
+		"hair_asset_status": "authored_meshes_found" if hairstyle_mesh_count > 0 else "pending_real_hair_asset",
+		"outfit_mesh_count": outfit_mesh_count,
+		"outfit_asset_status": "authored_clothing_found" if outfit_mesh_count > 0 else "pending_real_clothing_asset",
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
-		"activity": current_activity
+		"activity": current_activity,
+		"age_group": age_group,
+		"age_variant_status": "master_163_bone_base" if age_group == "adult" else age_mesh_variant_status,
+		"age_variant_mesh_count": age_mesh_variant_mesh_count,
+		"age_variant_asset_status": "procedural_vertex_deformation_pending_artist_sculpt_review" if age_group != "adult" and age_mesh_variant_mesh_count > 0 else ("not_applicable" if age_group == "adult" else "age_mesh_derivation_failed"),
+		"body_type": body_type,
+		"body_variant_status": "master_base_profile_scale_pending_sculpted_mesh",
+		"height_type": height_type,
+		"runtime_scale": imported_model.scale if is_instance_valid(imported_model) else Vector3.ONE
 	}
 
 func _collect_skeleton_nodes(root: Node) -> Array[Node]:

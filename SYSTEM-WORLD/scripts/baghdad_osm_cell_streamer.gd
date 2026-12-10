@@ -254,6 +254,11 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 			continue
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# Build collision triangles from the same CPU-side polygon data. Calling
+		# mesh.get_faces() for every OSM building asks the headless renderer to
+		# enumerate ArrayMesh surfaces and produces thousands of null-storage
+		# errors even though the source mesh RID is valid.
+		var collision_faces := PackedVector3Array()
 		for index in range(ring.size()):
 			var next_index := (index + 1) % ring.size()
 			var p0 := ring[index]
@@ -264,17 +269,18 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 			var top1 := base1 + Vector3.UP * height
 			_add_triangle(surface, base0, top0, base1)
 			_add_triangle(surface, base1, top0, top1)
+			_append_collision_triangle(collision_faces, base0, top0, base1)
+			_append_collision_triangle(collision_faces, base1, top0, top1)
 		var triangulation := Geometry2D.triangulate_polygon(ring)
 		for index in range(0, triangulation.size(), 3):
 			var p0 := ring[triangulation[index]]
 			var p1 := ring[triangulation[index + 1]]
 			var p2 := ring[triangulation[index + 2]]
-			_add_triangle(
-				surface,
-				Vector3(p0.x, _terrain_height(p0) + height, p0.y),
-				Vector3(p1.x, _terrain_height(p1) + height, p1.y),
-				Vector3(p2.x, _terrain_height(p2) + height, p2.y)
-			)
+			var roof_a := Vector3(p0.x, _terrain_height(p0) + height, p0.y)
+			var roof_b := Vector3(p1.x, _terrain_height(p1) + height, p1.y)
+			var roof_c := Vector3(p2.x, _terrain_height(p2) + height, p2.y)
+			_add_triangle(surface, roof_a, roof_b, roof_c)
+			_append_collision_triangle(collision_faces, roof_a, roof_b, roof_c)
 		surface.generate_normals()
 		var mesh := _commit_surface_tool_if_valid(surface)
 		if mesh == null:
@@ -316,7 +322,7 @@ func _build_building_feature(parent: Node3D, feature: Dictionary, road_features:
 		body.set_meta("system_display_name", _building_display_name(kind, tags))
 		body.set_meta("system_interaction_prompt", "استكشاف معلومات المبنى")
 		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(mesh.get_faces())
+		shape.set_faces(collision_faces)
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
 		body.add_child(collision)
@@ -933,6 +939,12 @@ func _commit_surface_tool_if_valid(surface: SurfaceTool) -> ArrayMesh:
 	if not mesh.get_rid().is_valid():
 		return null
 	return mesh
+
+
+func _append_collision_triangle(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3) -> void:
+	faces.append(a)
+	faces.append(b)
+	faces.append(c)
 
 
 func _add_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:

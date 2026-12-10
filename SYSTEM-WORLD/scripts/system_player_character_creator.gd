@@ -9,6 +9,9 @@ var profile: Dictionary = {}
 var selectors: Dictionary = {}
 var creator_panel: PanelContainer
 var status_label: Label
+var reference_dialog: FileDialog
+var reference_status_label: Label
+var visual_status_label: Label
 
 
 func setup(runtime_node: Node) -> void:
@@ -53,14 +56,24 @@ func _build_interface() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
 
+	_add_reference_photo_picker(column)
 	_add_selector(column, "الجنس", "gender",
 		["male", "female"], ["ذكر", "أنثى"])
+	var gender_option: OptionButton = selectors["gender"]
+	gender_option.item_selected.connect(_on_gender_selected)
+
+	_add_selector(column, "الفئة العمرية", "age_group",
+		["adult", "elder"], ["بالغ", "كبير السن"])
+	_add_body_type_selector(column)
 	_add_selector(column, "قصة الشعر", "hair_style",
 		["short", "medium", "long", "curly", "braided", "ponytail", "bun", "bob", "pixie", "spiky"],
 		["قصير", "متوسط", "طويل", "مجعد", "ضفائر", "ذيل حصان", "كعكة", "بوب", "قصير جداً", "شائك"])
 	_add_selector(column, "لون الشعر", "hair_color",
 		["black", "brown", "blonde", "white", "silver", "red", "blue", "purple", "green"],
 		["أسود", "بني", "أشقر", "أبيض", "فضي", "أحمر", "أزرق", "بنفسجي", "أخضر"])
+	_add_selector(column, "اللحية والشارب", "beard_style",
+		["none", "stubble", "short", "full", "goatee", "mustache"],
+		["بدون", "لحية خفيفة", "لحية قصيرة", "لحية كاملة", "سكسوكة", "شارب فقط"])
 	_add_selector(column, "لون البشرة", "skin_tone",
 		["fair", "olive", "tan", "dark"],
 		["فاتح", "قمحي", "برونزي", "داكن"])
@@ -70,9 +83,6 @@ func _build_interface() -> void:
 	_add_selector(column, "شكل الوجه", "face_shape",
 		["balanced", "sharp", "soft", "wide", "long", "round", "heart"],
 		["متوازن", "حاد", "ناعم", "عريض", "طويل", "مستدير", "قلبي"])
-	_add_selector(column, "بنية الجسم", "body_type",
-		["slim", "average", "athletic", "heavy", "muscular"],
-		["نحيف", "متوسط", "رياضي", "ممتلئ", "عضلي"])
 	_add_selector(column, "الطول", "height_type",
 		["short", "average", "tall"],
 		["قصير", "متوسط", "طويل"])
@@ -82,11 +92,90 @@ func _build_interface() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(status_label)
 
+	visual_status_label = Label.new()
+	visual_status_label.text = "حالة تفاصيل المجسم ستظهر بعد تطبيق الشخصية."
+	visual_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(visual_status_label)
+
 	var apply_button := Button.new()
 	apply_button.text = "حفظ وتطبيق المظهر"
 	apply_button.custom_minimum_size = Vector2(0, 44)
 	column.add_child(apply_button)
 	apply_button.pressed.connect(_apply_profile)
+
+
+func _add_reference_photo_picker(parent: VBoxContainer) -> void:
+	var field := VBoxContainer.new()
+	parent.add_child(field)
+	var label := Label.new()
+	label.text = "صورة مرجعية لملامح الشخصية (اختياري)"
+	field.add_child(label)
+	var choose_button := Button.new()
+	choose_button.text = "اختيار صورة من الجهاز"
+	choose_button.custom_minimum_size = Vector2(0, 42)
+	field.add_child(choose_button)
+	choose_button.pressed.connect(_open_reference_photo_picker)
+	reference_status_label = Label.new()
+	reference_status_label.text = "يمكن اختيار صورة لك أو صورة مرجعية لشخصية تحبها."
+	reference_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	field.add_child(reference_status_label)
+
+	reference_dialog = FileDialog.new()
+	reference_dialog.title = "اختيار صورة مرجعية"
+	reference_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	reference_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	reference_dialog.filters = PackedStringArray([
+		"*.png ; PNG",
+		"*.jpg, *.jpeg ; JPEG",
+		"*.webp ; WebP"
+	])
+	reference_dialog.file_selected.connect(_on_reference_photo_selected)
+	add_child(reference_dialog)
+
+
+func _open_reference_photo_picker() -> void:
+	if is_instance_valid(reference_dialog):
+		reference_dialog.popup_centered_ratio(0.86)
+
+
+func _on_reference_photo_selected(source_path: String) -> void:
+	var source_image := Image.load_from_file(source_path)
+	if source_image == null or source_image.is_empty():
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر قراءة الصورة؛ اختَر PNG أو JPG أو WebP صالحة."
+		return
+	if source_image.get_width() < 128 or source_image.get_height() < 128:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "الصورة صغيرة جداً؛ اختَر صورة أوضح."
+		return
+	var extension := source_path.get_extension().to_lower()
+	if extension not in ["png", "jpg", "jpeg", "webp"]:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "صيغة الصورة غير مدعومة."
+		return
+	var directory := "user://character_reference"
+	var absolute_directory := ProjectSettings.globalize_path(directory)
+	if DirAccess.make_dir_recursive_absolute(absolute_directory) != OK and not DirAccess.dir_exists_absolute(absolute_directory):
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر إنشاء مجلد الصورة على الجهاز."
+		return
+	var destination := directory + "/player_reference." + extension
+	var bytes := FileAccess.get_file_as_bytes(source_path)
+	if bytes.is_empty():
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر قراءة بيانات الصورة."
+		return
+	var output := FileAccess.open(destination, FileAccess.WRITE)
+	if output == null:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر حفظ الصورة داخل ملفات اللعبة."
+		return
+	output.store_buffer(bytes)
+	output.close()
+	profile["reference_image_path"] = destination
+	profile["reference_image_status"] = "reference_saved_local_reconstruction_pending"
+	if is_instance_valid(reference_status_label):
+		reference_status_label.text = "حُفظت الصورة محلياً كمرجع. تحويلها إلى ملامح ثلاثية الأبعاد ما زال يحتاج نظام إعادة بناء وربطاً بالمجسم؛ لم نعتبره مكتملاً بعد."
 
 
 func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
@@ -115,6 +204,52 @@ func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
 	selectors[profile_key] = option
 
 
+func _add_body_type_selector(parent: VBoxContainer) -> void:
+	var field := VBoxContainer.new()
+	parent.add_child(field)
+
+	var label := Label.new()
+	label.text = "نوع الجسم"
+	field.add_child(label)
+
+	var option := OptionButton.new()
+	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_child(option)
+	selectors["body_type"] = option
+	_refresh_body_type_selector()
+
+
+func _refresh_body_type_selector() -> void:
+	var option := selectors.get("body_type") as OptionButton
+	if not is_instance_valid(option):
+		return
+	var gender_option := selectors.get("gender") as OptionButton
+	var gender := "male"
+	if is_instance_valid(gender_option) and gender_option.selected >= 0:
+		gender = str(gender_option.get_item_metadata(gender_option.selected))
+	var values: Array
+	var labels: Array
+	if gender == "female":
+		values = ["athletic", "average", "curvy"]
+		labels = ["رياضي", "متوسط", "ممتلئ"]
+	else:
+		values = ["slim", "muscular", "large"]
+		labels = ["نحيف", "عضلي", "ضخم"]
+	var current_value := str(profile.get("body_type", values[0]))
+	option.clear()
+	var selected_index := 0
+	for index in range(values.size()):
+		option.add_item(str(labels[index]))
+		option.set_item_metadata(index, values[index])
+		if str(values[index]) == current_value:
+			selected_index = index
+	option.select(selected_index)
+
+
+func _on_gender_selected(_index: int) -> void:
+	_refresh_body_type_selector()
+
+
 func _toggle_panel() -> void:
 	if is_instance_valid(creator_panel):
 		creator_panel.visible = not creator_panel.visible
@@ -124,12 +259,37 @@ func _apply_profile() -> void:
 	if not is_instance_valid(runtime):
 		return
 	for profile_key in selectors.keys():
-		var option: OptionButton = selectors[profile_key]
-		if option.selected >= 0:
+		var option := selectors[profile_key] as OptionButton
+		if is_instance_valid(option) and option.selected >= 0:
 			profile[profile_key] = option.get_item_metadata(option.selected)
-	profile["age_group"] = "adult"
-	profile["age"] = maxi(18, int(profile.get("age", 25)))
+
+	var selected_age_group := str(profile.get("age_group", "adult"))
+	if selected_age_group == "elder":
+		profile["age_group"] = "elder"
+		profile["age"] = clampi(int(profile.get("age", 68)), 60, 100)
+	else:
+		profile["age_group"] = "adult"
+		profile["age"] = clampi(int(profile.get("age", 32)), 18, 59)
 	profile["job"] = "hunter"
+	if str(profile.get("gender", "male")) == "female":
+		profile["beard_style"] = "none"
 	profile["is_player_character"] = true
 	runtime.call("apply_player_appearance", profile, true)
-	status_label.text = "تم تطبيق المظهر وحفظه على هذا الجهاز"
+	status_label.text = "تم تطبيق خيارات الملف وحفظها محلياً؛ تفاصيل الأصول تُعرض أدناه."
+	_refresh_visual_status()
+
+
+func _refresh_visual_status() -> void:
+	if not is_instance_valid(visual_status_label) or not is_instance_valid(runtime):
+		return
+	var model := runtime.get("player_mesh") as Node
+	if not is_instance_valid(model) or not model.has_method("get_character_status"):
+		visual_status_label.text = "حالة المجسم غير متاحة حالياً."
+		return
+	var status: Dictionary = model.call("get_character_status")
+	var rig_text := "163 عظمة مؤكدة" if str(status.get("rig_status", "")) == "verified_163_bone" else "هيكل 163 عظمة لم يُؤكد بعد"
+	var hair_text := "موجود" if str(status.get("hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات الشعر الواقعية"
+	var beard_text := "موجود" if str(status.get("facial_hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات اللحية والشارب"
+	var outfit_text := "موجود" if str(status.get("outfit_asset_status", "")) == "authored_clothing_found" else "قيد تجهيز مجسمات الملابس والأزياء"
+	var eyes_text := "موجودة" if str(status.get("eye_color_asset_status", "")) == "authored_eye_meshes_found" else "مجسمات العين الواقعية قيد المراجعة"
+	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, hair_text, beard_text, eyes_text, outfit_text]

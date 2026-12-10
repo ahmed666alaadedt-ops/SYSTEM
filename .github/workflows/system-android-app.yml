@@ -69,14 +69,10 @@ jobs:
           fi
           test -s "$RAW_DIR/system_intro.mp4"
 
-          if [[ -f "$NODPI_DIR/system_launcher_icon-2.png" ]]; then
-            mv "$NODPI_DIR/system_launcher_icon-2.png" "$NODPI_DIR/system_launcher_icon_2.png"
-          fi
-          if [[ -f "$DRAWABLE_DIR/system_launcher_icon-4.png" ]]; then
-            mv "$DRAWABLE_DIR/system_launcher_icon-4.png" "$DRAWABLE_DIR/system_launcher_icon_4.png"
-          fi
-
           cp "SYSTEM-WORLD-3D/assets/1000220666-1.png" "$NODPI_DIR/system_launcher_icon_3d.png"
+          # Enforce the exact user-approved launcher icon and intro video.
+          printf "%s  %s\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "SYSTEM-WORLD-3D/assets/1000220666-1.png" | sha256sum --check --status
+          printf "%s  %s\n" "c7d52a92b274ec300e6f7998528a611c6a4effb390daac8ea6a09e93bc2300b2" "$RAW_DIR/system_intro.mp4" | sha256sum --check --status
           cp "SYSTEM-WORLD-3D/assets/ui/file_0000000053f081f4ab5d3e27245ce7a9.png" "$NODPI_DIR/system_home_background.png"
 
       - name: Verify launcher icon, intro and Miyar home assets
@@ -84,14 +80,21 @@ jobs:
         run: |
           set -euo pipefail
           test -f app/src/main/AndroidManifest.xml
+          # Android 8-12 use the two-layer adaptive icon; Android 13+ adds the monochrome layer in v33.
           test -f app/src/main/res/mipmap-anydpi-v26/ic_system.xml
-          test -f app/src/main/res/drawable/ic_system_foreground.xml
+          test -f app/src/main/res/mipmap-anydpi-v33/ic_system.xml
+          test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
+          printf "%s  %s\\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png" | sha256sum --check --status
+          grep -q '<foreground android:drawable="@drawable/system_launcher_icon_3d"' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
+          grep -q '<foreground android:drawable="@drawable/system_launcher_icon_3d"' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
+          ! grep -q 'monochrome\|ic_system_foreground\|ic_system_monochrome' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           test -s app/src/main/res/raw/system_intro.mp4
           test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'system_launcher_icon_3d' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
+          grep -q 'SystemCompanion3DPreview' app/src/main/java/com/system/irtqaa/SystemMiyarWelcomeCard.kt
           grep -q 'R.raw.system_intro' app/src/main/java/com/system/irtqaa/SystemStartup.kt
 
       - name: Download Godot 4.3 editor for embedded runtime
@@ -132,6 +135,11 @@ jobs:
           test -s "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
+          # Verify the exact approved media survived Android resource packaging.
+          unzip -p "$APK" res/raw/system_intro.mp4 > "$RUNNER_TEMP/system_intro.apk.mp4"
+          unzip -p "$APK" res/drawable-nodpi-v4/system_launcher_icon_3d.png > "$RUNNER_TEMP/system_icon.apk.png"
+          printf "%s  %s\n" "c7d52a92b274ec300e6f7998528a611c6a4effb390daac8ea6a09e93bc2300b2" "$RUNNER_TEMP/system_intro.apk.mp4" | sha256sum --check --status
+          printf "%s  %s\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "$RUNNER_TEMP/system_icon.apk.png" | sha256sum --check --status
         # Artifact upload is kept as a separate step for a clear CI result.
 
       - name: Upload native SYSTEM APK
