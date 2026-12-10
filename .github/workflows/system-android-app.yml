@@ -94,7 +94,7 @@ jobs:
           # Validate that the intro contains a decodable video stream before packaging.
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 app/src/main/res/raw/system_intro.mp4 | grep -Eq '^[^,]+,[1-9][0-9]*,[1-9][0-9]*
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 app/src/main/res/raw/system_intro.mp4 | grep -Eq '^[^,]+,[1-9][0-9]*,[1-9][0-9]*'
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
