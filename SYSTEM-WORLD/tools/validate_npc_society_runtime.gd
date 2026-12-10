@@ -110,3 +110,13 @@ func _run_validation() -> void:
 func _fail(reason: String) -> void:
 	push_error("SYSTEM NPC SOCIETY RUNTIME VALIDATION FAILED: " + reason)
 	quit(1)
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
