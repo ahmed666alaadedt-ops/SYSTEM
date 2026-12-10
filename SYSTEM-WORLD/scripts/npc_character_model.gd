@@ -32,9 +32,14 @@ var facial_hair_mesh_count := 0
 var is_player_character := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
-	name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	appearance_profile = profile.duplicate(true)
 	is_player_character = bool(profile.get("is_player_character", false))
+	# Keep the stable child name expected by the player creator, runtime
+	# validators, and world systems. NPC visuals may use a descriptive name.
+	if is_player_character:
+		name = "PlayerCharacterVisual"
+	else:
+		name = "NPCCharacter_" + str(profile.get("name", "Resident")).replace(" ", "_")
 	hair_style = _normalize_hair_style(str(profile.get("hair_style", "short")))
 	var gender_text := str(profile.get("gender", profile.get("appearance", ""))).to_lower()
 	var is_female := gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
