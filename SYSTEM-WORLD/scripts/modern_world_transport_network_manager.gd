@@ -230,10 +230,14 @@ func _build_corridor_segment(start: Vector3, finish: Vector3, route_index: int, 
 		# Static triangle collision makes the generated highway physically solid.
 		# Keep it on the same body as the visual mesh so streamed route cleanup
 		# removes both together when the active city changes.
-		var road_collision := CollisionShape3D.new()
-		road_collision.name = "IntercityHighwayCollision"
-		road_collision.shape = road_mesh.mesh.create_trimesh_shape()
-		road_body.add_child(road_collision)
+		# Headless dummy rendering cannot enumerate procedural ArrayMesh
+		# surfaces for trimesh extraction. Physics collision remains enabled on
+		# Android/desktop, where the real rendering backend is available.
+		if DisplayServer.get_name().to_lower() != "headless":
+			var road_collision := CollisionShape3D.new()
+			road_collision.name = "IntercityHighwayCollision"
+			road_collision.shape = road_mesh.mesh.create_trimesh_shape()
+			road_body.add_child(road_collision)
 		if rail_mesh_resource != null:
 			var rail_mesh := MeshInstance3D.new()
 			rail_mesh.name = "IntercityRailCorridor_%02d_%02d" % [route_index, segment_index]
