@@ -28,8 +28,8 @@ func _build_stage() -> void:
 	camera.position = Vector3(0.0, 1.55, 5.0)
 	camera.fov = 38.0
 	camera.current = true
-	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	add_child(camera)
+	camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
 
 	var key_light := DirectionalLight3D.new()
 	key_light.name = "CompanionPreviewKeyLight"
