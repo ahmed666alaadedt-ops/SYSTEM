@@ -172,34 +172,52 @@ func _run_validation() -> void:
 		await process_frame
 
 	# Female avatars must resolve only to Mayar's approved 163-bone base.
-	# If the original asset is not yet present, the loader must expose that
-	# blocker explicitly and must never borrow Adam's male rig or a legacy GLB.
-	var female_avatar := avatar_script.new() as Node3D
-	if female_avatar == null:
-		_fail("Shared avatar loader did not instantiate for the female profile")
-		return
-	root.add_child(female_avatar)
-	female_avatar.call("configure", {"gender": "female", "age": 32, "age_group": "adult", "body_type": "athletic"}, 1)
-	await process_frame
-	var female_status: Dictionary = female_avatar.call("get_character_status")
-	var female_imported := female_avatar.get("imported_model") as Node3D
-	if FileAccess.file_exists("res://assets/characters/ميار_base_female.glb"):
-		var female_rig := _find_skeleton(female_imported) if is_instance_valid(female_imported) else null
-		if female_rig == null or female_rig.get_bone_count() != 163:
-			_fail("Mayar female base exists but did not load as a 163-bone rig")
+	# Exercise adult, elder and child female profiles independently. If Mayar's
+	# original asset is absent, each profile must stay on the safe fallback and
+	# explicitly report the pending female master rig; it must never borrow
+	# Adam's male rig or load a legacy 45-bone GLB.
+	var female_presets := [
+		{"key": "adult_female", "profile": {"gender": "female", "age": 32, "age_group": "adult", "body_type": "athletic"}},
+		{"key": "elder_female", "profile": {"gender": "female", "age": 70, "age_group": "elder", "body_type": "average"}},
+		{"key": "child_female", "profile": {"gender": "female", "age": 10, "age_group": "child", "body_type": "average"}}
+	]
+	var has_mayar_base := FileAccess.file_exists("res://assets/characters/ميار_base_female.glb")
+	for female_preset in female_presets:
+		var female_avatar := avatar_script.new() as Node3D
+		if female_avatar == null:
+			_fail("Shared avatar loader did not instantiate for " + str(female_preset["key"]))
 			return
-		if str(female_status.get("rig_status", "")) != "verified_163_bone":
-			_fail("Mayar female base was loaded without verified rig status")
+		root.add_child(female_avatar)
+		female_avatar.call("configure", female_preset["profile"], 1)
+		await process_frame
+		var female_status: Dictionary = female_avatar.call("get_character_status")
+		var female_imported := female_avatar.get("imported_model") as Node3D
+		if str(female_status.get("gender", "")) != "female":
+			_fail("Female gender was not preserved by shared avatar loader: " + str(female_preset["key"]))
 			return
-	else:
-		if is_instance_valid(female_imported):
-			_fail("Female avatar silently loaded a substitute model while Mayar's approved base is absent")
+		if str(female_status.get("age_group", "")) != str(female_preset["profile"]["age_group"]):
+			_fail("Female age group was not preserved: " + str(female_preset["key"]))
 			return
-		if str(female_status.get("rig_status", "")) != "pending_miyar_163_bone_base":
-			_fail("Missing Mayar female base was not clearly reported as pending")
-			return
-	female_avatar.queue_free()
-	await process_frame
+		if has_mayar_base:
+			var female_rig := _find_skeleton(female_imported) if is_instance_valid(female_imported) else null
+			if female_rig == null or female_rig.get_bone_count() != 163:
+				_fail("Mayar female base exists but did not load as a 163-bone rig: " + str(female_preset["key"]))
+				return
+			if str(female_status.get("rig_status", "")) != "verified_163_bone":
+				_fail("Mayar female base was loaded without verified rig status: " + str(female_preset["key"]))
+				return
+		else:
+			if is_instance_valid(female_imported):
+				_fail("Female avatar silently loaded a substitute model while Mayar's approved base is absent: " + str(female_preset["key"]))
+				return
+			if str(female_status.get("rig_status", "")) != "pending_miyar_163_bone_base":
+				_fail("Missing Mayar female base was not clearly reported as pending: " + str(female_preset["key"]))
+				return
+			if not is_instance_valid(female_avatar.get("fallback_model")):
+				_fail("Female safe fallback was not created while Mayar's base is pending: " + str(female_preset["key"]))
+				return
+		female_avatar.queue_free()
+		await process_frame
 
 	var slim_scale: Vector3 = preset_scales["adult_slim"]
 	var muscular_scale: Vector3 = preset_scales["adult_muscular"]
