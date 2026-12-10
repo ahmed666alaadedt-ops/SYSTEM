@@ -32,8 +32,12 @@ const FACIAL_BONES := [
 var _initialized := false
 
 func _ready() -> void:
-	# Wait until the imported character hierarchy has completed attachment.
-	call_deferred("_initialize_driver")
+	# The shared character loader binds the verified rig before attachment.
+	# Initialize synchronously in that case to avoid a deferred null-rig race.
+	if is_instance_valid(skeleton):
+		_initialize_driver()
+	else:
+		call_deferred("_initialize_driver")
 
 
 func bind_skeleton(value: Skeleton3D) -> void:
