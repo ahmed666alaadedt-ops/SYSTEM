@@ -165,6 +165,36 @@ func _run_validation() -> void:
 		avatar.queue_free()
 		await process_frame
 
+	# Female avatars must resolve only to Mayar's approved 163-bone base.
+	# If the original asset is not yet present, the loader must expose that
+	# blocker explicitly and must never borrow Adam's male rig or a legacy GLB.
+	var female_avatar := avatar_script.new() as Node3D
+	if female_avatar == null:
+		_fail("Shared avatar loader did not instantiate for the female profile")
+		return
+	root.add_child(female_avatar)
+	female_avatar.call("configure", {"gender": "female", "age": 32, "age_group": "adult", "body_type": "athletic"}, 1)
+	await process_frame
+	var female_status: Dictionary = female_avatar.call("get_character_status")
+	var female_imported := female_avatar.get("imported_model") as Node3D
+	if FileAccess.file_exists("res://assets/characters/ميار_base_female.glb"):
+		var female_rig := _find_skeleton(female_imported) if is_instance_valid(female_imported) else null
+		if female_rig == null or female_rig.get_bone_count() != 163:
+			_fail("Mayar female base exists but did not load as a 163-bone rig")
+			return
+		if str(female_status.get("rig_status", "")) != "verified_163_bone":
+			_fail("Mayar female base was loaded without verified rig status")
+			return
+	else:
+		if is_instance_valid(female_imported):
+			_fail("Female avatar silently loaded a substitute model while Mayar's approved base is absent")
+			return
+		if str(female_status.get("rig_status", "")) != "pending_miyar_163_bone_base":
+			_fail("Missing Mayar female base was not clearly reported as pending")
+			return
+	female_avatar.queue_free()
+	await process_frame
+
 	var slim_scale: Vector3 = preset_scales["adult_slim"]
 	var muscular_scale: Vector3 = preset_scales["adult_muscular"]
 	var elder_scale: Vector3 = preset_scales["elder"]
