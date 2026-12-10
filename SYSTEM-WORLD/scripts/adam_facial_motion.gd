@@ -73,6 +73,14 @@ func get_expression() -> StringName:
 	return _expression
 
 
+func is_talking() -> bool:
+	return _talking
+
+
+func get_eye_direction() -> Vector2:
+	return _eye_direction
+
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(skeleton):
 		set_process(false)
