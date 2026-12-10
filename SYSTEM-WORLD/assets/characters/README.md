@@ -56,12 +56,13 @@ Validation: Godot project import, script parsing, missing-resource scan, and hea
 - Facial realism, hair/beard, clothing, combat equipment, animation clips, Godot visual review, and Android device testing are not yet complete. Do not treat this base mesh as a finished Adam character.
 
 
-## Adam 163-joint runtime motion scaffold (2026-12-10)
+## Adam 163-joint player/NPC master runtime (2026-12-10)
 
 - Added `scripts/adam_163_rig_controller.gd`, a procedural runtime pose controller mapped to the original Adam rig's verified bone names. It currently provides idle breathing, walk, run, attack, defend, jump and talking pose patterns.
-- The NPC loader can opt into the original Adam base through the profile field `model_base: "adam"`. This is deliberately opt-in: existing NPC assets and default model selection are unchanged until the Adam visual/wardrobe pass is accepted.
+- The canonical playable male avatar and male NPC population both use the same `adam_base_male.glb` master through `npc_character_model.gd`; player profiles are marked `is_player_character=true` so player combat remains enabled while civilian NPCs remain non-combatants.
+- Player appearance selections are applied through the existing creator and saved locally. Male NPC appearance variation is seeded from each resident identity and uses the same shared appearance loader.
 - The controller activates only for a model with exactly 163 bones and no embedded AnimationPlayer. It is a functional motion scaffold, not a set of polished authored mocap clips.
-- The original Adam source still has no embedded animation clips, and this code change does not add hair, beard, clothing, combat gear, or final face detailing. Exact-head Godot validation and visual/device review are still required.
+- The original Adam source still has no embedded animation clips. The runtime now has initial procedural hairstyle and beard/moustache options, but strand-groomed hair/beard, clothing, combat gear, final face detailing, and visual/device review are still required.
 
 
 ## 163-bone-only NPC runtime policy (2026-12-10)
