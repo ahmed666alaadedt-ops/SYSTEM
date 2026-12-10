@@ -51,6 +51,11 @@ func _run_validation() -> void:
 	# Read the authoritative player reference from main.gd. A recursive name
 	# search can match unrelated scene nodes also named "Player" before the
 	# actual playable actor, producing a false missing-visual failure.
+	var avatar_script := load("res://scripts/npc_character_model.gd") as Script
+	if avatar_script == null:
+		_fail("Shared NPC/player avatar loader could not be loaded for body preset checks")
+		return
+
 	var player_actor := scene.get("player") as CharacterBody3D
 	if not is_instance_valid(player_actor):
 		_fail("Main scene did not expose its initialized playable player actor")
@@ -139,10 +144,6 @@ func _run_validation() -> void:
 	# Exercise independent body/age presets through the exact shared loader used
 	# by player avatars and visible NPCs. These are runtime scale presets only;
 	# dedicated sculpted elder/child meshes remain a separate completion gate.
-	var avatar_script := load("res://scripts/npc_character_model.gd") as Script
-	if avatar_script == null:
-		_fail("Shared NPC/player avatar loader could not be loaded for body preset checks")
-		return
 	var preset_scales: Dictionary = {}
 	var preset_profiles := [
 		{"key": "adult_slim", "profile": {"gender": "male", "age": 35, "age_group": "adult", "body_type": "slim", "height_type": "average"}},
