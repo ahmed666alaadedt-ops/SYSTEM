@@ -79,7 +79,9 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_child_character_safety.gd > "$RUNNER_TEMP/child-character-safety.log" 2>&1
           godot_status=$?
           grep -E "SYSTEM NPC QA PASS|SYSTEM CHILD QA TRANSIENT|SCRIPT ERROR|Parse Error|ERROR:|WARNING:" "$RUNNER_TEMP/child-character-safety.log" | tail -n 80 || true
-          if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          echo "Child QA dummy-renderer mesh errors: $(grep -c 'ERROR: Parameter \"m\" is null' "$RUNNER_TEMP/child-character-safety.log" || true)"
+          if grep -E "SCRIPT ERROR|Parse Error|SYSTEM CHILD QA TRANSIENT" "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
           exit "$godot_status"
 
       - name: Verify Mayar 163-bone integration in player and female NPC runtime
