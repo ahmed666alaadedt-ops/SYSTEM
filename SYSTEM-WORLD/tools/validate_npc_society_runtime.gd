@@ -181,9 +181,16 @@ func _run_validation() -> void:
 		if str(preset_status.get("age_group", "")) != str(preset["profile"]["age_group"]):
 			_fail("Age group was not preserved by shared avatar loader: " + str(preset["key"]))
 			return
-		var expected_age_status := "master_163_bone_base" if str(preset["profile"]["age_group"]) == "adult" else "dedicated_163_bone_age_mesh_pending"
+		var expected_age_status := "master_163_bone_base"
+		if str(preset["profile"]["age_group"]) == "child":
+			expected_age_status = "derived_skinned_mesh_child"
+		elif str(preset["profile"]["age_group"]) == "elder":
+			expected_age_status = "derived_skinned_mesh_elder"
 		if str(preset_status.get("age_variant_status", "")) != expected_age_status:
-			_fail("Dedicated age-mesh completion status was not reported accurately: " + str(preset["key"]))
+			_fail("Age-specific skinned mesh variant was not generated/reported accurately: " + str(preset["key"]))
+			return
+		if str(preset["profile"]["age_group"]) != "adult" and int(preset_status.get("age_variant_mesh_count", 0)) < 1:
+			_fail("Child/elder profile did not produce a distinct derived skinned mesh: " + str(preset["key"]))
 			return
 		if str(preset_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
 			_fail("Sculpted body-mesh status was not reported accurately: " + str(preset["key"]))
@@ -229,9 +236,16 @@ func _run_validation() -> void:
 		if str(female_status.get("age_group", "")) != str(female_preset["profile"]["age_group"]):
 			_fail("Female age group was not preserved: " + str(female_preset["key"]))
 			return
-		var expected_female_age_status := "master_163_bone_base" if str(female_preset["profile"]["age_group"]) == "adult" else "dedicated_163_bone_age_mesh_pending"
+		var expected_female_age_status := "master_163_bone_base"
+		if str(female_preset["profile"]["age_group"]) == "child":
+			expected_female_age_status = "derived_skinned_mesh_child"
+		elif str(female_preset["profile"]["age_group"]) == "elder":
+			expected_female_age_status = "derived_skinned_mesh_elder"
 		if str(female_status.get("age_variant_status", "")) != expected_female_age_status:
-			_fail("Female dedicated age-mesh completion status was not reported accurately: " + str(female_preset["key"]))
+			_fail("Female age-specific skinned mesh variant was not generated/reported accurately: " + str(female_preset["key"]))
+			return
+		if str(female_preset["profile"]["age_group"]) != "adult" and int(female_status.get("age_variant_mesh_count", 0)) < 1:
+			_fail("Female child/elder profile did not produce a distinct derived skinned mesh: " + str(female_preset["key"]))
 			return
 		if str(female_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
 			_fail("Female sculpted body-mesh status was not reported accurately: " + str(female_preset["key"]))
