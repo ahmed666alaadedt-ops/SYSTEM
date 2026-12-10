@@ -344,7 +344,7 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           mkdir -p "$RUNNER_TEMP/system-world-export"
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
+          "$GODOT" --headless --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" \
             "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
           test -s "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
