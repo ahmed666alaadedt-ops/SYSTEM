@@ -229,7 +229,7 @@ func _build_corridor_segment(start: Vector3, finish: Vector3, route_index: int, 
 		if rail_mesh_resource != null:
 			var rail_mesh := MeshInstance3D.new()
 			rail_mesh.name = "IntercityRailCorridor_%02d_%02d" % [route_index, segment_index]
-			rail_mesh.mesh = rail_mesh_resource
+				rail_mesh.mesh = rail_mesh_resource
 			rail_mesh.material_override = rail_material
 			rail_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(rail_mesh)
@@ -646,6 +646,7 @@ func _build_rural_access_roads() -> void:
 		var road_mesh := MeshInstance3D.new()
 		road_mesh.name = "RuralAccessRoad_" + village_name.replace(" ", "")
 		road_mesh.mesh = road_mesh_resource
+		road_mesh.material_override = road_material
 		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road_mesh)
 		if line_mesh_resource != null:
@@ -847,6 +848,7 @@ func _build_access_road(start: Vector3, finish: Vector3, road_name: String, half
 	var road_mesh := MeshInstance3D.new()
 	road_mesh.name = road_name
 	road_mesh.mesh = road_mesh_resource
+	road_mesh.material_override = road_material
 	road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(road_mesh)
 	if edge_mesh_resource != null:
