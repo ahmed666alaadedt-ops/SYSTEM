@@ -25,7 +25,8 @@ fun SystemMiyarWelcomeCard(
     onTalkClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Miyar and Adam are both permanent guides; neither is replaced based on player gender.\n    val world = SystemWorldThemeRuntime.currentWorld
+    // Miyar and Adam are both permanent guides; neither is replaced based on player gender.
+    val world = SystemWorldThemeRuntime.currentWorld
         ?: SystemWorldKind.MODERN_REALISTIC
 
     val accent = when (world) {
