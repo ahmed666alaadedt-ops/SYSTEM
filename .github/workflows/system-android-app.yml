@@ -77,13 +77,9 @@ jobs:
           fi
 
           cp "SYSTEM-WORLD-3D/assets/1000220666-1.png" "$NODPI_DIR/system_launcher_icon_3d.png"
-          # Enforce the exact user-approved launcher artwork.
+          # Enforce the exact user-approved launcher icon and intro video.
           printf "%s  %s\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "SYSTEM-WORLD-3D/assets/1000220666-1.png" | sha256sum --check --status
-          # Preserve the exact user-approved icon and intro media by content hash.
-          printf "%s  %s\n" \
-          printf "%s  %s\n" \
-            "c7d52a92b274ec300e6f7998528a611c6a4effb390daac8ea6a09e93bc2300b2" "$RAW_DIR/system_intro.mp4" \
-            | sha256sum --check --status
+          printf "%s  %s\n" "c7d52a92b274ec300e6f7998528a611c6a4effb390daac8ea6a09e93bc2300b2" "$RAW_DIR/system_intro.mp4" | sha256sum --check --status
           cp "SYSTEM-WORLD-3D/assets/ui/file_0000000053f081f4ab5d3e27245ce7a9.png" "$NODPI_DIR/system_home_background.png"
 
       - name: Verify launcher icon, intro and Miyar home assets
