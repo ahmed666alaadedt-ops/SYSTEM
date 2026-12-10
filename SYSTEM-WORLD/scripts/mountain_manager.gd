@@ -125,10 +125,18 @@ func _commit_surface_tool_if_valid(surface: SurfaceTool) -> ArrayMesh:
 	var arrays: Array = surface.commit_to_arrays()
 	if arrays.size() <= Mesh.ARRAY_VERTEX:
 		return null
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var raw_vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
+	if typeof(raw_vertices) != TYPE_PACKED_VECTOR3_ARRAY:
+		return null
+	var vertices: PackedVector3Array = raw_vertices
 	if vertices.size() < 3:
 		return null
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var raw_indices: Variant = arrays[Mesh.ARRAY_INDEX]
+	var indices := PackedInt32Array()
+	if typeof(raw_indices) == TYPE_PACKED_INT32_ARRAY:
+		indices = raw_indices
+	elif raw_indices != null:
+		return null
 	if not indices.is_empty():
 		if indices.size() < 3 or indices.size() % 3 != 0:
 			return null
