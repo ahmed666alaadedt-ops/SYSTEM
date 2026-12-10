@@ -1,6 +1,5 @@
 package com.system.irtqaa
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +41,7 @@ fun SystemMiyarWelcomeCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth().heightIn(min = 190.dp, max = 240.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 250.dp, max = 280.dp),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xE6101828)),
         elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
@@ -51,15 +49,18 @@ fun SystemMiyarWelcomeCard(
         Row(
             modifier = Modifier.fillMaxSize()
                 .background(Brush.linearGradient(background))
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.system_launcher_icon_3d),
-                contentDescription = "شعار SYSTEM الأصلي",
-                modifier = Modifier.size(82.dp)
-            )
+            // Replace the old static launcher-logo portrait with the live Godot 3D stage.
+            Box(
+                modifier = Modifier
+                    .width(142.dp)
+                    .height(220.dp)
+            ) {
+                SystemCompanion3DPreview(modifier = Modifier.fillMaxSize())
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -68,58 +69,53 @@ fun SystemMiyarWelcomeCard(
                 Text(
                     text = "مرشدا SYSTEM WORLD",
                     color = accent,
-                    fontSize = 20.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Black
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = "ميار  •  قائدة نقابة الصيادين",
                     color = Color.White,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "التسجيل والاختبارات والمهام ومكافآت الصيادين.",
                     color = Color(0xFFD7E2F0),
-                    fontSize = 12.sp
+                    fontSize = 10.sp
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = "آدم  •  قائد برج القوة",
                     color = Color.White,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "الطوابق والتحديات والرتب والجوائز.",
                     color = Color(0xFFD7E2F0),
-                    fontSize = 12.sp
+                    fontSize = 10.sp
                 )
-                Spacer(Modifier.height(10.dp))
-                Row(
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onExplainClick,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = Color.Black
+                    )
                 ) {
-                    Button(
-                        onClick = onExplainClick,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = accent,
-                            contentColor = Color.Black
-                        )
-                    ) {
-                        Text("تحدث مع ميار", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Button(
-                        onClick = onTalkClick,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF18364A),
-                            contentColor = accent
-                        )
-                    ) {
-                        Text("تحدث مع آدم", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text("تحدث مع ميار", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Button(
+                    onClick = onTalkClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF18364A),
+                        contentColor = accent
+                    )
+                ) {
+                    Text("تحدث مع آدم", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
