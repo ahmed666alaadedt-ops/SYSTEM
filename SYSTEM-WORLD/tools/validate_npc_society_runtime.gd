@@ -56,6 +56,47 @@ func _run_validation() -> void:
 		_fail("Shared NPC/player avatar loader could not be loaded for body preset checks")
 		return
 
+	# Validate the mobile creator exposes exactly three body choices per sex
+	# and keeps age independent from body type. Child avatars remain NPC-only.
+	var creator_script := load("res://scripts/system_player_character_creator.gd") as Script
+	if creator_script == null:
+		_fail("Player character creator script could not be loaded")
+		return
+	var creator := creator_script.new() as CanvasLayer
+	if creator == null:
+		_fail("Player character creator did not instantiate")
+		return
+	root.add_child(creator)
+	creator.call("setup", scene)
+	var creator_selectors: Dictionary = creator.get("selectors")
+	var gender_selector := creator_selectors.get("gender") as OptionButton
+	var age_selector := creator_selectors.get("age_group") as OptionButton
+	var body_selector := creator_selectors.get("body_type") as OptionButton
+	if not is_instance_valid(gender_selector) or not is_instance_valid(age_selector) or not is_instance_valid(body_selector):
+		_fail("Player creator is missing gender, age-group, or body-type selectors")
+		return
+	var age_values: Array[String] = []
+	for option_index in range(age_selector.item_count):
+		age_values.append(str(age_selector.get_item_metadata(option_index)))
+	if age_values != ["adult", "elder"]:
+		_fail("Player creator must expose adult/elder age choices without making child profiles playable")
+		return
+	var male_body_values: Array[String] = []
+	for option_index in range(body_selector.item_count):
+		male_body_values.append(str(body_selector.get_item_metadata(option_index)))
+	if male_body_values != ["slim", "muscular", "large"]:
+		_fail("Male player creator must expose slim, muscular, and large body presets")
+		return
+	gender_selector.select(1)
+	creator.call("_on_gender_selected", 1)
+	var female_body_values: Array[String] = []
+	for option_index in range(body_selector.item_count):
+		female_body_values.append(str(body_selector.get_item_metadata(option_index)))
+	if female_body_values != ["athletic", "average", "curvy"]:
+		_fail("Female player creator must expose athletic, medium, and curvy body presets")
+		return
+	creator.queue_free()
+
 	var player_actor := scene.get("player") as CharacterBody3D
 	if not is_instance_valid(player_actor):
 		_fail("Main scene did not expose its initialized playable player actor")
@@ -220,7 +261,7 @@ func _run_validation() -> void:
 		var imported_avatar := avatar.get("imported_model") as Node3D
 		var preset_rig := _find_skeleton(imported_avatar) if is_instance_valid(imported_avatar) else null
 		if preset_rig == null or preset_rig.get_bone_count() != 163:
-			_fail("Age/body preset did not retain Adam's 163-bone rig: " + str(preset["key"]))
+			_fail("Age/body preset did not retain its approved shared 163-bone master rig: " + str(preset["key"]))
 			return
 		var preset_status: Dictionary = avatar.call("get_character_status")
 		if str(preset_status.get("age_group", "")) != str(preset["profile"]["age_group"]):
