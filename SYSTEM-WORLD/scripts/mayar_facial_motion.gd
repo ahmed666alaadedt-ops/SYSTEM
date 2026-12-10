@@ -29,9 +29,30 @@ const FACIAL_BONES := [
 ]
 
 
+var _initialized := false
+
 func _ready() -> void:
-	if skeleton == null:
-		push_warning("MayarFacialMotion: Skeleton3D reference was not assigned.")
+	# Wait until the imported character hierarchy has completed attachment.
+	call_deferred("_initialize_driver")
+
+
+func bind_skeleton(value: Skeleton3D) -> void:
+	skeleton = value
+	_initialized = false
+	_bone_ids.clear()
+	_rest_rotations.clear()
+	call_deferred("_initialize_driver")
+
+
+func _initialize_driver() -> void:
+	if _initialized:
+		return
+	if not is_instance_valid(skeleton):
+		push_warning("MayarFacialMotion: Skeleton3D reference is still unavailable after scene attachment.")
+		set_process(false)
+		return
+	if skeleton.get_bone_count() != 163:
+		push_error("MayarFacialMotion: refusing non-163-bone skeleton.")
 		set_process(false)
 		return
 	for bone_name in FACIAL_BONES:
@@ -45,6 +66,8 @@ func _ready() -> void:
 		return
 	if _bone_ids.size() != FACIAL_BONES.size():
 		push_warning("MayarFacialMotion: expected %d weighted facial controls, found %d." % [FACIAL_BONES.size(), _bone_ids.size()])
+	_initialized = true
+	set_process(true)
 	_process(0.0)
 
 
