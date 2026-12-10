@@ -168,7 +168,8 @@ func _run_validation() -> void:
 		return
 	var requested_gaze := Vector2(0.35, -0.2)
 	adam_guide_avatar.call("set_eye_direction", requested_gaze)
-	if not (adam_face_driver.call("get_eye_direction") as Vector2).is_equal_approx(requested_gaze):
+	var observed_gaze: Vector2 = adam_face_driver.call("get_eye_direction")
+	if not observed_gaze.is_equal_approx(requested_gaze):
 		_fail("Adam eye gaze controller did not preserve the requested direction")
 		return
 	var guide_arm_index := guide_rig.find_bone("upperarm01.R")
