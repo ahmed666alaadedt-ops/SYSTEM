@@ -443,9 +443,12 @@ func _attach_mayar_motion_drivers(skeleton: Skeleton3D) -> void:
 		mayar_idle_controller = Node.new()
 		mayar_idle_controller.name = "MayarProceduralIdle"
 		mayar_idle_controller.set_script(idle_script)
-		mayar_idle_controller.set("skeleton", skeleton)
 		mayar_idle_controller.set("animation_player", animation_player)
 		add_child(mayar_idle_controller)
+		if mayar_idle_controller.has_method("bind_skeleton"):
+			mayar_idle_controller.call("bind_skeleton", skeleton)
+		else:
+			mayar_idle_controller.set("skeleton", skeleton)
 	else:
 		push_warning("SYSTEM NPC: Mayar idle controller script is missing.")
 	var facial_script := load(MAYAR_FACIAL_SCRIPT_PATH) as Script
@@ -453,8 +456,11 @@ func _attach_mayar_motion_drivers(skeleton: Skeleton3D) -> void:
 		mayar_facial_controller = Node.new()
 		mayar_facial_controller.name = "MayarFacialMotion"
 		mayar_facial_controller.set_script(facial_script)
-		mayar_facial_controller.set("skeleton", skeleton)
 		add_child(mayar_facial_controller)
+		if mayar_facial_controller.has_method("bind_skeleton"):
+			mayar_facial_controller.call("bind_skeleton", skeleton)
+		else:
+			mayar_facial_controller.set("skeleton", skeleton)
 	else:
 		push_warning("SYSTEM NPC: Mayar facial controller script is missing.")
 
