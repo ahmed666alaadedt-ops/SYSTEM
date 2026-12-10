@@ -35,7 +35,7 @@ Adam is the shared master male character base for playable male avatars and male
 - This PR adds beard/moustache choices and shared runtime facial-hair variants. Male NPCs receive deterministic facial-hair variation from their society identity.
 - The latest player/NPC integration and facial-hair changes are awaiting CI validation.
 - Final realistic face detailing, strand-groomed hair/beard, clothing/gear, the full derived NPC appearance range, Mayar integration, visual review, and Android device acceptance are not complete.
-- No photo-to-3D capture feature is required for the current gameplay design.
+- Player likeness capture is a required planned feature: the player may provide their own photo or an allowed fictional-character reference. Current code only stores a local reference image; no 3D face reconstruction is implemented yet. A future reconstruction stage must be consent-aware, editable/approvable before application, and compatible with the shared 163-bone body rig.
 
 ## Implementation order
 
