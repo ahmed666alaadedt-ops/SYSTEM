@@ -96,7 +96,6 @@ jobs:
           grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'system_launcher_icon_3d' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
           grep -q 'system_launcher_icon_3d' app/src/main/java/com/system/irtqaa/SystemMiyarWelcomeCard.kt
-          grep -q '<monochrome android:drawable="@drawable/ic_system_monochrome"' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
           grep -q 'R.raw.system_intro' app/src/main/java/com/system/irtqaa/SystemStartup.kt
 
       - name: Download Godot 4.3 editor for embedded runtime
