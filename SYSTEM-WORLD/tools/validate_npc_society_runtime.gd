@@ -106,6 +106,14 @@ func _run_validation() -> void:
 	if not is_instance_valid(reference_dialog):
 		_fail("Player creator is missing its reference-photo file picker")
 		return
+	var visual_status_label := creator.get("visual_status_label") as Label
+	if not is_instance_valid(visual_status_label):
+		_fail("Player creator is missing the truthful visual-asset readiness panel")
+		return
+	creator.call("_refresh_visual_status")
+	if not visual_status_label.text.contains("حالة الأصول الفعلية"):
+		_fail("Player creator did not report the live character asset readiness")
+		return
 	var reference_source := "user://system_character_reference_test.png"
 	var reference_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
 	reference_image.fill(Color(0.35, 0.45, 0.55, 1.0))
@@ -497,6 +505,22 @@ func _run_validation() -> void:
 		" rejected_legacy_rigs=", legacy_or_wrong_rigs)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
+	# Player age is independent from body family. The playable creator offers
+	# adult/elder profiles only; preserve elder age instead of silently forcing adult.
+	var elder_profile := {"gender": "male", "age_group": "elder", "age": 72, "body_type": "large", "is_player_character": true}
+	scene.call("apply_player_appearance", elder_profile, false)
+	await process_frame
+	var applied_player_profile: Dictionary = scene.get("player_appearance_profile")
+	if str(applied_player_profile.get("age_group", "")) != "elder" or int(applied_player_profile.get("age", 0)) != 72:
+		_fail("Playable elder profile was silently normalized back to adult or lost its selected age")
+		return
+	var elder_player_visual := scene.get("player_mesh") as Node3D
+	var elder_player_model := elder_player_visual.get("imported_model") as Node3D if is_instance_valid(elder_player_visual) else null
+	var elder_player_rig := _find_skeleton(elder_player_model) if is_instance_valid(elder_player_model) else null
+	if elder_player_rig == null or elder_player_rig.get_bone_count() != 163:
+		_fail("Playable elder profile did not retain Adam's shared 163-bone master rig")
+		return
+	print("SYSTEM PLAYER AGE PROFILE VALIDATION PASSED: adult/elder selection is retained independently from body type on the shared 163-bone rig.")
 	print("SYSTEM PLAYER AVATAR VALIDATION PASSED: playable male uses Adam's 163-bone master rig, supports selected facial hair, and can enter player attack state.")
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
 	quit(0)
