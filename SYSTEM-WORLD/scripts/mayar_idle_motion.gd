@@ -32,9 +32,31 @@ const LIMB_BONES := [
 ]
 
 
+var _initialized := false
+
 func _ready() -> void:
-	if skeleton == null:
-		push_warning("MayarIdleMotion: Skeleton3D reference was not assigned.")
+	# Imported GLB skeleton references can become valid only after the model
+	# enters the SceneTree. Defer initialization and allow an explicit bind.
+	call_deferred("_initialize_driver")
+
+
+func bind_skeleton(value: Skeleton3D) -> void:
+	skeleton = value
+	_initialized = false
+	_bone_ids.clear()
+	_rest_rotations.clear()
+	call_deferred("_initialize_driver")
+
+
+func _initialize_driver() -> void:
+	if _initialized:
+		return
+	if not is_instance_valid(skeleton):
+		push_warning("MayarIdleMotion: Skeleton3D reference is still unavailable after scene attachment.")
+		set_process(false)
+		return
+	if skeleton.get_bone_count() != 163:
+		push_error("MayarIdleMotion: refusing non-163-bone skeleton.")
 		set_process(false)
 		return
 
@@ -48,6 +70,7 @@ func _ready() -> void:
 	for bone_name in LIMB_BONES:
 		_cache_bone(bone_name)
 
+	_initialized = true
 	if _bone_ids.size() != TORSO_BONES.size() + LIMB_BONES.size():
 		push_warning(
 			"MayarIdleMotion: expected %d named torso/limb bones, cached %d."
