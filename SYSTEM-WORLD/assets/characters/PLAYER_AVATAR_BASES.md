@@ -45,3 +45,15 @@ Adam is the shared master male character base for playable male avatars and male
 5. Validate the complete flow in Godot and on the target Android device.
 
 This document records the intended architecture; it does not claim that unfinished runtime features have already been implemented.
+
+
+## Verified visual-asset gap audit (2026-12-10)
+
+This is an implementation boundary, not a completion claim:
+
+- Adam's preserved GLB has one 163-joint skin, two mesh objects (`base` and `high-poly`), one material, and no embedded animation clips. Its node/mesh names contain the base body and rig; no authored hair, beard, or clothing mesh was found in the GLB JSON.
+- The runtime character loader exposes hair-style, beard-style, eye-color, face-shape, and outfit palette selections. These controls do not create production hair or garment geometry. The loader reports `pending_real_hair_asset`, `pending_real_beard_asset`, and `pending_real_clothing_asset` when authored meshes are absent.
+- Outfit selection currently recolors existing named garment meshes only. It is not a wardrobe library, armor system, or world-specific garment mesh set.
+- The three male and three female body categories currently use runtime width/depth scaling on the master body. They are not six independently sculpted anatomical meshes. Child/elder variants are vertex-deformed derivatives and require artist review.
+- Face/eye controls are skeletal/material controls; they do not establish final facial sculpt quality, blendshape coverage, or phoneme-synchronized speech.
+- Do not promote any of these pending visual assets to complete until authored assets are integrated, skinned to the 163-bone master rig, checked for deformation, visually reviewed in Godot, and tested on the target Android device.
