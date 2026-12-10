@@ -171,7 +171,8 @@ func _create_pedestrian(npc_id: String, npc: Dictionary, seed_index: int) -> voi
 		"face_shape": ["balanced", "sharp", "soft", "wide", "long", "round", "heart"][posmod(appearance_seed / 11, 7)],
 		"body_type": ["slim", "average", "athletic", "heavy", "muscular"][posmod(appearance_seed / 13, 5)],
 		"height_type": ["short", "average", "tall"][posmod(appearance_seed / 17, 3)],
-		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)]
+		"hair_style": ["short", "fade", "medium", "long", "curly", "braided", "ponytail", "bun", "afro", "dreadlocks", "quiff", "slick_back", "side_swept"][posmod(appearance_seed / 19, 13)],
+		"beard_style": "none" if posmod(appearance_seed, 2) == 1 else ["none", "stubble", "short", "full", "goatee", "mustache"][posmod(appearance_seed / 23, 6)]
 	}
 	for appearance_key in appearance_defaults.keys():
 		if not visual_profile.has(appearance_key) or str(visual_profile.get(appearance_key, "")).is_empty():
