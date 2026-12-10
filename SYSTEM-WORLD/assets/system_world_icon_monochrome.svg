@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432" role="img" aria-label="SYSTEM XSX monochrome themed icon" data-brand="XSX" data-icon-mode="monochrome">
+  <g fill="#ffffff" stroke="none">
+    <path id="crown" d="M186 104l-25-23-12 42-27-15 12 45h164l12-45-27 15-12-42-25 23-30-21z"/>
+    <path id="castle" d="M153 176h126v66H153zM140 164h28v-30h25v30h47v-30h25v30h28v19H140zM192 211h26v31h-26z"/>
+    <path id="floating-island" d="M84 247l28-31 27 16 24-35 30 14 24-25 27 24 28-14 26 27 27-8 24 28-44 30H108zM112 270h208l-24 29-45 18-35 6-40-6-40-18z"/>
+    <path id="xsx-left" d="M76 314h60l45 42-45 42H76l42-42z"/>
+    <path id="xsx-center" d="M186 314h60l-31 42 31 42h-60l-31-42z"/>
+    <path id="xsx-right" d="M296 314h60l45 42-45 42h-60l42-42z"/>
+  </g>
+</svg>
