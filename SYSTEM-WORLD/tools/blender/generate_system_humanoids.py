@@ -4,6 +4,13 @@ import os
 import bpy
 from mathutils import Vector, Matrix
 
+# DEPRECATED: this archived generator creates a legacy 45-bone rig.
+# Keep the source for historical reference, but never regenerate assets from it.
+raise SystemExit(
+    "SYSTEM legacy humanoid generator is disabled: it creates 45-bone rigs. "
+    "Use the approved 163-bone Adam/Mayar source GLBs instead."
+)
+
 def parse_args():
     argv = __import__("sys").argv
     argv = argv[argv.index("--") + 1:] if "--" in argv else []
