@@ -48,13 +48,19 @@ func _run_validation() -> void:
 		_fail("Visible civilian actors were not created; found " + str(pedestrians.size()))
 		return
 
-	var player_actor := scene.find_child("Player", true, false) as CharacterBody3D
+	# Read the authoritative player reference from main.gd. A recursive name
+	# search can match unrelated scene nodes also named "Player" before the
+	# actual playable actor, producing a false missing-visual failure.
+	var player_actor := scene.get("player") as CharacterBody3D
 	if not is_instance_valid(player_actor):
-		_fail("Playable player actor was not created")
+		_fail("Main scene did not expose its initialized playable player actor")
 		return
 	var player_visual := player_actor.get_node_or_null("PlayerCharacterVisual")
 	if not is_instance_valid(player_visual):
-		_fail("Playable player avatar visual was not created through the shared character loader")
+		var child_names: PackedStringArray = []
+		for player_child in player_actor.get_children():
+			child_names.append(str(player_child.name))
+		_fail("Playable player avatar visual was not created through the shared character loader; player children: " + ", ".join(child_names))
 		return
 	if not bool(player_visual.get("is_player_character")):
 		_fail("Player avatar was not marked as a playable character")
