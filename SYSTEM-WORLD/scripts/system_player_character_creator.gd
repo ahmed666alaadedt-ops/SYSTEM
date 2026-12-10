@@ -9,6 +9,8 @@ var profile: Dictionary = {}
 var selectors: Dictionary = {}
 var creator_panel: PanelContainer
 var status_label: Label
+var reference_dialog: FileDialog
+var reference_status_label: Label
 
 
 func setup(runtime_node: Node) -> void:
@@ -53,6 +55,7 @@ func _build_interface() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
 
+	_add_reference_photo_picker(column)
 	_add_selector(column, "الجنس", "gender",
 		["male", "female"], ["ذكر", "أنثى"])
 	var gender_option: OptionButton = selectors["gender"]
@@ -93,6 +96,80 @@ func _build_interface() -> void:
 	apply_button.custom_minimum_size = Vector2(0, 44)
 	column.add_child(apply_button)
 	apply_button.pressed.connect(_apply_profile)
+
+
+func _add_reference_photo_picker(parent: VBoxContainer) -> void:
+	var field := VBoxContainer.new()
+	parent.add_child(field)
+	var label := Label.new()
+	label.text = "صورة مرجعية لملامح الشخصية (اختياري)"
+	field.add_child(label)
+	var choose_button := Button.new()
+	choose_button.text = "اختيار صورة من الجهاز"
+	choose_button.custom_minimum_size = Vector2(0, 42)
+	field.add_child(choose_button)
+	choose_button.pressed.connect(_open_reference_photo_picker)
+	reference_status_label = Label.new()
+	reference_status_label.text = "يمكن اختيار صورة لك أو صورة مرجعية لشخصية تحبها."
+	reference_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	field.add_child(reference_status_label)
+
+	reference_dialog = FileDialog.new()
+	reference_dialog.title = "اختيار صورة مرجعية"
+	reference_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	reference_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	reference_dialog.filters = PackedStringArray([
+		"*.png ; PNG",
+		"*.jpg, *.jpeg ; JPEG",
+		"*.webp ; WebP"
+	])
+	reference_dialog.file_selected.connect(_on_reference_photo_selected)
+	add_child(reference_dialog)
+
+
+func _open_reference_photo_picker() -> void:
+	if is_instance_valid(reference_dialog):
+		reference_dialog.popup_centered_ratio(0.86)
+
+
+func _on_reference_photo_selected(source_path: String) -> void:
+	var source_image := Image.load_from_file(source_path)
+	if source_image == null or source_image.is_empty():
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر قراءة الصورة؛ اختَر PNG أو JPG أو WebP صالحة."
+		return
+	if source_image.get_width() < 128 or source_image.get_height() < 128:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "الصورة صغيرة جداً؛ اختَر صورة أوضح."
+		return
+	var extension := source_path.get_extension().to_lower()
+	if extension not in ["png", "jpg", "jpeg", "webp"]:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "صيغة الصورة غير مدعومة."
+		return
+	var directory := "user://character_reference"
+	var absolute_directory := ProjectSettings.globalize_path(directory)
+	if DirAccess.make_dir_recursive_absolute(absolute_directory) != OK and not DirAccess.dir_exists_absolute(absolute_directory):
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر إنشاء مجلد الصورة على الجهاز."
+		return
+	var destination := directory + "/player_reference." + extension
+	var bytes := FileAccess.get_file_as_bytes(source_path)
+	if bytes.is_empty():
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر قراءة بيانات الصورة."
+		return
+	var output := FileAccess.open(destination, FileAccess.WRITE)
+	if output == null:
+		if is_instance_valid(reference_status_label):
+			reference_status_label.text = "تعذر حفظ الصورة داخل ملفات اللعبة."
+		return
+	output.store_buffer(bytes)
+	output.close()
+	profile["reference_image_path"] = destination
+	profile["reference_image_status"] = "reference_saved_local_reconstruction_pending"
+	if is_instance_valid(reference_status_label):
+		reference_status_label.text = "حُفظت الصورة محلياً كمرجع. تحويلها إلى ملامح ثلاثية الأبعاد ما زال يحتاج نظام إعادة بناء وربطاً بالمجسم؛ لم نعتبره مكتملاً بعد."
 
 
 func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
