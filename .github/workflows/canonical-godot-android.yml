@@ -292,6 +292,7 @@ jobs:
           set -o pipefail
           "$GODOT" --headless --path "$PROJECT" --quit-after 8 \
             2>&1 | tee "$RUNNER_TEMP/system-world-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-world-runtime.log"; then exit 1; fi
 
       - name: Verify Miyar and Adam GLB runtime companions
         shell: bash
@@ -302,6 +303,7 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" \
             --script res://tools/validate_companion_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/system-companion-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-companion-runtime.log"; then exit 1; fi
 
       - name: Verify civilian NPC society and visible 3D population
         shell: bash
@@ -312,6 +314,7 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" \
             --script res://tools/validate_npc_society_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/system-npc-society-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-npc-society-runtime.log"; then exit 1; fi
 
       - name: Validate Hunter Tower invitation, guild-guide escort and continuous tunnel competition
         shell: bash
