@@ -30,15 +30,17 @@ Adam is the shared master male character base for playable male avatars and male
 
 - Adam's original GLB is integrated as `assets/characters/adam_base_male.glb` and its 163-joint structure was validated on the preceding CI-tested commit.
 - The Adam runtime pose controller is a procedural scaffold for idle, walk, run, attack, defend, jump, and talk; it is not a polished motion-capture animation set.
-- The latest generator deprecation guard commit still requires its own CI validation.
-- Final realistic face detail, hair/beard, clothing/gear, player-facing appearance selection UI, persistence of appearance choices, complete derived NPC variant set, Mayar integration, visual review, and Android device acceptance are not complete.
-- Do not report the avatar creation flow or full NPC appearance system as complete until implemented and tested.
+- The canonical player creation UI already supports gender, hairstyle, hair color, skin tone, eye color, face shape, body type, and height; appearance selections are saved locally and applied to the live player model.
+- This PR adds beard/moustache choices and shared runtime facial-hair variants. Male NPCs receive deterministic facial-hair variation from their society identity.
+- The latest player/NPC integration and facial-hair changes are awaiting CI validation.
+- Final realistic face detailing, strand-groomed hair/beard, clothing/gear, the full derived NPC appearance range, Mayar integration, visual review, and Android device acceptance are not complete.
+- No photo-to-3D capture feature is required for the current gameplay design.
 
 ## Implementation order
 
 1. Finish and validate Adam as the male master base for gameplay.
-2. Build the male player appearance selection and save/load path on the existing character/profile architecture.
-3. Derive varied male NPC appearances from Adam using the same supported options.
+2. Extend and validate the existing male player appearance selection on the current character/profile architecture.
+3. Expand varied male NPC appearances from Adam using the same supported options.
 4. Integrate Mayar as the corresponding female master base, then apply the same player/NPC architecture.
 5. Validate the complete flow in Godot and on the target Android device.
 
