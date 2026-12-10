@@ -165,6 +165,7 @@ fun SystemMiyarWelcomeCard(
                                 .fillMaxHeight()
                         )
                     } else {
+                        // Keep the approved full-color XSX emblem here; do not fall back to the legacy S-only vector.
                         Image(
                             painter = painterResource(
                                 id = R.drawable.system_launcher_icon_3d
