@@ -91,61 +91,6 @@ jobs:
           test -f app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           grep -q '<monochrome android:drawable="@drawable/ic_system_monochrome"' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           test -s app/src/main/res/raw/system_intro.mp4
-          test -s app/src/main/res/drawable-nodpi/system_home_background.png
-          grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
-          grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
-          grep -q 'system_launcher_icon_3d' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
-          grep -q 'system_launcher_icon_3d' app/src/main/java/com/system/irtqaa/SystemMiyarWelcomeCard.kt
-          grep -q 'R.raw.system_intro' app/src/main/java/com/system/irtqaa/SystemStartup.kt
-
-      - name: Download Godot 4.3 editor for embedded runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/godot"
-          curl -L --fail --retry 3 \
-            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
-            -o "$RUNNER_TEMP/godot.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
-          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
-
-      - name: Export canonical SYSTEM WORLD resource pack for Android host
-        shell: bash
-        run: |
-          set -euo pipefail
-          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
-          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
-          PACK="$GITHUB_WORKSPACE/app/src/main/assets/main.pck"
-          mkdir -p "$(dirname "$PACK")"
-          "$GODOT" --headless --editor --path "$PROJECT" --import
-          "$GODOT" --headless --path "$PROJECT" --export-pack "SYSTEM WORLD Android" "$PACK"
-          test -s "$PACK"
-          echo "Embedded SYSTEM WORLD resource pack:"
-          ls -lh "$PACK"
-          sha256sum "$PACK"
-
-      - name: Build native SYSTEM Android application
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
-
-      - name: Verify and upload native SYSTEM APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          ls -lh "$APK"
-          sha256sum "$APK"
-        # Artifact upload is kept as a separate step for a clear CI result.
-
-      - name: Upload native SYSTEM APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SYSTEM-native-android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
           test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
