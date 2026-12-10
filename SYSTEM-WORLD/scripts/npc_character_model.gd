@@ -171,15 +171,9 @@ func _load_imported_model(path: String) -> bool:
 		stature = 0.92
 	elif height_type in ["tall", "طويل", "طويلة"]:
 		stature = 1.08
-	# Age remains independent from body type and selected height.
-	if age_group == "child":
-		stature *= 0.78
-		width_scale *= 0.94
-		depth_scale *= 0.94
-	elif age_group == "elder":
-		stature *= 0.96
-	# Keep all three dimensions explicit for profile validation and later
-	# replacement by age-specific, fully sculpted 163-bone body variants.
+	# Age-specific proportions are generated from vertex-level mesh shaping
+	# below. Do not uniformly scale an adult body and label it a child/elder.
+	# Height selection remains an independent player customization dimension.
 	appearance_profile["body_type"] = body_type
 	appearance_profile["height_type"] = height_type
 	appearance_profile["age_group"] = age_group
@@ -289,9 +283,7 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			if normals.size() == vertices.size():
 				arrays[Mesh.ARRAY_NORMAL] = normals
 
-			var blend_shape_arrays: Array = []
-			for blend_shape_index in range(source_mesh.get_blend_shape_count()):
-				blend_shape_arrays.append(source_mesh.surface_get_blend_shape_arrays(surface_index)[blend_shape_index])
+			var blend_shape_arrays: Array = source_mesh.surface_get_blend_shape_arrays(surface_index)
 			derived_mesh.add_surface_from_arrays(
 				source_mesh.surface_get_primitive_type(surface_index),
 				arrays,
@@ -323,13 +315,7 @@ func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
 	if age_group == "child":
 		# Child proportions: larger cranium, shorter torso/limbs, slightly
 		# broader hands/feet. This is vertex-level shaping, not uniform scaling.
-		if normalized_height > 0.72:
-			var head_weight := _age_smooth_band(0.70, 0.88, normalized_height)
-			factors.x = lerpf(1.0, 1.12, head_weight)
-			factors.z = lerpf(1.0, 1.10, head_weight)
-			result.x = center_x + (point.x - center_x) * factors.x
-			result.z = center_z + (point.z - center_z) * factors.z
-		elif normalized_height < 0.48:
+		if normalized_height < 0.48:
 			factors.y = 0.90
 			factors.x = 0.96
 			factors.z = 0.96
@@ -345,9 +331,10 @@ func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
 			result.x = center_x + (point.x - center_x) * factors.x
 			result.z = center_z + (point.z - center_z) * factors.z
 		else:
-			factors.y = 1.04
-			factors.x = 1.12
-			factors.z = 1.10
+			var head_weight := _age_smooth_band(0.70, 0.88, normalized_height)
+			factors.y = lerpf(1.0, 1.04, head_weight)
+			factors.x = lerpf(1.0, 1.12, head_weight)
+			factors.z = lerpf(1.0, 1.10, head_weight)
 			var body_height := height * (0.48 * 0.90 + 0.24 * 0.88)
 			result.y = minimum.y + body_height + (point.y - (minimum.y + height * 0.72)) * factors.y
 			result.x = center_x + (point.x - center_x) * factors.x
