@@ -470,8 +470,8 @@ func _run_validation() -> void:
 		female_avatar.queue_free()
 		await process_frame
 
-	var slim_scale: Vector3 = preset_scales["adult_slim"]
-	var muscular_scale: Vector3 = preset_scales["adult_muscular"]
+	var slim_scale: Vector3 = preset_scales["male_slim"]
+	var muscular_scale: Vector3 = preset_scales["male_muscular"]
 	if not (slim_scale.x < muscular_scale.x):
 		_fail("Slim and muscular body presets did not produce distinct proportions")
 		return
@@ -518,24 +518,3 @@ func _run_validation() -> void:
 	var elder_player_model := elder_player_visual.get("imported_model") as Node3D if is_instance_valid(elder_player_visual) else null
 	var elder_player_rig := _find_skeleton(elder_player_model) if is_instance_valid(elder_player_model) else null
 	if elder_player_rig == null or elder_player_rig.get_bone_count() != 163:
-		_fail("Playable elder profile did not retain Adam's shared 163-bone master rig")
-		return
-	print("SYSTEM PLAYER AGE PROFILE VALIDATION PASSED: adult/elder selection is retained independently from body type on the shared 163-bone rig.")
-	print("SYSTEM PLAYER AVATAR VALIDATION PASSED: playable male uses Adam's 163-bone master rig, supports selected facial hair, and can enter player attack state.")
-	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
-	quit(0)
-
-
-func _fail(reason: String) -> void:
-	push_error("SYSTEM NPC SOCIETY RUNTIME VALIDATION FAILED: " + reason)
-	quit(1)
-
-
-func _find_skeleton(node: Node) -> Skeleton3D:
-	if node is Skeleton3D:
-		return node as Skeleton3D
-	for child in node.get_children():
-		var found := _find_skeleton(child)
-		if found != null:
-			return found
-	return null
