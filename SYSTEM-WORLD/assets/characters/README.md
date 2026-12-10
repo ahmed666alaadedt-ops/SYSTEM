@@ -54,3 +54,11 @@ Validation: Godot project import, script parsing, missing-resource scan, and hea
 - Structural inspection: GLB 2.0, one skin, exactly 163 joints, two meshes, one material, seven skinned primitives, and zero embedded animation clips.
 - The mesh currently contains approximately 109,064 triangles. CI validates the 163-joint skeleton and GLB structure with a 120,000-triangle inspection ceiling; this is not a mobile-performance approval.
 - Facial realism, hair/beard, clothing, combat equipment, animation clips, Godot visual review, and Android device testing are not yet complete. Do not treat this base mesh as a finished Adam character.
+
+
+## Adam 163-joint runtime motion scaffold (2026-12-10)
+
+- Added `scripts/adam_163_rig_controller.gd`, a procedural runtime pose controller mapped to the original Adam rig's verified bone names. It currently provides idle breathing, walk, run, attack, defend, jump and talking pose patterns.
+- The NPC loader can opt into the original Adam base through the profile field `model_base: "adam"`. This is deliberately opt-in: existing NPC assets and default model selection are unchanged until the Adam visual/wardrobe pass is accepted.
+- The controller activates only for a model with exactly 163 bones and no embedded AnimationPlayer. It is a functional motion scaffold, not a set of polished authored mocap clips.
+- The original Adam source still has no embedded animation clips, and this code change does not add hair, beard, clothing, combat gear, or final face detailing. Exact-head Godot validation and visual/device review are still required.
