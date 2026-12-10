@@ -55,6 +55,12 @@ func _build_interface() -> void:
 
 	_add_selector(column, "الجنس", "gender",
 		["male", "female"], ["ذكر", "أنثى"])
+	var gender_option: OptionButton = selectors["gender"]
+	gender_option.item_selected.connect(_on_gender_selected)
+
+	_add_selector(column, "الفئة العمرية", "age_group",
+		["adult", "elder"], ["بالغ", "كبير السن"])
+	_add_body_type_selector(column)
 	_add_selector(column, "قصة الشعر", "hair_style",
 		["short", "medium", "long", "curly", "braided", "ponytail", "bun", "bob", "pixie", "spiky"],
 		["قصير", "متوسط", "طويل", "مجعد", "ضفائر", "ذيل حصان", "كعكة", "بوب", "قصير جداً", "شائك"])
@@ -73,9 +79,6 @@ func _build_interface() -> void:
 	_add_selector(column, "شكل الوجه", "face_shape",
 		["balanced", "sharp", "soft", "wide", "long", "round", "heart"],
 		["متوازن", "حاد", "ناعم", "عريض", "طويل", "مستدير", "قلبي"])
-	_add_selector(column, "بنية الجسم", "body_type",
-		["slim", "average", "athletic", "heavy", "muscular"],
-		["نحيف", "متوسط", "رياضي", "ممتلئ", "عضلي"])
 	_add_selector(column, "الطول", "height_type",
 		["short", "average", "tall"],
 		["قصير", "متوسط", "طويل"])
@@ -118,6 +121,52 @@ func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
 	selectors[profile_key] = option
 
 
+func _add_body_type_selector(parent: VBoxContainer) -> void:
+	var field := VBoxContainer.new()
+	parent.add_child(field)
+
+	var label := Label.new()
+	label.text = "نوع الجسم"
+	field.add_child(label)
+
+	var option := OptionButton.new()
+	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_child(option)
+	selectors["body_type"] = option
+	_refresh_body_type_selector()
+
+
+func _refresh_body_type_selector() -> void:
+	var option := selectors.get("body_type") as OptionButton
+	if not is_instance_valid(option):
+		return
+	var gender_option := selectors.get("gender") as OptionButton
+	var gender := "male"
+	if is_instance_valid(gender_option) and gender_option.selected >= 0:
+		gender = str(gender_option.get_item_metadata(gender_option.selected))
+	var values: Array
+	var labels: Array
+	if gender == "female":
+		values = ["athletic", "average", "curvy"]
+		labels = ["رياضي", "متوسط", "ممتلئ"]
+	else:
+		values = ["slim", "muscular", "large"]
+		labels = ["نحيف", "عضلي", "ضخم"]
+	var current_value := str(profile.get("body_type", values[0]))
+	option.clear()
+	var selected_index := 0
+	for index in range(values.size()):
+		option.add_item(str(labels[index]))
+		option.set_item_metadata(index, values[index])
+		if str(values[index]) == current_value:
+			selected_index = index
+	option.select(selected_index)
+
+
+func _on_gender_selected(_index: int) -> void:
+	_refresh_body_type_selector()
+
+
 func _toggle_panel() -> void:
 	if is_instance_valid(creator_panel):
 		creator_panel.visible = not creator_panel.visible
@@ -127,11 +176,17 @@ func _apply_profile() -> void:
 	if not is_instance_valid(runtime):
 		return
 	for profile_key in selectors.keys():
-		var option: OptionButton = selectors[profile_key]
-		if option.selected >= 0:
+		var option := selectors[profile_key] as OptionButton
+		if is_instance_valid(option) and option.selected >= 0:
 			profile[profile_key] = option.get_item_metadata(option.selected)
-	profile["age_group"] = "adult"
-	profile["age"] = maxi(18, int(profile.get("age", 25)))
+
+	var selected_age_group := str(profile.get("age_group", "adult"))
+	if selected_age_group == "elder":
+		profile["age_group"] = "elder"
+		profile["age"] = clampi(int(profile.get("age", 68)), 60, 100)
+	else:
+		profile["age_group"] = "adult"
+		profile["age"] = clampi(int(profile.get("age", 32)), 18, 59)
 	profile["job"] = "hunter"
 	if str(profile.get("gender", "male")) == "female":
 		profile["beard_style"] = "none"
