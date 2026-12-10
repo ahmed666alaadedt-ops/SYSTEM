@@ -339,17 +339,17 @@ func _validate_adam_pbr_appearance() -> bool:
 			if surface_count < 1:
 				continue
 			for surface_index in range(surface_count):
-			var source_material := mesh_resource.surface_get_material(surface_index)
-			if source_material is StandardMaterial3D and (source_material as StandardMaterial3D).albedo_texture != null:
-				preserved_texture_surfaces += 1
-				var applied_material := mesh_node.get_surface_override_material(surface_index)
-				if applied_material != null:
-					if not applied_material is StandardMaterial3D:
-						_fail("Appearance tint replaced a PBR surface with a non-Standard material")
-						return false
-					if (applied_material as StandardMaterial3D).albedo_texture != (source_material as StandardMaterial3D).albedo_texture:
-						_fail("Appearance tint discarded an authored albedo texture")
-						return false
+				var source_material := mesh_resource.surface_get_material(surface_index)
+				if source_material is StandardMaterial3D and (source_material as StandardMaterial3D).albedo_texture != null:
+					preserved_texture_surfaces += 1
+					var applied_material := mesh_node.get_surface_override_material(surface_index)
+					if applied_material != null:
+						if not applied_material is StandardMaterial3D:
+							_fail("Appearance tint replaced a PBR surface with a non-Standard material")
+							return false
+						if (applied_material as StandardMaterial3D).albedo_texture != (source_material as StandardMaterial3D).albedo_texture:
+							_fail("Appearance tint discarded an authored albedo texture")
+							return false
 	if not headless_renderer:
 		avatar.queue_free()
 		await process_frame
