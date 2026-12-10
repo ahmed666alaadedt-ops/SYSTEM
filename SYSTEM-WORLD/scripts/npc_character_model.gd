@@ -16,6 +16,7 @@ const MIYAR_BASE_MODEL_PATH := "res://assets/characters/Mayar_163Bone_Godot_Impo
 const MIYAR_PACKAGE_MEMBER := "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
 const MAYAR_IDLE_SCRIPT_PATH := "res://scripts/mayar_idle_motion.gd"
 const MAYAR_FACIAL_SCRIPT_PATH := "res://scripts/mayar_facial_motion.gd"
+const ADAM_FACIAL_SCRIPT_PATH := "res://scripts/adam_facial_motion.gd"
 const ADAM_RIG_CONTROLLER = preload("res://scripts/adam_163_rig_controller.gd")
 
 var imported_model: Node3D
@@ -24,6 +25,8 @@ var animation_player: AnimationPlayer
 var rig_animation_controller: Node
 var mayar_idle_controller: Node
 var mayar_facial_controller: Node
+var adam_facial_controller: Node
+var eye_mesh_count := 0
 var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
@@ -198,6 +201,8 @@ func _load_imported_model(path: String) -> bool:
 	animation_player = _find_animation_player(imported_model)
 	if is_female_character:
 		_attach_mayar_motion_drivers(imported_skeleton)
+	else:
+		_attach_adam_facial_driver(imported_skeleton)
 	if animation_player == null:
 		var rig_skeleton := _find_skeleton(imported_model)
 		if is_instance_valid(rig_skeleton) and rig_skeleton.get_bone_count() == 163:
@@ -446,6 +451,18 @@ func _attach_mayar_motion_drivers(skeleton: Skeleton3D) -> void:
 		push_warning("SYSTEM NPC: Mayar facial controller script is missing.")
 
 
+func _attach_adam_facial_driver(skeleton: Skeleton3D) -> void:
+	var facial_script := load(ADAM_FACIAL_SCRIPT_PATH) as Script
+	if facial_script == null:
+		push_warning("SYSTEM NPC: Adam facial motion script is missing.")
+		return
+	adam_facial_controller = Node.new()
+	adam_facial_controller.name = "AdamFacialMotion"
+	adam_facial_controller.set_script(facial_script)
+	adam_facial_controller.set("skeleton", skeleton)
+	add_child(adam_facial_controller)
+
+
 func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 	fallback_model = FALLBACK_VISUAL.new()
 	fallback_model.name = "ProceduralFallbackCharacter"
@@ -490,6 +507,9 @@ func respond_to_attack() -> bool:
 	return true
 
 func _apply_activity_animation(value: String) -> void:
+	var normalized_activity := value.to_lower()
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_talking", normalized_activity in ["talk", "speak", "speaking", "present", "explain", "يتكلم", "كلام", "شرح"])
 	if is_instance_valid(mayar_idle_controller):
 		var activity := value.to_lower()
 		var mayar_action: StringName = &"idle"
@@ -682,6 +702,9 @@ func set_facial_expression(expression: String) -> void:
 	if is_instance_valid(mayar_facial_controller):
 		mayar_facial_controller.call("set_expression", StringName(expression.to_lower()))
 		return
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_expression", StringName(expression.to_lower()))
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
@@ -748,6 +771,9 @@ func set_facial_expression(expression: String) -> void:
 func set_eye_direction(direction: Vector2) -> void:
 	if is_instance_valid(mayar_facial_controller):
 		mayar_facial_controller.call("set_eye_direction", direction)
+		return
+	if is_instance_valid(adam_facial_controller):
+		adam_facial_controller.call("set_eye_direction", direction)
 		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
@@ -1032,7 +1058,11 @@ func get_character_status() -> Dictionary:
 		"mesh_instance_count": mesh_count,
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
-		"facial_controls_complete": facial_control_bones.size() == 6,
+		"facial_controls_complete": facial_control_bones.has("head") and facial_control_bones.has("jaw") and facial_control_bones.has("eye.L") and facial_control_bones.has("eye.R") and (not is_female_character or (facial_control_bones.has("brow.L") and facial_control_bones.has("brow.R"))),
+		"facial_motion_driver": "mayar" if is_instance_valid(mayar_facial_controller) else ("adam" if is_instance_valid(adam_facial_controller) else "none"),
+		"facial_motion_bone_count": mayar_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(mayar_facial_controller) else (adam_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(adam_facial_controller) else 0),
+		"eye_mesh_count": eye_mesh_count,
+		"eye_color_asset_status": "authored_eye_meshes_found" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
