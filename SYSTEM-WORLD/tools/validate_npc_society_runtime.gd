@@ -325,9 +325,9 @@ func _run_validation() -> void:
 			return
 		var expected_age_status := "master_163_bone_base"
 		if str(preset["profile"]["age_group"]) == "child":
-			expected_age_status = "derived_skinned_mesh_child"
+			expected_age_status = "procedurally_deformed_skinned_mesh_child"
 		elif str(preset["profile"]["age_group"]) == "elder":
-			expected_age_status = "derived_skinned_mesh_elder"
+			expected_age_status = "procedurally_deformed_skinned_mesh_elder"
 		if str(preset_status.get("age_variant_status", "")) != expected_age_status:
 			_fail("Age-specific skinned mesh variant was not generated/reported accurately: " + str(preset["key"]))
 			return
@@ -397,9 +397,9 @@ func _run_validation() -> void:
 			return
 		var expected_female_age_status := "master_163_bone_base"
 		if str(female_preset["profile"]["age_group"]) == "child":
-			expected_female_age_status = "derived_skinned_mesh_child"
+			expected_female_age_status = "procedurally_deformed_skinned_mesh_child"
 		elif str(female_preset["profile"]["age_group"]) == "elder":
-			expected_female_age_status = "derived_skinned_mesh_elder"
+			expected_female_age_status = "procedurally_deformed_skinned_mesh_elder"
 		if str(female_status.get("age_variant_status", "")) != expected_female_age_status:
 			_fail("Female age-specific skinned mesh variant was not generated/reported accurately: " + str(female_preset["key"]))
 			return
