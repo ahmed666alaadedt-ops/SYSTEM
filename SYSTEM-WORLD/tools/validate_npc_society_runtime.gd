@@ -87,12 +87,26 @@ func _run_validation() -> void:
 	var loaded_163_models := 0
 	var legacy_or_wrong_rigs := 0
 	var fallback_models := 0
+	var male_body_profiles := 0
+	var female_body_profiles := 0
+	var invalid_body_profiles := 0
 	for npc_id in pedestrians.keys():
 		var record: Dictionary = pedestrians[npc_id]
 		var visual := record.get("visual") as Node
 		if not is_instance_valid(visual):
 			_fail("Visible NPC has no character visual: " + str(npc_id))
 			return
+		var appearance: Dictionary = visual.get("appearance_profile")
+		var gender_text := str(appearance.get("gender", "")).to_lower()
+		var body_profile := str(appearance.get("body_type", "")).to_lower()
+		if gender_text in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
+			female_body_profiles += 1
+			if body_profile not in ["athletic", "average", "curvy"]:
+				invalid_body_profiles += 1
+		elif gender_text in ["male", "man", "boy", "ذكر", "ولد", "رجل"]:
+			male_body_profiles += 1
+			if body_profile not in ["slim", "muscular", "large"]:
+				invalid_body_profiles += 1
 		var imported := visual.get("imported_model") as Node3D
 		if is_instance_valid(imported):
 			var rig := _find_skeleton(imported)
@@ -108,6 +122,9 @@ func _run_validation() -> void:
 
 	if legacy_or_wrong_rigs > 0:
 		_fail("Legacy/non-163-bone humanoid GLB reached the NPC population: " + str(legacy_or_wrong_rigs))
+		return
+	if invalid_body_profiles > 0:
+		_fail("NPC gender/body preset mismatch detected: " + str(invalid_body_profiles))
 		return
 	if loaded_163_models < 1:
 		_fail("No visible NPC loaded the verified 163-bone Adam base")
@@ -183,6 +200,8 @@ func _run_validation() -> void:
 		" visible=", pedestrians.size(),
 		" verified_163_bone_models=", loaded_163_models,
 		" safe_fallback_models=", fallback_models,
+		" male_body_profiles=", male_body_profiles,
+		" female_body_profiles=", female_body_profiles,
 		" rejected_legacy_rigs=", legacy_or_wrong_rigs)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
