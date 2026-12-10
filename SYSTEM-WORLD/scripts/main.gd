@@ -1503,6 +1503,7 @@ func _default_player_appearance_profile() -> Dictionary:
 		"skin_tone": "olive",
 		"hair_style": "short",
 		"hair_color": "black",
+		"beard_style": "none",
 		"eye_color": "brown",
 		"face_shape": "balanced",
 		"job": "hunter",
