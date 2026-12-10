@@ -1,6 +1,6 @@
 extends Node3D
-const NPC_CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 class_name BaghdadTowerLandmarksManager
+const NPC_CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
 
 const EntranceScript = preload("res://scripts/system_tower_entrance.gd")
 const HunterHelicopterControllerScript = preload("res://scripts/system_hunter_helicopter_pad_controller.gd")
