@@ -567,17 +567,34 @@ func _has_visible_skinned_mesh(root_model: Node) -> bool:
 	var mesh_nodes := _collect_mesh_instances(root_model)
 	var visible_surface_count := 0
 	var visible_skinned_mesh_count := 0
+	var headless_renderer := DisplayServer.get_name().to_lower() == "headless"
 	for mesh_node in mesh_nodes:
-		if not is_instance_valid(mesh_node) or not mesh_node.visible or mesh_node.mesh == null:
+		if not is_instance_valid(mesh_node) or not mesh_node.visible:
 			continue
-		if mesh_node.mesh.get_surface_count() < 1:
+		if bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
 			continue
-		if mesh_node.mesh.get_aabb().size.length() <= 0.001:
+		var mesh_resource: Mesh = mesh_node.mesh
+		if mesh_resource == null:
 			continue
-		visible_surface_count += mesh_node.mesh.get_surface_count()
+		# The dummy/headless renderer does not own real mesh surface storage.
+		# Validate the imported mesh reference and skin binding structurally,
+		# without querying RenderingServer-backed surface metadata.
+		if headless_renderer:
+			if mesh_node.get("skin") is Skin:
+				visible_skinned_mesh_count += 1
+			continue
+		var mesh_rid: RID = mesh_resource.get_rid()
+		if not mesh_rid.is_valid():
+			continue
+		var surface_count := mesh_resource.get_surface_count()
+		if surface_count < 1:
+			continue
+		if mesh_resource.get_aabb().size.length() <= 0.001:
+			continue
+		visible_surface_count += surface_count
 		if mesh_node.get("skin") is Skin:
 			visible_skinned_mesh_count += 1
-	return visible_surface_count > 0 and visible_skinned_mesh_count > 0
+	return visible_skinned_mesh_count > 0 and (headless_renderer or visible_surface_count > 0)
 
 
 func _collect_mesh_instances(node: Node) -> Array[MeshInstance3D]:
