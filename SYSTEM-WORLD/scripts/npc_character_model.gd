@@ -322,30 +322,20 @@ func set_appearance(variant_index: int = 0) -> void:
 		var is_sclera := "eyewhite" in part_name or "sclera" in part_name or "eyeleft" in part_name or "eyeright" in part_name or part_name.ends_with("_eyes")
 		var is_lip := "lip" in part_name or "mouth" in part_name
 		var is_highlight := "highlight" in part_name or "catchlight" in part_name
-		if is_skin or is_hair or is_iris or is_pupil or is_sclera or is_lip or is_highlight:
-			var material := StandardMaterial3D.new()
-			if is_skin:
-				material.albedo_color = skin_color
-				material.roughness = 0.78
-			elif is_hair:
-				material.albedo_color = hair_color
-				material.roughness = 0.86
-			elif is_iris:
-				material.albedo_color = eye_color
-				material.roughness = 0.24
-			elif is_pupil:
-				material.albedo_color = Color8(8, 7, 8)
-				material.roughness = 0.18
-			elif is_sclera:
-				material.albedo_color = sclera_color
-				material.roughness = 0.3
-			elif is_lip:
-				material.albedo_color = lip_color
-				material.roughness = 0.5
-			else:
-				material.albedo_color = Color8(255, 248, 232)
-				material.roughness = 0.2
-			mesh_node.material_override = material
+		if is_skin:
+			_apply_pbr_tint(mesh_node, skin_color)
+		elif is_hair:
+			_apply_pbr_tint(mesh_node, hair_color)
+		elif is_iris:
+			_apply_pbr_tint(mesh_node, eye_color)
+		elif is_pupil:
+			_apply_pbr_tint(mesh_node, Color8(8, 7, 8))
+		elif is_sclera:
+			_apply_pbr_tint(mesh_node, sclera_color)
+		elif is_lip:
+			_apply_pbr_tint(mesh_node, lip_color)
+		elif is_highlight:
+			_apply_pbr_tint(mesh_node, Color8(255, 248, 232))
 	var hair_rig := _find_skeleton(imported_model)
 	if is_instance_valid(hair_rig):
 		_apply_hair_style(hair_rig, hair_color)
@@ -518,10 +508,22 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		elif "boot" in part_name or "glove" in part_name:
 			tint = Color8(28, 24, 22)
 		if tint.a > 0.0:
-			var material := StandardMaterial3D.new()
-			material.albedo_color = tint
-			material.roughness = 0.78
-			mesh_node.material_override = material
+			_apply_pbr_tint(mesh_node, tint)
+
+## Tint imported surfaces without discarding their authored PBR maps. The old
+## material_override path replaced albedo/normal/roughness textures and made
+## realistic source assets look flat; per-surface duplicates preserve those maps.
+func _apply_pbr_tint(mesh_node: MeshInstance3D, tint: Color) -> void:
+	if not is_instance_valid(mesh_node) or mesh_node.mesh == null:
+		return
+	for surface_index in range(mesh_node.mesh.get_surface_count()):
+		var source_material := mesh_node.get_surface_override_material(surface_index)
+		if source_material == null:
+			source_material = mesh_node.mesh.surface_get_material(surface_index)
+		if source_material is StandardMaterial3D:
+			var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			material_copy.albedo_color = tint
+			mesh_node.set_surface_override_material(surface_index, material_copy)
 
 func _sanitize_empty_mesh_instances(root: Node) -> void:
 	for child in root.get_children():
