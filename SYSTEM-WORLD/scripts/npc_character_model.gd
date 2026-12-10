@@ -70,7 +70,7 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
 	# Opt-in until Adam's final wardrobe and visual pass are approved. This keeps
 	# the original 163-joint source available without replacing existing NPC assets.
-	if not is_female and str(profile.get("model_base", "")).to_lower() in ["adam", "adam_original", "adam_base"]:
+	if not is_female and age_group == "adult" and str(profile.get("model_base", "")).to_lower() in ["adam", "adam_original", "adam_base"]:
 		selected_model_path = ADAM_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
