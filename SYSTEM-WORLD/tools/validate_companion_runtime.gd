@@ -1,6 +1,7 @@
 extends SceneTree
 
-## Confirms Miyar and Adam are interface-only assistants, not player followers.
+## Confirms Adam's imported GLB, shared 163-bone rig, skin bindings and
+## procedural runtime motion. Miyar and Adam remain interface-only assistants.
 
 func _initialize() -> void:
 	call_deferred("_run_validation")
@@ -57,7 +58,7 @@ func _run_validation() -> void:
 
 
 func _fail(reason: String) -> void:
-	push_error("SYSTEM ASSISTANT INTERFACE VALIDATION FAILED: " + reason)
+	push_error("SYSTEM ADAM RUNTIME VALIDATION FAILED: " + reason)
 	quit(1)
 
 
@@ -72,6 +73,7 @@ func _validate_adam_163_rig() -> bool:
 		return false
 	root.add_child(adam_model)
 	await process_frame
+
 	var skeleton := _find_skeleton(adam_model)
 	if skeleton == null:
 		_fail("Adam original GLB has no Skeleton3D")
@@ -83,6 +85,30 @@ func _validate_adam_163_rig() -> bool:
 		if skeleton.find_bone(required_bone) < 0:
 			_fail("Adam original 163-joint rig is missing bone " + required_bone)
 			return false
+
+	var mesh_nodes := _collect_mesh_instances(adam_model)
+	var unique_meshes: Dictionary = {}
+	var unique_skins: Dictionary = {}
+	var skinned_mesh_count := 0
+	for mesh_node in mesh_nodes:
+		if mesh_node.mesh == null:
+			_fail("Adam GLB contains a MeshInstance3D with no Mesh resource")
+			return false
+		if mesh_node.mesh.get_surface_count() < 1:
+			_fail("Adam GLB contains a Mesh resource with no render surfaces")
+			return false
+		unique_meshes[mesh_node.mesh.get_instance_id()] = true
+		var assigned_skin := mesh_node.get("skin") as Skin
+		if assigned_skin != null:
+			unique_skins[assigned_skin.get_instance_id()] = true
+			skinned_mesh_count += 1
+	if unique_meshes.size() != 2:
+		_fail("Adam GLB must import exactly two distinct Mesh resources; found " + str(unique_meshes.size()))
+		return false
+	if unique_skins.size() != 1 or skinned_mesh_count < 1:
+		_fail("Adam GLB must preserve one shared Skin resource assigned to its skinned mesh instances; unique skins=" + str(unique_skins.size()))
+		return false
+
 	var controller_script := load("res://scripts/adam_163_rig_controller.gd") as Script
 	if controller_script == null:
 		_fail("Adam 163-joint runtime controller script could not be loaded")
@@ -95,12 +121,35 @@ func _validate_adam_163_rig() -> bool:
 	if not bool(controller.call("configure", skeleton)):
 		_fail("Adam 163-joint runtime controller rejected the original skeleton")
 		return false
-	for activity in ["idle", "walk", "run", "attack", "defend", "jump", "talk"]:
-		controller.call("set_activity", activity)
+
+	var motion_tests := [
+		{"activity": "idle", "bone": "spine05"},
+		{"activity": "walk", "bone": "upperleg01.L"},
+		{"activity": "run", "bone": "upperleg01.R"},
+		{"activity": "attack", "bone": "upperarm01.R"},
+		{"activity": "defend", "bone": "upperarm01.L"},
+		{"activity": "jump", "bone": "lowerleg01.L"},
+		{"activity": "talk", "bone": "jaw"}
+	]
+	for test_case in motion_tests:
+		var bone_index := skeleton.find_bone(str(test_case["bone"]))
+		if bone_index < 0:
+			_fail("Adam motion test bone is missing: " + str(test_case["bone"]))
+			return false
+		var base_rotation := skeleton.get_bone_pose_rotation(bone_index)
+		controller.call("set_activity", str(test_case["activity"]))
 		await process_frame
+		await process_frame
+		await process_frame
+		var animated_rotation := skeleton.get_bone_pose_rotation(bone_index)
+		if animated_rotation.is_equal_approx(base_rotation):
+			_fail("Adam activity did not change its expected bone pose: " + str(test_case["activity"]))
+			return false
+
 	controller.queue_free()
 	adam_model.queue_free()
-	print("ADAM 163-JOINT RIG VALIDATION PASSED: original GLB imported, required facial/limb bones found, and all seven procedural activity states ran.")
+	print("ADAM 163-JOINT SKINNING VALIDATION PASSED: imported GLB retains 163 bones, two distinct meshes, one shared Skin resource, and seven activity states produce live bone-pose changes.")
+	quit(0)
 	return true
 
 
@@ -112,3 +161,12 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 		if found != null:
 			return found
 	return null
+
+
+func _collect_mesh_instances(node: Node) -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			result.append(child as MeshInstance3D)
+		result.append_array(_collect_mesh_instances(child))
+	return result
