@@ -11,10 +11,13 @@ const ELDER_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Ma
 const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_Female.glb"
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
 const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Female.glb"
+const ADAM_BASE_MODEL_PATH := "res://assets/characters/adam_base_male.glb"
+const ADAM_RIG_CONTROLLER = preload("res://scripts/adam_163_rig_controller.gd")
 
 var imported_model: Node3D
 var fallback_model: Node3D
 var animation_player: AnimationPlayer
+var rig_animation_controller: Node
 var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
@@ -65,6 +68,10 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
 	else:
 		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
+	# Opt-in until Adam's final wardrobe and visual pass are approved. This keeps
+	# the original 163-joint source available without replacing existing NPC assets.
+	if not is_female and str(profile.get("model_base", "")).to_lower() in ["adam", "adam_original", "adam_base"]:
+		selected_model_path = ADAM_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
 	if _load_imported_model(selected_model_path):
@@ -133,6 +140,15 @@ func _load_imported_model(path: String) -> bool:
 	_sanitize_empty_mesh_instances(imported_model)
 	add_child(imported_model)
 	animation_player = _find_animation_player(imported_model)
+	if animation_player == null:
+		var rig_skeleton := _find_skeleton(imported_model)
+		if is_instance_valid(rig_skeleton) and rig_skeleton.get_bone_count() == 163:
+			rig_animation_controller = ADAM_RIG_CONTROLLER.new()
+			rig_animation_controller.name = "Adam163RigAnimationController"
+			add_child(rig_animation_controller)
+			if not rig_animation_controller.call("configure", rig_skeleton):
+				rig_animation_controller.queue_free()
+				rig_animation_controller = null
 	set_activity(current_activity)
 	return true
 
@@ -182,6 +198,9 @@ func respond_to_attack() -> bool:
 func _apply_activity_animation(value: String) -> void:
 	if is_instance_valid(fallback_model):
 		fallback_model.call("set_activity", value)
+		return
+	if is_instance_valid(rig_animation_controller):
+		rig_animation_controller.call("set_activity", value)
 		return
 	if not is_instance_valid(animation_player):
 		return
