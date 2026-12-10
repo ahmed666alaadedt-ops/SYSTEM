@@ -167,6 +167,13 @@ func _run_validation() -> void:
 		if str(preset_status.get("age_group", "")) != str(preset["profile"]["age_group"]):
 			_fail("Age group was not preserved by shared avatar loader: " + str(preset["key"]))
 			return
+		var expected_age_status := "master_163_bone_base" if str(preset["profile"]["age_group"]) == "adult" else "dedicated_163_bone_age_mesh_pending"
+		if str(preset_status.get("age_variant_status", "")) != expected_age_status:
+			_fail("Dedicated age-mesh completion status was not reported accurately: " + str(preset["key"]))
+			return
+		if str(preset_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
+			_fail("Sculpted body-mesh status was not reported accurately: " + str(preset["key"]))
+			return
 		preset_scales[str(preset["key"])] = imported_avatar.scale
 		avatar.queue_free()
 		await process_frame
@@ -197,6 +204,13 @@ func _run_validation() -> void:
 			return
 		if str(female_status.get("age_group", "")) != str(female_preset["profile"]["age_group"]):
 			_fail("Female age group was not preserved: " + str(female_preset["key"]))
+			return
+		var expected_female_age_status := "master_163_bone_base" if str(female_preset["profile"]["age_group"]) == "adult" else "dedicated_163_bone_age_mesh_pending"
+		if str(female_status.get("age_variant_status", "")) != expected_female_age_status:
+			_fail("Female dedicated age-mesh completion status was not reported accurately: " + str(female_preset["key"]))
+			return
+		if str(female_status.get("body_variant_status", "")) != "master_base_profile_scale_pending_sculpted_mesh":
+			_fail("Female sculpted body-mesh status was not reported accurately: " + str(female_preset["key"]))
 			return
 		if has_mayar_base:
 			var female_rig := _find_skeleton(female_imported) if is_instance_valid(female_imported) else null

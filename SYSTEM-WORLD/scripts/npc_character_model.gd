@@ -762,7 +762,9 @@ func get_character_status() -> Dictionary:
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity,
 		"age_group": age_group,
+		"age_variant_status": "master_163_bone_base" if age_group == "adult" else "dedicated_163_bone_age_mesh_pending",
 		"body_type": body_type,
+		"body_variant_status": "master_base_profile_scale_pending_sculpted_mesh",
 		"height_type": height_type,
 		"runtime_scale": imported_model.scale if is_instance_valid(imported_model) else Vector3.ONE
 	}
