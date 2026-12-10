@@ -238,6 +238,8 @@ jobs:
               exit 1
             }
           done
+          test -s "$PROJECT/assets/characters/adam_base_male.glb"
+          python3 "$PROJECT/tools/validate_glb.py" "$PROJECT/assets/characters/adam_base_male.glb" --expected-joints 163 --max-triangles 120000
           grep -Fq 'run/main_scene="res://MainScene.tscn"' "$PROJECT/project.godot"
           grep -Fq 'name="SYSTEM WORLD Android"' "$PROJECT/export_presets.cfg"
 
