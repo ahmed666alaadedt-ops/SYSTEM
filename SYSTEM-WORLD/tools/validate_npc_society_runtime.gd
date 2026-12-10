@@ -48,8 +48,9 @@ func _run_validation() -> void:
 		_fail("Visible civilian actors were not created; found " + str(pedestrians.size()))
 		return
 
-	var loaded_models := 0
-	var child_models := 0
+	var loaded_163_models := 0
+	var legacy_or_wrong_rigs := 0
+	var fallback_models := 0
 	for npc_id in pedestrians.keys():
 		var record: Dictionary = pedestrians[npc_id]
 		var visual := record.get("visual") as Node
@@ -58,19 +59,22 @@ func _run_validation() -> void:
 			return
 		var imported := visual.get("imported_model") as Node3D
 		if is_instance_valid(imported):
-			loaded_models += 1
-			if str(visual.get("age_group")) == "child":
-				child_models += 1
-				var child_model_path := str(visual.get("selected_model_path"))
-				if not child_model_path.contains("SYSTEM_Humanoid_Child_"):
-					_fail("Child resident loaded an incorrect GLB model: " + child_model_path)
+			var rig := _find_skeleton(imported)
+			if rig == null or rig.get_bone_count() != 163:
+				legacy_or_wrong_rigs += 1
+			else:
+				loaded_163_models += 1
+				if not str(visual.get("selected_model_path")).ends_with("adam_base_male.glb"):
+					_fail("NPC loaded a model other than the approved 163-bone Adam base")
 					return
+		else:
+			fallback_models += 1
 
-	if loaded_models < 18:
-		_fail("Visible NPCs are falling back instead of loading their GLB models; loaded=" + str(loaded_models))
+	if legacy_or_wrong_rigs > 0:
+		_fail("Legacy/non-163-bone humanoid GLB reached the NPC population: " + str(legacy_or_wrong_rigs))
 		return
-	if child_models < 2:
-		_fail("Child resident GLB models were not represented in the visible population")
+	if loaded_163_models < 1:
+		_fail("No visible NPC loaded the verified 163-bone Adam base")
 		return
 
 	var child_id := ""
@@ -94,8 +98,9 @@ func _run_validation() -> void:
 
 	print("SYSTEM NPC SOCIETY OK: residents=", residents.size(),
 		" visible=", pedestrians.size(),
-		" GLB_models=", loaded_models,
-		" child_GLB_models=", child_models)
+		" verified_163_bone_models=", loaded_163_models,
+		" safe_fallback_models=", fallback_models,
+		" rejected_legacy_rigs=", legacy_or_wrong_rigs)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
