@@ -1182,7 +1182,18 @@ func _on_interaction_performed(
 			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_tower_guide"):
+		var mayar_guide := target.get_node_or_null("MayarGuideCharacter")
+		if is_instance_valid(mayar_guide) and mayar_guide.has_method("set_activity"):
+			mayar_guide.call("set_activity", "talk")
 		_start_hunter_guild_escort(target)
+		return
+	if target.has_meta("system_power_tower_guide"):
+		var adam_guide := target.get_node_or_null("AdamGuideCharacter")
+		if is_instance_valid(adam_guide) and adam_guide.has_method("set_activity"):
+			adam_guide.call("set_activity", "talk")
+		if interaction_prompt_label != null:
+			interaction_prompt_label.text = "آدم: أهلاً بك في برج القوة. أشرح لك الطوابق الـ200، والرتب من F إلى SSS، وتحديات الزعماء ومكافآت الانتصار."
+			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_guide"):
 		_handle_hunter_exam_guide_interaction()
