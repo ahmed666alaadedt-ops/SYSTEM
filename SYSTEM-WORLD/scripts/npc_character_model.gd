@@ -714,44 +714,6 @@ func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
 			facial_hair_mesh_count += 1
 			_apply_pbr_tint(mesh_node, color)
 
-func _add_facial_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	var instance := MeshInstance3D.new()
-	instance.name = piece_name
-	instance.mesh = mesh
-	instance.position = at
-	instance.scale = dimensions
-	instance.material_override = mat
-	facial_hair_attachment.add_child(instance)
-	facial_hair_mesh_count += 1
-
-func _add_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	var instance := MeshInstance3D.new()
-	instance.name = piece_name
-	instance.mesh = mesh
-	instance.position = at
-	instance.scale = dimensions
-	instance.material_override = mat
-	hairstyle_attachment.add_child(instance)
-	hairstyle_mesh_count += 1
-
-func _add_hair_capsule(piece_name: String, at: Vector3, radius: float, height: float, mat: Material) -> void:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
-	var instance := MeshInstance3D.new()
-	instance.name = piece_name
-	instance.mesh = mesh
-	instance.position = at
-	instance.material_override = mat
-	hairstyle_attachment.add_child(instance)
-	hairstyle_mesh_count += 1
-
 func get_character_status() -> Dictionary:
 	var skeleton_count := 0
 	var mesh_count := 0
