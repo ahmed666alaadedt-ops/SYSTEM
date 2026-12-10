@@ -496,6 +496,13 @@ func _apply_activity_animation(value: String) -> void:
 			mayar_action = &"talk"
 		elif activity in ["present", "explain", "شرح"]:
 			mayar_action = &"present"
+		# The imported base GLB may start an idle clip automatically. That clip
+		# owns the skeleton and makes MayarIdleMotion intentionally pause, which
+		# would suppress guide gestures forever. The current source has no
+		# authored talk/presentation clips, so release the skeleton to the
+		# procedural 163-bone driver whenever a guide action is requested.
+		if mayar_action in [&"talk", &"present"] and is_instance_valid(animation_player):
+			animation_player.stop()
 		mayar_idle_controller.call("set_action", mayar_action)
 		if is_instance_valid(mayar_facial_controller):
 			mayar_facial_controller.call("set_talking", mayar_action == &"talk" or mayar_action == &"present")
