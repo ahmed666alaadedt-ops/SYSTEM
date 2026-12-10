@@ -154,6 +154,23 @@ func _run_validation() -> void:
 	if guide_rig == null or guide_rig.get_bone_count() != 163 or not is_instance_valid(adam_motion):
 		_fail("Isolated Adam guide avatar did not load the approved 163-bone rig and motion controller")
 		return
+	var adam_face_driver: Node = adam_guide_avatar.get("adam_facial_controller")
+	if not is_instance_valid(adam_face_driver) or int(adam_face_driver.call("get_cached_face_bone_count")) != 4:
+		_fail("Adam original rig did not receive its weighted head/jaw/eye facial motion driver")
+		return
+	var guide_face_status: Dictionary = adam_guide_avatar.call("get_character_status")
+	if str(guide_face_status.get("eye_color_asset_status", "")) != "pending_real_eye_meshes":
+		_fail("Adam's missing authored eye meshes were not reported as pending")
+		return
+	adam_guide_avatar.call("set_facial_expression", "surprised")
+	if String(adam_face_driver.call("get_expression")) != "surprised":
+		_fail("Adam facial expression control did not respond")
+		return
+	var requested_gaze := Vector2(0.35, -0.2)
+	adam_guide_avatar.call("set_eye_direction", requested_gaze)
+	if not (adam_face_driver.call("get_eye_direction") as Vector2).is_equal_approx(requested_gaze):
+		_fail("Adam eye gaze controller did not preserve the requested direction")
+		return
 	var guide_arm_index := guide_rig.find_bone("upperarm01.R")
 	if guide_arm_index < 0:
 		_fail("Adam guide arm bone was not found on the approved rig")
@@ -162,6 +179,9 @@ func _run_validation() -> void:
 	adam_guide_avatar.call("set_activity", "talk")
 	if str(adam_motion.get("activity")) != "talk":
 		_fail("Adam did not enter the Power Tower guide dialogue state")
+		return
+	if not bool(adam_face_driver.call("is_talking")):
+		_fail("Adam facial driver did not activate jaw speech motion for the guide dialogue state")
 		return
 	var adam_talk_arm: Quaternion = guide_rig.get_bone_pose_rotation(guide_arm_index)
 	adam_guide_avatar.call("set_activity", "present")
