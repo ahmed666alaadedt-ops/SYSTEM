@@ -27,6 +27,8 @@ var height_type := "average"
 var hair_style := "short"
 var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
+var facial_hair_attachment: BoneAttachment3D
+var facial_hair_mesh_count := 0
 var is_player_character := false
 
 func configure(profile: Dictionary, palette_index: int = 0) -> void:
@@ -608,6 +610,8 @@ func set_hair_color(color_id: String) -> void:
 				material.albedo_color = selected_color
 				material.roughness = 0.86
 				child.material_override = material
+	if not appearance_profile.has("beard_color"):
+		_apply_facial_hair(_find_skeleton(imported_model), selected_color)
 
 func set_hair_style(style_id: String) -> void:
 	hair_style = _normalize_hair_style(style_id)
@@ -689,6 +693,92 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 				_add_hair_capsule("SpikyLock", Vector3(x, 0.31, 0.0), 0.022, 0.18, hair_material)
 		"side_swept":
 			_add_hair_capsule("SideSweptFringe", Vector3(-0.04, 0.25, -0.07), 0.035, 0.22, hair_material)
+	_apply_facial_hair(skeleton, _resolve_hair_color(str(appearance_profile.get("beard_color", appearance_profile.get("hair_color", "black")))))
+
+func set_beard_style(style_id: String) -> void:
+	var normalized := style_id.to_lower().strip_edges()
+	if normalized in ["none", "بدون", "لا شيء", "لا توجد"]:
+		normalized = "none"
+	elif normalized in ["stubble", "خفيفة", "لحية خفيفة"]:
+		normalized = "stubble"
+	elif normalized in ["short", "قصيرة", "لحية قصيرة"]:
+		normalized = "short"
+	elif normalized in ["full", "كاملة", "لحية كاملة"]:
+		normalized = "full"
+	elif normalized in ["goatee", "سكسوكة"]:
+		normalized = "goatee"
+	elif normalized in ["mustache", "شارب", "شنب"]:
+		normalized = "mustache"
+	else:
+		normalized = "none"
+	appearance_profile["beard_style"] = normalized
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if is_instance_valid(skeleton):
+		_apply_facial_hair(skeleton, _resolve_hair_color(str(appearance_profile.get("beard_color", appearance_profile.get("hair_color", "black")))))
+
+func set_beard_color(color_id: String) -> void:
+	appearance_profile["beard_color"] = color_id
+	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
+	if is_instance_valid(skeleton):
+		_apply_facial_hair(skeleton, _resolve_hair_color(color_id))
+
+func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
+	if not is_instance_valid(skeleton):
+		return
+	if is_instance_valid(facial_hair_attachment):
+		facial_hair_attachment.queue_free()
+	facial_hair_mesh_count = 0
+	var gender := str(appearance_profile.get("gender", appearance_profile.get("appearance", "male"))).to_lower()
+	if gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]:
+		return
+	var style := str(appearance_profile.get("beard_style", "none")).to_lower()
+	if style in ["", "none", "بدون", "لا شيء"]:
+		return
+	facial_hair_attachment = BoneAttachment3D.new()
+	facial_hair_attachment.name = "RuntimeFacialHair"
+	facial_hair_attachment.bone_name = "head"
+	skeleton.add_child(facial_hair_attachment)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.92
+	match style:
+		"stubble":
+			for x in [-0.085, -0.045, 0.0, 0.045, 0.085]:
+				_add_facial_hair_sphere("Stubble", Vector3(x, -0.105, -0.118), Vector3(0.022, 0.018, 0.012), material)
+			for x in [-0.105, -0.07, 0.07, 0.105]:
+				_add_facial_hair_sphere("JawStubble", Vector3(x, -0.065, -0.09), Vector3(0.018, 0.024, 0.012), material)
+		"short":
+			_add_facial_hair_sphere("ShortBeardChin", Vector3(0.0, -0.105, -0.105), Vector3(0.085, 0.065, 0.045), material)
+			_add_facial_hair_sphere("ShortBeardLeft", Vector3(-0.085, -0.065, -0.065), Vector3(0.035, 0.055, 0.035), material)
+			_add_facial_hair_sphere("ShortBeardRight", Vector3(0.085, -0.065, -0.065), Vector3(0.035, 0.055, 0.035), material)
+			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+		"full":
+			_add_facial_hair_sphere("FullBeardChin", Vector3(0.0, -0.105, -0.105), Vector3(0.105, 0.085, 0.052), material)
+			_add_facial_hair_sphere("FullBeardLeft", Vector3(-0.09, -0.045, -0.075), Vector3(0.045, 0.075, 0.04), material)
+			_add_facial_hair_sphere("FullBeardRight", Vector3(0.09, -0.045, -0.075), Vector3(0.045, 0.075, 0.04), material)
+			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+		"goatee":
+			_add_facial_hair_sphere("GoateeChin", Vector3(0.0, -0.115, -0.12), Vector3(0.055, 0.075, 0.035), material)
+			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+		"mustache":
+			_add_facial_hair_sphere("MustacheLeft", Vector3(-0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+			_add_facial_hair_sphere("MustacheRight", Vector3(0.035, -0.045, -0.135), Vector3(0.045, 0.018, 0.018), material)
+
+func _add_facial_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	var instance := MeshInstance3D.new()
+	instance.name = piece_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = dimensions
+	instance.material_override = mat
+	facial_hair_attachment.add_child(instance)
+	facial_hair_mesh_count += 1
 
 func _add_hair_sphere(piece_name: String, at: Vector3, dimensions: Vector3, mat: Material) -> void:
 	var mesh := SphereMesh.new()
@@ -746,6 +836,8 @@ func get_character_status() -> Dictionary:
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
 		"hair_style": hair_style,
 		"hairstyle_mesh_count": hairstyle_mesh_count,
+		"beard_style": str(appearance_profile.get("beard_style", "none")),
+		"facial_hair_mesh_count": facial_hair_mesh_count,
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity
 	}
