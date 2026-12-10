@@ -42,7 +42,7 @@ func _run_validation() -> void:
 		_fail("The interface-only assistant panel is missing")
 		return
 	var assistant_root := layer.find_child("AssistantRoot", true, false) as Control
-	if assistant_root == null or assistant_root.size.x < 250.0 or assistant_root.size.y < 180.0:
+	if assistant_root == null or assistant_root.size.x < 250.0 or assistant_root.size.y < 280.0:
 		_fail("Miyar/Adam assistant panel has zero or insufficient dimensions and would be invisible/clipped on mobile")
 		return
 	var assistant_panel := layer.find_child("AssistantPanel", true, false) as PanelContainer
