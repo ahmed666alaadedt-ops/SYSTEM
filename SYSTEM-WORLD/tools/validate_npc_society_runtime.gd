@@ -185,11 +185,11 @@ func _run_validation() -> void:
 	# explicitly report the pending female master rig; it must never borrow
 	# Adam's male rig or load a legacy 45-bone GLB.
 	var female_presets := [
-		{"key": "adult_female", "profile": {"gender": "female", "age": 32, "age_group": "adult", "body_type": "athletic"}},
+		{"key": "adult_female_player", "profile": {"gender": "female", "is_player_character": true, "age": 32, "age_group": "adult", "body_type": "athletic"}},
 		{"key": "elder_female", "profile": {"gender": "female", "age": 70, "age_group": "elder", "body_type": "average"}},
 		{"key": "child_female", "profile": {"gender": "female", "age": 10, "age_group": "child", "body_type": "average"}}
 	]
-	var has_mayar_base := FileAccess.file_exists("res://assets/characters/ميار_base_female.glb")
+	var has_mayar_base := FileAccess.file_exists("res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip")
 	for female_preset in female_presets:
 		var female_avatar := avatar_script.new() as Node3D
 		if female_avatar == null:
@@ -220,6 +220,12 @@ func _run_validation() -> void:
 				return
 			if str(female_status.get("rig_status", "")) != "verified_163_bone":
 				_fail("Mayar female base was loaded without verified rig status: " + str(female_preset["key"]))
+				return
+			if not str(female_status.get("model_path", "")).ends_with("Mayar_163Bone_Godot_Import_Package.zip"):
+				_fail("Female avatar did not load the approved Mayar source package: " + str(female_preset["key"]))
+				return
+			if not is_instance_valid(female_avatar.get("mayar_idle_controller")) or not is_instance_valid(female_avatar.get("mayar_facial_controller")):
+				_fail("Mayar motion/facial drivers were not attached to the 163-bone female avatar: " + str(female_preset["key"]))
 				return
 		else:
 			if is_instance_valid(female_imported):

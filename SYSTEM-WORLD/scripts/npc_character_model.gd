@@ -12,13 +12,18 @@ const ELDER_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Elder_
 const CHILD_MALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Male.glb"
 const CHILD_FEMALE_MODEL_PATH := "res://assets/characters/SYSTEM_Humanoid_Child_Female.glb"
 const ADAM_BASE_MODEL_PATH := "res://assets/characters/adam_base_male.glb"
-const MIYAR_BASE_MODEL_PATH := "res://assets/characters/ميار_base_female.glb"
+const MIYAR_BASE_MODEL_PATH := "res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip"
+const MIYAR_PACKAGE_MEMBER := "Mayar_163Bone_Godot_Import_Package/SYSTEM-WORLD-3D/assets/characters/Mayar_Base_Female.glb"
+const MAYAR_IDLE_SCRIPT_PATH := "res://scripts/mayar_idle_motion.gd"
+const MAYAR_FACIAL_SCRIPT_PATH := "res://scripts/mayar_facial_motion.gd"
 const ADAM_RIG_CONTROLLER = preload("res://scripts/adam_163_rig_controller.gd")
 
 var imported_model: Node3D
 var fallback_model: Node3D
 var animation_player: AnimationPlayer
 var rig_animation_controller: Node
+var mayar_idle_controller: Node
+var mayar_facial_controller: Node
 var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
@@ -119,13 +124,16 @@ func _load_imported_model(path: String) -> bool:
 	# directly, then let load() resolve the imported PackedScene.
 	if not FileAccess.file_exists(path):
 		return false
-	var packed := load(path) as PackedScene
-	if packed == null:
-		push_warning("SYSTEM NPC: GLB scene could not be loaded: " + path)
-		return false
-	imported_model = packed.instantiate() as Node3D
+	if path == MIYAR_BASE_MODEL_PATH:
+		imported_model = _load_mayar_from_package()
+	else:
+		var packed := load(path) as PackedScene
+		if packed == null:
+			push_warning("SYSTEM NPC: GLB scene could not be loaded: " + path)
+			return false
+		imported_model = packed.instantiate() as Node3D
 	if imported_model == null:
-		push_warning("SYSTEM NPC: GLB root is not Node3D: " + path)
+		push_warning("SYSTEM NPC: model could not be instantiated: " + path)
 		return false
 	imported_model.name = "RiggedGLBCharacter"
 	var imported_skeleton := _find_skeleton(imported_model)
@@ -180,6 +188,8 @@ func _load_imported_model(path: String) -> bool:
 	_sanitize_empty_mesh_instances(imported_model)
 	add_child(imported_model)
 	animation_player = _find_animation_player(imported_model)
+	if is_female_character:
+		_attach_mayar_motion_drivers(imported_skeleton)
 	if animation_player == null:
 		var rig_skeleton := _find_skeleton(imported_model)
 		if is_instance_valid(rig_skeleton) and rig_skeleton.get_bone_count() == 163:
@@ -191,6 +201,61 @@ func _load_imported_model(path: String) -> bool:
 				rig_animation_controller = null
 	set_activity(current_activity)
 	return true
+
+func _load_mayar_from_package() -> Node3D:
+	# Load the untouched Mayar 163-bone GLB directly from the checked-in ZIP.
+	# No generated substitute is used and the source archive is never modified.
+	var zip_reader := ZIPReader.new()
+	if zip_reader.open(MIYAR_BASE_MODEL_PATH) != OK:
+		push_error("SYSTEM NPC: could not open Mayar 163-bone import package.")
+		return null
+	if not zip_reader.get_files().has(MIYAR_PACKAGE_MEMBER):
+		zip_reader.close()
+		push_error("SYSTEM NPC: original Mayar GLB is missing from the import package.")
+		return null
+	var glb_bytes := zip_reader.read_file(MIYAR_PACKAGE_MEMBER)
+	zip_reader.close()
+	if glb_bytes.size() < 20 or glb_bytes.slice(0, 4).get_string_from_ascii() != "glTF":
+		push_error("SYSTEM NPC: Mayar package member is not a valid GLB binary.")
+		return null
+	var declared_size := int(glb_bytes.decode_u32(8))
+	if declared_size != glb_bytes.size():
+		push_error("SYSTEM NPC: Mayar GLB header size does not match its byte length.")
+		return null
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var parse_error := document.append_from_buffer(glb_bytes, "res://assets/characters/", state)
+	if parse_error != OK:
+		push_error("SYSTEM NPC: Godot failed to parse Mayar GLB from ZIP. Error: " + str(parse_error))
+		return null
+	var generated := document.generate_scene(state)
+	if generated == null:
+		push_error("SYSTEM NPC: Godot failed to generate Mayar scene from ZIP.")
+		return null
+	return generated as Node3D
+
+
+func _attach_mayar_motion_drivers(skeleton: Skeleton3D) -> void:
+	var idle_script := load(MAYAR_IDLE_SCRIPT_PATH) as Script
+	if idle_script != null:
+		mayar_idle_controller = Node.new()
+		mayar_idle_controller.name = "MayarProceduralIdle"
+		mayar_idle_controller.set_script(idle_script)
+		mayar_idle_controller.set("skeleton", skeleton)
+		mayar_idle_controller.set("animation_player", animation_player)
+		add_child(mayar_idle_controller)
+	else:
+		push_warning("SYSTEM NPC: Mayar idle controller script is missing.")
+	var facial_script := load(MAYAR_FACIAL_SCRIPT_PATH) as Script
+	if facial_script != null:
+		mayar_facial_controller = Node.new()
+		mayar_facial_controller.name = "MayarFacialMotion"
+		mayar_facial_controller.set_script(facial_script)
+		mayar_facial_controller.set("skeleton", skeleton)
+		add_child(mayar_facial_controller)
+	else:
+		push_warning("SYSTEM NPC: Mayar facial controller script is missing.")
+
 
 func _build_fallback(profile: Dictionary, palette_index: int) -> void:
 	fallback_model = FALLBACK_VISUAL.new()
@@ -236,6 +301,19 @@ func respond_to_attack() -> bool:
 	return true
 
 func _apply_activity_animation(value: String) -> void:
+	if is_instance_valid(mayar_idle_controller):
+		var activity := value.to_lower()
+		var mayar_action: StringName = &"idle"
+		if activity in ["walk", "work", "eat", "socialize", "wander", "travel"]:
+			mayar_action = &"walk"
+		elif activity in ["talk", "speak", "speaking", "يتكلم", "كلام"]:
+			mayar_action = &"talk"
+		elif activity in ["present", "explain", "شرح"]:
+			mayar_action = &"present"
+		mayar_idle_controller.call("set_action", mayar_action)
+		if is_instance_valid(mayar_facial_controller):
+			mayar_facial_controller.call("set_talking", mayar_action == &"talk" or mayar_action == &"present")
+		return
 	if is_instance_valid(fallback_model):
 		fallback_model.call("set_activity", value)
 		return
@@ -400,6 +478,9 @@ func _find_skeleton(root: Node) -> Skeleton3D:
 ## Applies skeletal facial poses when the imported GLB contains the facial control bones.
 ## These are bone-driven poses, not blendshape morph targets.
 func set_facial_expression(expression: String) -> void:
+	if is_instance_valid(mayar_facial_controller):
+		mayar_facial_controller.call("set_expression", StringName(expression.to_lower()))
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
@@ -464,6 +545,9 @@ func set_facial_expression(expression: String) -> void:
 ## Directs both eye control bones for gaze tracking. Values are clamped to avoid
 ## unnatural rotations; call from dialogue, attention, or look-at systems.
 func set_eye_direction(direction: Vector2) -> void:
+	if is_instance_valid(mayar_facial_controller):
+		mayar_facial_controller.call("set_eye_direction", direction)
+		return
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
 		return
