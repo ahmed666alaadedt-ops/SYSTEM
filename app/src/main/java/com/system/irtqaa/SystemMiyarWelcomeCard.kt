@@ -167,7 +167,7 @@ fun SystemMiyarWelcomeCard(
                     } else {
                         Image(
                             painter = painterResource(
-                                id = R.drawable.ic_system_foreground
+                                id = R.drawable.system_launcher_icon_3d
                             ),
                             contentDescription = "شعار SYSTEM",
                             modifier = Modifier.size(82.dp)
