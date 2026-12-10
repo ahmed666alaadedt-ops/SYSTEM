@@ -62,16 +62,12 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		# Keep the civilian-only rule consistent in both imported and fallback models.
 		appearance_profile["job"] = "civilian"
 		appearance_profile["occupation"] = "civilian"
-	if age_group == "child":
-		selected_model_path = CHILD_FEMALE_MODEL_PATH if is_female else CHILD_MALE_MODEL_PATH
-	elif age_group == "elder":
-		selected_model_path = ELDER_FEMALE_MODEL_PATH if is_female else ELDER_MALE_MODEL_PATH
-	else:
-		selected_model_path = FEMALE_MODEL_PATH if is_female else MALE_MODEL_PATH
-	# Opt-in until Adam's final wardrobe and visual pass are approved. This keeps
-	# the original 163-joint source available without replacing existing NPC assets.
-	if not is_female and age_group == "adult" and str(profile.get("model_base", "")).to_lower() in ["adam", "adam_original", "adam_base"]:
-		selected_model_path = ADAM_BASE_MODEL_PATH
+	# 163-bone policy: never load the legacy generated humanoid GLBs (45-bone
+	# rigs). Male NPCs temporarily share Adam's verified 163-bone base across age
+	# profiles; age/body variation is applied by scale/profile until dedicated
+	# 163-bone variants are authored. Female NPCs use the safe fallback until
+	# Mayar's 163-bone GLB is integrated into this repository.
+	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else ""
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
 	if _load_imported_model(selected_model_path):
@@ -114,6 +110,12 @@ func _load_imported_model(path: String) -> bool:
 		push_warning("SYSTEM NPC: GLB root is not Node3D: " + path)
 		return false
 	imported_model.name = "RiggedGLBCharacter"
+	var imported_skeleton := _find_skeleton(imported_model)
+	if imported_skeleton == null or imported_skeleton.get_bone_count() != 163:
+		push_error("SYSTEM NPC: rejected non-163-bone model: " + path)
+		imported_model.queue_free()
+		imported_model = null
+		return false
 	var width_scale := 1.0
 	var depth_scale := 1.0
 	if body_type in ["slim", "thin", "lean", "نحيف", "ضعيف"]:
