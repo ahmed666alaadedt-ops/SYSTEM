@@ -86,15 +86,11 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 		# Keep the civilian-only rule consistent in both imported and fallback models.
 		appearance_profile["job"] = "civilian"
 		appearance_profile["occupation"] = "civilian"
-	# 163-bone policy: never load the legacy generated humanoid GLBs (45-bone
-	# rigs). Male NPCs temporarily share Adam's verified 163-bone base across age
-	# profiles; age/body variation is applied by scale/profile until dedicated
-	# 163-bone variants are authored. Female NPCs use the safe fallback until
-	# Mayar's 163-bone GLB is integrated into this repository.
-	# Both sexes resolve to their approved 163-bone master source. The female
-	# source is intentionally not substituted with the rejected legacy 45-bone
-	# humanoid GLBs; until Mayar's original file is present, women remain clearly
-	# marked as awaiting that asset rather than silently borrowing Adam's rig.
+	# 163-bone policy: never load the rejected legacy 45-bone humanoid GLBs.
+	# Male NPCs share Adam's verified 163-bone master base; female NPCs load
+	# Mayar's untouched 163-bone GLB from the checked-in import package.
+	# Age/body profiles remain independent dimensions; dedicated sculpted
+	# variants are still pending and must not be confused with final anatomy.
 	selected_model_path = ADAM_BASE_MODEL_PATH if not is_female else MIYAR_BASE_MODEL_PATH
 	body_type = str(profile.get("body_type", profile.get("body", "average"))).to_lower()
 	height_type = str(profile.get("height_type", "average")).to_lower()
@@ -1099,6 +1095,8 @@ func get_character_status() -> Dictionary:
 		"facial_controls_complete": facial_control_bones.has("head") and facial_control_bones.has("jaw") and facial_control_bones.has("eye.L") and facial_control_bones.has("eye.R") and (not is_female_character or (facial_control_bones.has("brow.L") and facial_control_bones.has("brow.R"))),
 		"facial_motion_driver": "mayar" if is_instance_valid(mayar_facial_controller) else ("adam" if is_instance_valid(adam_facial_controller) else "none"),
 		"facial_motion_bone_count": mayar_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(mayar_facial_controller) else (adam_facial_controller.call("get_cached_face_bone_count") if is_instance_valid(adam_facial_controller) else 0),
+		"mayar_idle_motion_ready": is_instance_valid(mayar_idle_controller) and bool(mayar_idle_controller.get("_initialized")),
+		"mayar_facial_motion_ready": is_instance_valid(mayar_facial_controller) and bool(mayar_facial_controller.get("_initialized")),
 		"eye_mesh_count": eye_mesh_count,
 		"eye_color_asset_status": "authored_eye_meshes_found" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
