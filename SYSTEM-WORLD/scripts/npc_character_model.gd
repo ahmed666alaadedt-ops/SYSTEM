@@ -242,7 +242,13 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 		var source_mesh := mesh_instance.mesh as ArrayMesh
 		if source_mesh == null:
 			continue
-		for surface_index in range(source_mesh.get_surface_count()):
+		var source_mesh_rid: RID = source_mesh.get_rid()
+		if not source_mesh_rid.is_valid():
+			continue
+		var source_surface_count := source_mesh.get_surface_count()
+		if source_surface_count < 1:
+			continue
+		for surface_index in range(source_surface_count):
 			var arrays := source_mesh.surface_get_arrays(surface_index)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			for vertex in vertices:
@@ -265,6 +271,12 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 		var mesh_instance := node as MeshInstance3D
 		var source_mesh := mesh_instance.mesh as ArrayMesh
 		if source_mesh == null:
+			continue
+		var source_mesh_rid: RID = source_mesh.get_rid()
+		if not source_mesh_rid.is_valid():
+			continue
+		var source_surface_count := source_mesh.get_surface_count()
+		if source_surface_count < 1:
 			continue
 		var relative_transform: Transform3D = mesh_to_root.get(mesh_instance.get_instance_id(), Transform3D.IDENTITY)
 		var inverse_mesh_transform := relative_transform.affine_inverse()
