@@ -49,7 +49,9 @@ func set_activity(value: String) -> void:
 		normalized = "defend"
 	elif normalized in ["talking", "speech", "يتكلم", "كلام"]:
 		normalized = "talk"
-	if normalized not in ["idle", "walk", "run", "attack", "defend", "talk", "jump"]:
+	elif normalized in ["present", "explain", "شرح", "تقديم"]:
+		normalized = "present"
+	if normalized not in ["idle", "walk", "run", "attack", "defend", "talk", "present", "jump"]:
 		normalized = "idle"
 	activity = normalized
 
@@ -70,6 +72,8 @@ func _process(delta: float) -> void:
 			_apply_defense()
 		"talk":
 			_apply_talk()
+		"present":
+			_apply_present()
 		"jump":
 			_apply_jump()
 		_:
@@ -147,7 +151,27 @@ func _apply_defense() -> void:
 
 func _apply_talk() -> void:
 	_apply_idle()
+	var gesture := sin(elapsed * 2.2)
+	var open_hand := absf(sin(elapsed * 2.2))
+	_pose("upperarm01.L", Vector3.FORWARD, 0.10 + gesture * 0.10)
+	_pose("upperarm01.R", Vector3.FORWARD, -0.16 - gesture * 0.14)
+	_pose("upperarm02.L", Vector3.RIGHT, -0.06)
+	_pose("upperarm02.R", Vector3.RIGHT, -0.08)
+	_pose("lowerarm01.L", Vector3.RIGHT, -0.16 - open_hand * 0.12)
+	_pose("lowerarm01.R", Vector3.RIGHT, -0.22 - open_hand * 0.16)
 	_pose("jaw", Vector3.RIGHT, sin(elapsed * 8.0) * 0.045)
+
+func _apply_present() -> void:
+	_apply_idle()
+	var gesture := sin(elapsed * 1.35)
+	_pose("spine05", Vector3.RIGHT, -0.035)
+	_pose("upperarm01.L", Vector3.FORWARD, -0.28 + gesture * 0.06)
+	_pose("upperarm01.R", Vector3.FORWARD, -0.48 + gesture * 0.10)
+	_pose("upperarm02.L", Vector3.RIGHT, -0.12)
+	_pose("upperarm02.R", Vector3.RIGHT, -0.18)
+	_pose("lowerarm01.L", Vector3.RIGHT, -0.48)
+	_pose("lowerarm01.R", Vector3.RIGHT, -0.58 + absf(gesture) * 0.05)
+	_pose("jaw", Vector3.RIGHT, sin(elapsed * 7.5) * 0.04)
 
 func _apply_jump() -> void:
 	var phase := sin(elapsed * 4.0)
