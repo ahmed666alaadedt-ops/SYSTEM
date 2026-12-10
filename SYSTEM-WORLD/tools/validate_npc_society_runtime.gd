@@ -48,7 +48,7 @@ func _run_validation() -> void:
 		_fail("Visible civilian actors were not created; found " + str(pedestrians.size()))
 		return
 
-	var player_actor := scene.get_node_or_null("Player") as CharacterBody3D
+	var player_actor := scene.find_child("Player", true, false) as CharacterBody3D
 	if not is_instance_valid(player_actor):
 		_fail("Playable player actor was not created")
 		return
