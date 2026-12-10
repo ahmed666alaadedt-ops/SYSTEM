@@ -114,6 +114,7 @@ func _create_mountain(index: int, world_x: float, world_z: float) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = "MountainTerrain"
 	visual.mesh = mountain_mesh
+	visual.material_override = mountain_material
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	mountain_body.add_child(visual)
 
