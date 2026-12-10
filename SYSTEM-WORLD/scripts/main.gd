@@ -96,6 +96,23 @@ var first_person := false
 
 
 func _ready() -> void:
+	# Android embeds this lightweight stage in the four-world guide. It renders
+	# the original Mayar/Adam 163-bone GLBs and exits before creating the player,
+	# city, or any follower/companion gameplay systems.
+	if OS.get_cmdline_user_args().has("--system-companion-preview"):
+		var preview_script := load("res://scripts/system_companion_preview.gd") as Script
+		if preview_script == null:
+			push_error("SYSTEM: 3D companion preview script could not be loaded.")
+			return
+		var preview := preview_script.new() as Node3D
+		if preview == null:
+			push_error("SYSTEM: 3D companion preview stage could not be instantiated.")
+			return
+		preview.name = "SYSTEMCompanion3DPreview"
+		add_child(preview)
+		print("SYSTEM: embedded Mayar and Adam 3D preview mode initialized without player-follow systems.")
+		return
+
 	create_world_manager()
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
