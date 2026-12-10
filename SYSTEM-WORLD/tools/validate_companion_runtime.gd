@@ -23,6 +23,9 @@ func _run_validation() -> void:
 	var adam_ok: bool = await _validate_adam_163_rig()
 	if not adam_ok:
 		return
+	var appearance_ok: bool = await _validate_adam_pbr_appearance()
+	if not appearance_ok:
+		return
 
 	var manager := scene.get_node_or_null("SYSTEMCompanionManager")
 	if manager == null:
@@ -150,6 +153,43 @@ func _validate_adam_163_rig() -> bool:
 	adam_model.queue_free()
 	print("ADAM 163-JOINT SKINNING VALIDATION PASSED: imported GLB retains 163 bones, two distinct meshes, one shared Skin resource, and seven activity states produce live bone-pose changes.")
 	quit(0)
+	return true
+
+
+func _validate_adam_pbr_appearance() -> bool:
+	var avatar_script := load("res://scripts/npc_character_model.gd") as Script
+	if avatar_script == null:
+		_fail("Shared character appearance loader could not be loaded")
+		return false
+	var avatar := avatar_script.new() as Node3D
+	if avatar == null:
+		_fail("Shared character appearance loader could not be instantiated")
+		return false
+	root.add_child(avatar)
+	avatar.call("configure", {"gender": "male", "age": 30, "body_type": "athletic"}, 0)
+	await process_frame
+	if avatar.get("imported_model") == null:
+		_fail("Adam original GLB did not load through the shared player/NPC appearance loader")
+		return false
+	avatar.call("set_appearance", 1)
+	avatar.call("set_outfit", "modern", 1)
+	var preserved_texture_surfaces := 0
+	for mesh_node in _collect_mesh_instances(avatar):
+		for surface_index in range(mesh_node.mesh.get_surface_count()):
+			var source_material := mesh_node.mesh.surface_get_material(surface_index)
+			if source_material is StandardMaterial3D and (source_material as StandardMaterial3D).albedo_texture != null:
+				preserved_texture_surfaces += 1
+				var applied_material := mesh_node.get_surface_override_material(surface_index)
+				if applied_material != null:
+					if not applied_material is StandardMaterial3D:
+						_fail("Appearance tint replaced a PBR surface with a non-Standard material")
+						return false
+					if (applied_material as StandardMaterial3D).albedo_texture != (source_material as StandardMaterial3D).albedo_texture:
+						_fail("Appearance tint discarded an authored albedo texture")
+						return false
+	avatar.queue_free()
+	await process_frame
+	print("ADAM PBR APPEARANCE VALIDATION PASSED: player/NPC appearance and outfit tinting preserve authored albedo textures.")
 	return true
 
 
