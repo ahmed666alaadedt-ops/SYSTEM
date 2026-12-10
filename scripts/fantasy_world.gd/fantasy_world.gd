@@ -134,16 +134,17 @@ func _create_terrain() -> void:
 	terrain_instance.material_override = grass_mat
 	add_child(terrain_instance)
 
-	var terrain_body := StaticBody3D.new()
-	terrain_body.name = "TerrainCollision"
-
-	var terrain_collision := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(terrain_mesh.get_faces())
-	terrain_collision.shape = shape
-
-	terrain_body.add_child(terrain_collision)
-	add_child(terrain_body)
+	# Avoid Mesh.get_faces() on the headless dummy renderer; the full terrain
+	# collision is retained for real Android/desktop rendering backends.
+	if DisplayServer.get_name().to_lower() != "headless":
+		var terrain_body := StaticBody3D.new()
+		terrain_body.name = "TerrainCollision"
+		var terrain_collision := CollisionShape3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(terrain_mesh.get_faces())
+		terrain_collision.shape = shape
+		terrain_body.add_child(terrain_collision)
+		add_child(terrain_body)
 
 
 func _create_river() -> void:
