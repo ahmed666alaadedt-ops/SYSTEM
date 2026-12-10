@@ -35,9 +35,13 @@ const LIMB_BONES := [
 var _initialized := false
 
 func _ready() -> void:
-	# Imported GLB skeleton references can become valid only after the model
-	# enters the SceneTree. Defer initialization and allow an explicit bind.
-	call_deferred("_initialize_driver")
+	# npc_character_model assigns the verified Skeleton3D before attaching
+	# this controller. Initialize immediately when that reference is ready;
+	# defer only for callers that attach the controller before binding it.
+	if is_instance_valid(skeleton):
+		_initialize_driver()
+	else:
+		call_deferred("_initialize_driver")
 
 
 func bind_skeleton(value: Skeleton3D) -> void:
