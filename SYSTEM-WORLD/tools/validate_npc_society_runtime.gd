@@ -48,6 +48,36 @@ func _run_validation() -> void:
 		_fail("Visible civilian actors were not created; found " + str(pedestrians.size()))
 		return
 
+	var player_actor := scene.get_node_or_null("Player") as CharacterBody3D
+	if not is_instance_valid(player_actor):
+		_fail("Playable player actor was not created")
+		return
+	var player_visual := player_actor.get_node_or_null("PlayerCharacterVisual")
+	if not is_instance_valid(player_visual):
+		_fail("Playable player avatar visual was not created through the shared character loader")
+		return
+	if not bool(player_visual.get("is_player_character")):
+		_fail("Player avatar was not marked as a playable character")
+		return
+	var player_model := player_visual.get("imported_model") as Node3D
+	var player_rig := _find_skeleton(player_model) if is_instance_valid(player_model) else null
+	if player_rig == null or player_rig.get_bone_count() != 163:
+		_fail("Playable male avatar did not load Adam's approved 163-bone master base")
+		return
+	if not str(player_visual.get("selected_model_path")).ends_with("adam_base_male.glb"):
+		_fail("Playable male avatar selected a model other than Adam's master base")
+		return
+	player_visual.call("set_beard_style", "full")
+	var player_appearance_status: Dictionary = player_visual.call("get_character_status")
+	if str(player_appearance_status.get("beard_style", "")) != "full" or int(player_appearance_status.get("facial_hair_mesh_count", 0)) < 1:
+		_fail("Playable Adam avatar did not apply the selected beard style")
+		return
+	player_visual.call("set_activity", "attack")
+	if str(player_visual.get("current_activity")) != "attack":
+		_fail("Playable Adam avatar was incorrectly blocked from player combat activity")
+		return
+	player_visual.call("set_activity", "idle")
+
 	var loaded_163_models := 0
 	var legacy_or_wrong_rigs := 0
 	var fallback_models := 0
@@ -103,6 +133,7 @@ func _run_validation() -> void:
 		" rejected_legacy_rigs=", legacy_or_wrong_rigs)
 	print("SYSTEM NPC SOCIAL STATUS: ", social_status)
 	print("SYSTEM NPC NAVIGATION STATUS: ", navigation_status)
+	print("SYSTEM PLAYER AVATAR VALIDATION PASSED: playable male uses Adam's 163-bone master rig, supports selected facial hair, and can enter player attack state.")
 	print("SYSTEM NPC SOCIETY RUNTIME VALIDATION PASSED")
 	quit(0)
 
