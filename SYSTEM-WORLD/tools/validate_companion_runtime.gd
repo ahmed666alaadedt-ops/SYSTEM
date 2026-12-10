@@ -230,7 +230,6 @@ func _validate_adam_163_rig() -> bool:
 	controller.queue_free()
 	adam_model.queue_free()
 	print("ADAM 163-JOINT SKINNING VALIDATION PASSED: imported GLB retains 163 bones, two distinct meshes, one shared Skin resource, and seven activity states produce live bone-pose changes.")
-	quit(0)
 	return true
 
 
