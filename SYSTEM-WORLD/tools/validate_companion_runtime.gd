@@ -173,6 +173,18 @@ func _validate_adam_pbr_appearance() -> bool:
 		return false
 	avatar.call("set_appearance", 1)
 	avatar.call("set_outfit", "modern", 1)
+	avatar.call("set_hair_style", "long")
+	avatar.call("set_beard_style", "full")
+	var appearance_status: Dictionary = avatar.call("get_character_status")
+	if avatar.get_node_or_null("RuntimeHairstyle") != null or avatar.get_node_or_null("RuntimeFacialHair") != null:
+		_fail("Character loader generated primitive placeholder hair/beard instead of using authored assets")
+		return false
+	if int(appearance_status.get("hairstyle_mesh_count", 0)) == 0 and str(appearance_status.get("hair_asset_status", "")) != "pending_real_hair_asset":
+		_fail("Missing authored hairstyle was not reported as pending")
+		return false
+	if int(appearance_status.get("facial_hair_mesh_count", 0)) == 0 and str(appearance_status.get("facial_hair_asset_status", "")) != "pending_real_beard_asset":
+		_fail("Missing authored beard was not reported as pending")
+		return false
 	var preserved_texture_surfaces := 0
 	for mesh_node in _collect_mesh_instances(avatar):
 		for surface_index in range(mesh_node.mesh.get_surface_count()):
