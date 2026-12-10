@@ -502,7 +502,12 @@ func _apply_activity_animation(value: String) -> void:
 		# authored talk/presentation clips, so release the skeleton to the
 		# procedural 163-bone driver whenever a guide action is requested.
 		if mayar_action in [&"talk", &"present"] and is_instance_valid(animation_player):
+			# Stop playback and deactivate the imported player while the procedural
+			# guide controller owns the 163-bone rig. stop() alone can leave the
+			# AnimationPlayer active in the imported scene and competing for poses.
 			animation_player.stop()
+			animation_player.active = false
+		mayar_idle_controller.set_process(true)
 		mayar_idle_controller.call("set_action", mayar_action)
 		if is_instance_valid(mayar_facial_controller):
 			mayar_facial_controller.call("set_talking", mayar_action == &"talk" or mayar_action == &"present")
