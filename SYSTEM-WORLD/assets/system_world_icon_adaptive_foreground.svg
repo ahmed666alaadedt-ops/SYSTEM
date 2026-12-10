@@ -4,6 +4,7 @@
     <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dd"/><stop offset="1" stop-color="#817b70"/></linearGradient>
     <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6666"/><stop offset="1" stop-color="#8e1018"/></linearGradient>
   </defs>
+  <g transform="translate(43.2 43.2) scale(0.8)">
   <g id="crown" fill="url(#gold)" stroke="#fff0ad" stroke-width="3" stroke-linejoin="round">
     <path d="M185 119l-21-19-10 34-23-13 10 35h150l10-35-23 13-10-34-21 19-26-18z"/>
     <path d="M151 166h130l-8 13H159z" stroke="none"/>
@@ -23,5 +24,6 @@
     <path d="M83 302h55l39 39-39 39H83l39-39z" fill="url(#metal)" stroke="#9e874e"/>
     <path d="M188 302h55l-29 39 29 39h-55l-29-39z" fill="url(#red)" stroke="#e5bd63"/>
     <path d="M272 302h55l39 39-39 39h-55l39-39z" fill="url(#metal)" stroke="#9e874e"/>
+  </g>
   </g>
 </svg>
