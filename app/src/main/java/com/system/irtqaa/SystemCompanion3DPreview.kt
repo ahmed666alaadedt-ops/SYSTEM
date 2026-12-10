@@ -52,20 +52,35 @@ fun SystemCompanion3DPreview(
                 setBackgroundColor(android.graphics.Color.rgb(7, 17, 30))
 
                 val fragmentManager = hostActivity.supportFragmentManager
-                if (fragmentManager.findFragmentByTag(fragmentTag) == null &&
-                    !fragmentManager.isStateSaved
-                ) {
-                    fragmentManager.beginTransaction()
-                        .setReorderingAllowed(true)
-                        .replace(
-                            containerId,
-                            SystemGodotFragment.newInstance(
-                                SystemGodotRuntimeContract.WorldId.MODERN.wireValue,
-                                companionPreview = true
-                            ),
-                            fragmentTag
-                        )
-                        .commitNow()
+                val mountPreview = {
+                    if (fragmentManager.findFragmentByTag(fragmentTag) == null &&
+                        !fragmentManager.isStateSaved
+                    ) {
+                        fragmentManager.beginTransaction()
+                            .setReorderingAllowed(true)
+                            .replace(
+                                containerId,
+                                SystemGodotFragment.newInstance(
+                                    SystemGodotRuntimeContract.WorldId.MODERN.wireValue,
+                                    companionPreview = true
+                                ),
+                                fragmentTag
+                            )
+                            .commitNow()
+                    }
+                }
+                val attachListener = object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(view: View) {
+                        view.removeOnAttachStateChangeListener(this)
+                        mountPreview()
+                    }
+
+                    override fun onViewDetachedFromWindow(view: View) = Unit
+                }
+                addOnAttachStateChangeListener(attachListener)
+                if (isAttachedToWindow) {
+                    removeOnAttachStateChangeListener(attachListener)
+                    mountPreview()
                 }
             }
         }
