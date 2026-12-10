@@ -36,7 +36,7 @@ fun SystemCinematicPlayer(
 
     // Keep one player for the life of this video. Callback lambdas can change
     // on every Compose recomposition; they must not recreate/release ExoPlayer.
-    val player = remember(context, videoUri) {
+    val exoPlayer = remember(context, videoUri) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(videoUri))
             repeatMode = Player.REPEAT_MODE_OFF
@@ -45,7 +45,7 @@ fun SystemCinematicPlayer(
         }
     }
 
-    DisposableEffect(player) {
+    DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
@@ -58,17 +58,17 @@ fun SystemCinematicPlayer(
                 currentOnFinished()
             }
         }
-        player.addListener(listener)
-        player.playWhenReady = true
+        exoPlayer.addListener(listener)
+        exoPlayer.playWhenReady = true
         onDispose {
-            player.removeListener(listener)
-            player.stop()
-            player.release()
+            exoPlayer.removeListener(listener)
+            exoPlayer.stop()
+            exoPlayer.release()
         }
     }
 
-    LaunchedEffect(muted, player) {
-        player.volume = if (muted) 0f else 1f
+    LaunchedEffect(muted, exoPlayer) {
+        exoPlayer.volume = if (muted) 0f else 1f
     }
 
     Box(
@@ -80,11 +80,11 @@ fun SystemCinematicPlayer(
                 PlayerView(viewContext).apply {
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    player = this@SystemCinematicPlayer.let { player }
+                    player = exoPlayer
                 }
             },
             update = { view ->
-                view.player = player
+                view.player = exoPlayer
                 view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             }
         )
