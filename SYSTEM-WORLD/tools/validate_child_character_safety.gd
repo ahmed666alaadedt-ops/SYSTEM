@@ -23,8 +23,19 @@ func _on_test_node_added(node: Node) -> void:
 				print("SYSTEM CHILD QA TRANSIENT INVALID MESH RID: ", str(mesh_instance.get_path()))
 	elif node is MultiMeshInstance3D:
 		var multi_instance := node as MultiMeshInstance3D
-		if multi_instance.multimesh == null or multi_instance.multimesh.mesh == null:
-			print("SYSTEM CHILD QA TRANSIENT MULTIMESH ISSUE: ", str(multi_instance.get_path()))
+		if not is_instance_valid(multi_instance):
+			return
+		var multi_resource: MultiMesh = multi_instance.multimesh
+		if not is_instance_valid(multi_resource):
+			print("SYSTEM CHILD QA TRANSIENT NULL MULTIMESH: ", str(multi_instance.get_path()))
+			return
+		var multi_mesh: Mesh = multi_resource.mesh
+		if not is_instance_valid(multi_mesh):
+			print("SYSTEM CHILD QA TRANSIENT NULL MULTIMESH MESH: ", str(multi_instance.get_path()))
+			return
+		var multi_mesh_rid: RID = multi_mesh.get_rid()
+		if not multi_mesh_rid.is_valid():
+			print("SYSTEM CHILD QA TRANSIENT INVALID MULTIMESH MESH RID: ", str(multi_instance.get_path()))
 
 func _run_validation() -> void:
 	var child := CHARACTER_SCRIPT.new()
