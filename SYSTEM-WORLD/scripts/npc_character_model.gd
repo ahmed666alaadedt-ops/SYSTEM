@@ -123,25 +123,45 @@ func _load_imported_model(path: String) -> bool:
 		imported_model.queue_free()
 		imported_model = null
 		return false
+	# Body type and age are independent profile dimensions. These scale presets
+	# provide safe runtime variation while dedicated sculpted body meshes are
+	# authored and validated; they are not a substitute for final anatomy work.
 	var width_scale := 1.0
 	var depth_scale := 1.0
-	if body_type in ["slim", "thin", "lean", "نحيف", "ضعيف"]:
-		width_scale = 0.84
-		depth_scale = 0.90
-	elif body_type in ["heavy", "overweight", "بدين", "سمين"]:
-		width_scale = 1.18
-		depth_scale = 1.14
-	elif body_type in ["athletic", "رياضي"]:
-		width_scale = 1.06
-		depth_scale = 1.02
-	elif body_type in ["muscular", "strong", "قوي", "ضخم العضلات"]:
-		width_scale = 1.14
-		depth_scale = 1.08
+	match body_type:
+		"slim", "thin", "lean", "نحيف", "ضعيف":
+			width_scale = 0.88
+			depth_scale = 0.94
+		"athletic", "رياضي":
+			width_scale = 1.05
+			depth_scale = 1.02
+		"muscular", "strong", "قوي", "ضخم العضلات", "عضلي":
+			width_scale = 1.13
+			depth_scale = 1.08
+		"heavy", "overweight", "stocky", "large", "curvy", "بدين", "سمين", "ممتلئ", "ممتلئة", "ضخم":
+			width_scale = 1.18
+			depth_scale = 1.14
+		"average", "medium", "متوسط", "متوسطة":
+			pass
+		_:
+			push_warning("SYSTEM NPC: unknown body type '" + body_type + "'; using average proportions.")
 	var stature := 1.0
 	if height_type in ["short", "قصير", "قصيرة"]:
 		stature = 0.92
 	elif height_type in ["tall", "طويل", "طويلة"]:
 		stature = 1.08
+	# Age remains independent from body type and selected height.
+	if age_group == "child":
+		stature *= 0.78
+		width_scale *= 0.94
+		depth_scale *= 0.94
+	elif age_group == "elder":
+		stature *= 0.96
+	# Keep all three dimensions explicit for profile validation and later
+	# replacement by age-specific, fully sculpted 163-bone body variants.
+	appearance_profile["body_type"] = body_type
+	appearance_profile["height_type"] = height_type
+	appearance_profile["age_group"] = age_group
 	imported_model.scale = Vector3(width_scale, stature, depth_scale)
 	# Some exported GLBs contain empty MeshInstance3D placeholders. Give those
 	# nodes a valid zero-surface mesh before entering the scene tree so the
@@ -844,7 +864,11 @@ func get_character_status() -> Dictionary:
 		"beard_style": str(appearance_profile.get("beard_style", "none")),
 		"facial_hair_mesh_count": facial_hair_mesh_count,
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
-		"activity": current_activity
+		"activity": current_activity,
+		"age_group": age_group,
+		"body_type": body_type,
+		"height_type": height_type,
+		"runtime_scale": imported_model.scale if is_instance_valid(imported_model) else Vector3.ONE
 	}
 
 func _collect_skeleton_nodes(root: Node) -> Array[Node]:
