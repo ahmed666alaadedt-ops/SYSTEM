@@ -237,10 +237,10 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 	var max_z := -INF
 	for node in mesh_nodes:
 		var mesh_instance := node as MeshInstance3D
-		var relative_transform := _get_local_transform_relative(root_model, mesh_instance)
-		mesh_to_root[mesh_instance.get_instance_id()] = relative_transform
 		if not is_instance_valid(mesh_instance):
 			continue
+		var relative_transform := _get_local_transform_relative(root_model, mesh_instance)
+		mesh_to_root[mesh_instance.get_instance_id()] = relative_transform
 		var mesh_resource: Mesh = mesh_instance.mesh
 		if not is_instance_valid(mesh_resource):
 			continue
