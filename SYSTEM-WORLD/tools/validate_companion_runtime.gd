@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Confirms Adam's imported GLB, shared 163-bone rig, skin bindings and
-## procedural runtime motion. Miyar and Adam remain interface-only assistants.
+## procedural runtime motion. The guide renders both as UI-only 3D previews, not followers.
 
 func _initialize() -> void:
 	call_deferred("_run_validation")
@@ -28,6 +28,9 @@ func _run_validation() -> void:
 		return
 	var mayar_ok: bool = await _validate_mayar_163_rig_and_motion()
 	if not mayar_ok:
+		return
+	var preview_ok: bool = await _validate_embedded_companion_preview()
+	if not preview_ok:
 		return
 
 	var manager := scene.get_node_or_null("SYSTEMCompanionManager")
@@ -135,6 +138,46 @@ func _validate_mayar_163_rig_and_motion() -> bool:
 	avatar.queue_free()
 	await process_frame
 	print("MAYAR 163-BONE RIG AND MOTION VALIDATION PASSED: original GLB, 163-bone skeleton, idle/facial drivers, and talk action are bound and active.")
+	return true
+
+
+func _validate_embedded_companion_preview() -> bool:
+	var preview_script := load("res://scripts/system_companion_preview.gd") as Script
+	if preview_script == null:
+		_fail("Embedded 3D companion preview script could not be loaded")
+		return false
+	var preview := preview_script.new() as Node3D
+	if preview == null:
+		_fail("Embedded 3D companion preview stage could not be instantiated")
+		return false
+	root.add_child(preview)
+	await process_frame
+	await process_frame
+	await process_frame
+	await process_frame
+
+	var status: Dictionary = preview.call("get_preview_status")
+	if int(status.get("companion_count", 0)) != 2:
+		_fail("3D preview must contain exactly Mayar and Adam; found " + str(status))
+		return false
+	for companion_key in ["mayar", "adam"]:
+		var character_status: Dictionary = status.get(companion_key, {})
+		if str(character_status.get("model_source", "")) != "glb":
+			_fail(companion_key + " 3D preview did not load its original GLB: " + str(character_status))
+			return false
+		if str(character_status.get("rig_status", "")) != "verified_163_bone":
+			_fail(companion_key + " 3D preview did not preserve its verified 163-bone rig: " + str(character_status))
+			return false
+		if int(character_status.get("skeleton_count", 0)) < 1 or int(character_status.get("mesh_instance_count", 0)) < 1:
+			_fail(companion_key + " 3D preview has no visible skinned character geometry: " + str(character_status))
+			return false
+	if not bool(status.get("has_camera", false)):
+		_fail("3D companion preview camera is missing")
+		return false
+
+	preview.queue_free()
+	await process_frame
+	print("SYSTEM 3D COMPANION PREVIEW VALIDATION PASSED: Mayar and Adam original GLBs, 163-bone rigs, visible meshes, and preview camera are ready.")
 	return true
 
 
