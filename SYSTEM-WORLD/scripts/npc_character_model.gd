@@ -192,12 +192,18 @@ func _load_imported_model(path: String) -> bool:
 	age_mesh_variant_status = "not_applicable" if age_group == "adult" else "pending_age_mesh_derivation"
 	age_mesh_variant_mesh_count = 0
 	if age_group != "adult":
-		age_mesh_variant_mesh_count = _apply_age_specific_mesh_variant(imported_model)
-		if age_mesh_variant_mesh_count > 0:
-			age_mesh_variant_status = "procedurally_deformed_skinned_mesh_child" if age_group == "child" else "procedurally_deformed_skinned_mesh_elder"
+		if _is_headless_dummy_renderer():
+			# The headless CI renderer has no real mesh surface storage. Keep the
+			# approved 163-bone source untouched here; run vertex deformation only
+			# on a real rendering backend (Android/desktop) where Mesh surfaces exist.
+			age_mesh_variant_status = "headless_mesh_derivation_skipped"
 		else:
-			age_mesh_variant_status = "failed_age_mesh_derivation"
-			push_error("SYSTEM NPC: age-specific mesh derivation failed; master geometry remains visible for diagnosis.")
+			age_mesh_variant_mesh_count = _apply_age_specific_mesh_variant(imported_model)
+			if age_mesh_variant_mesh_count > 0:
+				age_mesh_variant_status = "procedurally_deformed_skinned_mesh_child" if age_group == "child" else "procedurally_deformed_skinned_mesh_elder"
+			else:
+				age_mesh_variant_status = "failed_age_mesh_derivation"
+				push_error("SYSTEM NPC: age-specific mesh derivation failed; master geometry remains visible for diagnosis.")
 	animation_player = _find_animation_player(imported_model)
 	if is_female_character:
 		_attach_mayar_motion_drivers(imported_skeleton)
@@ -216,6 +222,8 @@ func _load_imported_model(path: String) -> bool:
 	return true
 
 func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
+	if _is_headless_dummy_renderer():
+		return 0
 	# Derive age proportions in the imported model's LOCAL space. Do not call
 	# global_transform here: configure() can run before every imported child
 	# has entered the SceneTree, which otherwise floods CI with
@@ -833,7 +841,13 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 ## Tint imported surfaces without discarding their authored PBR maps. The old
 ## material_override path replaced albedo/normal/roughness textures and made
 ## realistic source assets look flat; per-surface duplicates preserve those maps.
+func _is_headless_dummy_renderer() -> bool:
+	return DisplayServer.get_name().to_lower() == "headless"
+
+
 func _apply_pbr_tint(mesh_node: MeshInstance3D, tint: Color) -> void:
+	if _is_headless_dummy_renderer():
+		return
 	if not is_instance_valid(mesh_node):
 		return
 	# Imported GLBs can contain placeholder MeshInstance3D nodes whose Mesh
