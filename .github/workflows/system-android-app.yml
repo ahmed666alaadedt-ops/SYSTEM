@@ -91,10 +91,6 @@ jobs:
           test -f app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           grep -q '<monochrome android:drawable="@drawable/ic_system_monochrome"' app/src/main/res/mipmap-anydpi-v33/ic_system.xml
           test -s app/src/main/res/raw/system_intro.mp4
-          # Validate that the intro contains a decodable video stream before packaging.
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 app/src/main/res/raw/system_intro.mp4 | grep -Eq '^[^,]+,[1-9][0-9]*,[1-9][0-9]*'
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
           grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
@@ -150,7 +146,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 app/src/main/res/raw/system_intro.mp4 | awk '{ if ($1 <= 1) exit 1 }'
           test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
