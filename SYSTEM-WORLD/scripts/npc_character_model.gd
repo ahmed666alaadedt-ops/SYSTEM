@@ -287,9 +287,7 @@ func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
 			derived_mesh.add_surface_from_arrays(
 				source_mesh.surface_get_primitive_type(surface_index),
 				arrays,
-				blend_shape_arrays,
-				{},
-				source_mesh.surface_get_format(surface_index)
+				blend_shape_arrays
 			)
 			var new_surface := derived_mesh.get_surface_count() - 1
 			derived_mesh.surface_set_material(new_surface, source_mesh.surface_get_material(surface_index))
@@ -313,8 +311,7 @@ func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
 	var factors := Vector3.ONE
 
 	if age_group == "child":
-		# Child proportions: larger cranium, shorter torso/limbs, slightly
-		# broader hands/feet. This is vertex-level shaping, not uniform scaling.
+		# Child proportions: larger cranium and shorter torso/limbs. This is vertex-level shaping, not uniform scaling.
 		if normalized_height < 0.48:
 			factors.y = 0.90
 			factors.x = 0.96
