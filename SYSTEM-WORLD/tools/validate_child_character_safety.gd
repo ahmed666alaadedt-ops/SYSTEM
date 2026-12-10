@@ -37,6 +37,27 @@ func _on_test_node_added(node: Node) -> void:
 		if not multi_mesh_rid.is_valid():
 			print("SYSTEM CHILD QA TRANSIENT INVALID MULTIMESH MESH RID: ", str(multi_instance.get_path()))
 
+
+func _validate_headless_character_rig(character: Node, label: String) -> bool:
+	if DisplayServer.get_name().to_lower() != "headless":
+		return true
+	var model := character.get("imported_model") as Node3D
+	if not is_instance_valid(model):
+		return true
+	var skeleton_nodes := model.find_children("*", "Skeleton3D", true, false)
+	if skeleton_nodes.is_empty():
+		push_error("SYSTEM CHILD QA: " + label + " lost its imported skeleton in headless validation")
+		return false
+	var skeleton := skeleton_nodes[0] as Skeleton3D
+	if not is_instance_valid(skeleton) or skeleton.get_bone_count() != 163:
+		push_error("SYSTEM CHILD QA: " + label + " did not retain its 163-bone rig")
+		return false
+	var render_nodes := model.find_children("*", "MeshInstance3D", true, false)
+	if not render_nodes.is_empty():
+		push_error("SYSTEM CHILD QA: " + label + " retained render-only mesh nodes in headless safety mode")
+		return false
+	return true
+
 func _run_validation() -> void:
 	var child := CHARACTER_SCRIPT.new()
 	root.add_child(child)
@@ -48,6 +69,9 @@ func _run_validation() -> void:
 		"job": "hunter",
 		"world": "fantasy"
 	}, 1)
+	if not _validate_headless_character_rig(child, "child"):
+		quit(1)
+		return
 	child.call("set_activity", "attack")
 	if str(child.get("current_activity")) != "idle":
 		push_error("SYSTEM CHILD QA: child entered an offensive combat activity")
@@ -85,6 +109,9 @@ func _run_validation() -> void:
 	var visible_child := CHARACTER_SCRIPT.new()
 	visible_actor.add_child(visible_child)
 	visible_child.call("configure", {"name": "Visible Child QA", "age": 10, "gender": "male", "_headless_character_safety_qa": true}, 0)
+	if not _validate_headless_character_rig(visible_child, "visible child"):
+		quit(1)
+		return
 	population.set("pedestrians", {
 		"visible_child": {
 			"actor": visible_actor,
@@ -154,6 +181,9 @@ func _run_validation() -> void:
 		"age": 28,
 		"job": "hunter"
 	}, 0)
+	if not _validate_headless_character_rig(adult, "adult"):
+		quit(1)
+		return
 	adult.call("set_activity", "attack")
 	if str(adult.get("current_activity")) != "idle":
 		push_error("SYSTEM NPC QA: adult civilian NPC was allowed to initiate offensive combat")
@@ -172,6 +202,9 @@ func _run_validation() -> void:
 	var visible_adult := CHARACTER_SCRIPT.new()
 	visible_adult_actor.add_child(visible_adult)
 	visible_adult.call("configure", {"name": "Visible Adult QA", "age": 30, "gender": "female", "_headless_character_safety_qa": true}, 0)
+	if not _validate_headless_character_rig(visible_adult, "visible adult"):
+		quit(1)
+		return
 	var population_records: Dictionary = population.get("pedestrians")
 	population_records["visible_adult"] = {
 		"actor": visible_adult_actor,
