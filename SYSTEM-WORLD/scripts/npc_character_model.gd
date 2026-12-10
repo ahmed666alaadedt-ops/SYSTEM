@@ -28,6 +28,8 @@ var current_activity := "idle"
 var selected_model_path := ""
 var appearance_profile: Dictionary = {}
 var age_group := "adult"
+var age_mesh_variant_status := "not_applicable"
+var age_mesh_variant_mesh_count := 0
 var body_type := "average"
 var height_type := "average"
 var hair_style := "short"
@@ -187,6 +189,15 @@ func _load_imported_model(path: String) -> bool:
 	# rendering server never receives a null mesh handle.
 	_sanitize_empty_mesh_instances(imported_model)
 	add_child(imported_model)
+	age_mesh_variant_status = "not_applicable" if age_group == "adult" else "pending_age_mesh_derivation"
+	age_mesh_variant_mesh_count = 0
+	if age_group != "adult":
+		age_mesh_variant_mesh_count = _apply_age_specific_mesh_variant(imported_model)
+		if age_mesh_variant_mesh_count > 0:
+			age_mesh_variant_status = "derived_skinned_mesh_child" if age_group == "child" else "derived_skinned_mesh_elder"
+		else:
+			age_mesh_variant_status = "failed_age_mesh_derivation"
+			push_error("SYSTEM NPC: age-specific mesh derivation failed; master geometry remains visible for diagnosis.")
 	animation_player = _find_animation_player(imported_model)
 	if is_female_character:
 		_attach_mayar_motion_drivers(imported_skeleton)
@@ -201,6 +212,157 @@ func _load_imported_model(path: String) -> bool:
 				rig_animation_controller = null
 	set_activity(current_activity)
 	return true
+
+func _apply_age_specific_mesh_variant(root_model: Node3D) -> int:
+	# Build an age-specific skinned mesh from the approved master geometry.
+	# The 163-bone Skeleton3D, skin weights, bone indices and hierarchy remain
+	# untouched. This is a procedural anatomical derivation, not a final
+	# artist-sculpted child/elder asset.
+	var mesh_nodes := _collect_mesh_nodes(root_model)
+	if mesh_nodes.is_empty():
+		return 0
+
+	var root_inverse := root_model.global_transform.affine_inverse()
+	var min_y := INF
+	var max_y := -INF
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for node in mesh_nodes:
+		var mesh_instance := node as MeshInstance3D
+		var source_mesh := mesh_instance.mesh as ArrayMesh
+		if source_mesh == null:
+			continue
+		for surface_index in range(source_mesh.get_surface_count()):
+			var arrays := source_mesh.surface_get_arrays(surface_index)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var point := root_inverse * (mesh_instance.global_transform * vertex)
+				min_y = minf(min_y, point.y)
+				max_y = maxf(max_y, point.y)
+				min_x = minf(min_x, point.x)
+				max_x = maxf(max_x, point.x)
+				min_z = minf(min_z, point.z)
+				max_z = maxf(max_z, point.z)
+	if max_y - min_y < 0.001:
+		return 0
+
+	var bounds := {
+		"min": Vector3(min_x, min_y, min_z),
+		"max": Vector3(max_x, max_y, max_z)
+	}
+	var root_transform := root_model.global_transform
+	var changed_meshes := 0
+	for node in mesh_nodes:
+		var mesh_instance := node as MeshInstance3D
+		var source_mesh := mesh_instance.mesh as ArrayMesh
+		if source_mesh == null:
+			continue
+		var derived_mesh := ArrayMesh.new()
+		derived_mesh.blend_shape_mode = source_mesh.blend_shape_mode
+		for blend_shape_index in range(source_mesh.get_blend_shape_count()):
+			derived_mesh.add_blend_shape(source_mesh.get_blend_shape_name(blend_shape_index))
+
+		var changed_surfaces := 0
+		for surface_index in range(source_mesh.get_surface_count()):
+			var arrays := source_mesh.surface_get_arrays(surface_index)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty():
+				continue
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var inverse_mesh_transform := mesh_instance.global_transform.affine_inverse()
+			for vertex_index in range(vertices.size()):
+				var root_point := root_inverse * (mesh_instance.global_transform * vertices[vertex_index])
+				var result := _deform_age_vertex(root_point, bounds)
+				var deformed_root: Vector3 = result["position"]
+				var scale_factors: Vector3 = result["scale"]
+				vertices[vertex_index] = inverse_mesh_transform * (root_transform * deformed_root)
+				if normals.size() == vertices.size():
+					var normal := normals[vertex_index]
+					normals[vertex_index] = Vector3(
+						normal.x / maxf(absf(scale_factors.x), 0.01),
+						normal.y / maxf(absf(scale_factors.y), 0.01),
+						normal.z / maxf(absf(scale_factors.z), 0.01)
+					).normalized()
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			if normals.size() == vertices.size():
+				arrays[Mesh.ARRAY_NORMAL] = normals
+
+			var blend_shape_arrays: Array = []
+			for blend_shape_index in range(source_mesh.get_blend_shape_count()):
+				blend_shape_arrays.append(source_mesh.surface_get_blend_shape_arrays(surface_index)[blend_shape_index])
+			derived_mesh.add_surface_from_arrays(
+				source_mesh.surface_get_primitive_type(surface_index),
+				arrays,
+				blend_shape_arrays,
+				{},
+				source_mesh.surface_get_format(surface_index)
+			)
+			var new_surface := derived_mesh.get_surface_count() - 1
+			derived_mesh.surface_set_material(new_surface, source_mesh.surface_get_material(surface_index))
+			derived_mesh.surface_set_name(new_surface, source_mesh.surface_get_name(surface_index))
+			changed_surfaces += 1
+
+		if changed_surfaces > 0:
+			mesh_instance.mesh = derived_mesh
+			changed_meshes += 1
+	return changed_meshes
+
+
+func _deform_age_vertex(point: Vector3, bounds: Dictionary) -> Dictionary:
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	var height := maxf(maximum.y - minimum.y, 0.001)
+	var normalized_height := clampf((point.y - minimum.y) / height, 0.0, 1.0)
+	var center_x := (minimum.x + maximum.x) * 0.5
+	var center_z := (minimum.z + maximum.z) * 0.5
+	var result := point
+	var factors := Vector3.ONE
+
+	if age_group == "child":
+		# Child proportions: larger cranium, shorter torso/limbs, slightly
+		# broader hands/feet. This is vertex-level shaping, not uniform scaling.
+		if normalized_height > 0.72:
+			var head_weight := _age_smooth_band(0.70, 0.88, normalized_height)
+			factors.x = lerpf(1.0, 1.12, head_weight)
+			factors.z = lerpf(1.0, 1.10, head_weight)
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+		elif normalized_height < 0.48:
+			factors.y = 0.90
+			factors.x = 0.96
+			factors.z = 0.96
+			result.y = minimum.y + (point.y - minimum.y) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+		else:
+			factors.y = 0.88
+			factors.x = 0.94
+			factors.z = 0.94
+			var leg_height := height * 0.48 * 0.90
+			result.y = minimum.y + leg_height + (point.y - (minimum.y + height * 0.48)) * factors.y
+			result.x = center_x + (point.x - center_x) * factors.x
+			result.z = center_z + (point.z - center_z) * factors.z
+	elif age_group == "elder":
+		# Elder proportions: slightly narrowed shoulders/limbs, compressed
+		# upper torso and a gentle forward stoop. Skeleton and skinning stay fixed.
+		var upper_body_weight := _age_smooth_band(0.48, 0.82, normalized_height)
+		var head_weight := _age_smooth_band(0.78, 0.94, normalized_height)
+		factors.x = lerpf(1.0, 0.95, upper_body_weight)
+		factors.y = lerpf(1.0, 0.97, upper_body_weight)
+		factors.z = lerpf(1.0, 0.96, upper_body_weight)
+		result.x = center_x + (point.x - center_x) * factors.x
+		result.y = point.y - upper_body_weight * height * 0.012
+		# Godot character forward is -Z; the stoop is deliberately subtle.
+		result.z = point.z - upper_body_weight * height * 0.025 - head_weight * height * 0.012
+	return {"position": result, "scale": factors}
+
+
+func _age_smooth_band(start_value: float, end_value: float, value: float) -> float:
+	var t := clampf((value - start_value) / maxf(end_value - start_value, 0.001), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
 
 func _load_mayar_from_package() -> Node3D:
 	# Load the untouched Mayar 163-bone GLB directly from the checked-in ZIP.
@@ -846,7 +1008,9 @@ func get_character_status() -> Dictionary:
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity,
 		"age_group": age_group,
-		"age_variant_status": "master_163_bone_base" if age_group == "adult" else "dedicated_163_bone_age_mesh_pending",
+		"age_variant_status": "master_163_bone_base" if age_group == "adult" else age_mesh_variant_status,
+		"age_variant_mesh_count": age_mesh_variant_mesh_count,
+		"age_variant_asset_status": "procedural_vertex_deformation_pending_artist_sculpt_review" if age_group != "adult" and age_mesh_variant_mesh_count > 0 else ("not_applicable" if age_group == "adult" else "age_mesh_derivation_failed"),
 		"body_type": body_type,
 		"body_variant_status": "master_base_profile_scale_pending_sculpted_mesh",
 		"height_type": height_type,
