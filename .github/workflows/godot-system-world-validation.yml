@@ -102,6 +102,7 @@ jobs:
           set +e
           "$GODOT" --headless --path "$PROJECT" --script res://tools/diagnose_null_meshes.gd > "$RUNNER_TEMP/null-mesh-diagnostic.log" 2>&1
           godot_status=$?
+          echo "Unique ArrayMesh surface probes: $(grep -c 'SYSTEM MESH SURFACE PROBE' "$RUNNER_TEMP/null-mesh-diagnostic.log" || true)"
           grep -E "SYSTEM MESH DIAGNOSTIC|SYSTEM MESH SURFACE PROBE|SYSTEM MESH SURFACE RESULT|SYSTEM POST-SWITCH|SYSTEM WORLD LOAD TEST|SYSTEM TRANSIENT" "$RUNNER_TEMP/null-mesh-diagnostic.log" | tail -n 240 || true
           echo "Headless renderer null-mesh engine messages: $(grep -c 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/null-mesh-diagnostic.log" || true)"
           if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/null-mesh-diagnostic.log"; then exit 1; fi
