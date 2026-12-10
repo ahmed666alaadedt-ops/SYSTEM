@@ -1210,8 +1210,8 @@ func _create_guide_character(parent: Node3D, actor_name: String, profile: Dictio
 	if actor == null:
 		push_error("SYSTEM GUIDE: could not instantiate the shared 163-bone character loader for " + actor_name)
 		return null
-	actor.name = actor_name
 	actor.call("configure", profile, palette_index)
+	actor.name = actor_name
 	var status: Dictionary = actor.call("get_character_status")
 	if str(status.get("model_source", "")) != "glb" or str(status.get("rig_status", "")) != "verified_163_bone":
 		push_error("SYSTEM GUIDE: refusing non-imported or non-163-bone guide model: " + actor_name + " / " + str(status))
