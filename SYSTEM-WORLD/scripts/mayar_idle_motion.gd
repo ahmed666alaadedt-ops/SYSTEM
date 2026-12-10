@@ -38,6 +38,11 @@ func _ready() -> void:
 		set_process(false)
 		return
 
+	# Run after imported animation nodes so guide gestures are the final pose
+	# writer for the frame whenever the procedural controller owns the rig.
+	set_process_priority(100)
+	set_process(true)
+
 	for bone_name in TORSO_BONES:
 		_cache_bone(bone_name)
 	for bone_name in LIMB_BONES:
@@ -72,8 +77,10 @@ func _process(delta: float) -> void:
 	if skeleton == null or not is_instance_valid(skeleton):
 		return
 
-	# Authored clips (when supplied later) own the skeleton while playing.
-	if is_instance_valid(animation_player) and animation_player.is_playing():
+	# An active authored clip owns the rig. A stopped/deactivated imported
+	# AnimationPlayer must never block procedural talk/presentation gestures:
+	# is_playing() can remain true after active=false on imported scenes.
+	if is_instance_valid(animation_player) and animation_player.active and animation_player.is_playing():
 		return
 
 	_time += delta
