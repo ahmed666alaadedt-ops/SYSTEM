@@ -152,6 +152,12 @@ func _initialize_gameplay() -> void:
 		push_error("SYSTEM BOOT: Modern world root is unavailable.")
 		return
 
+	# Mount the player and assistant UI as soon as the world root exists.
+	# City districts continue streaming in the background while these essentials
+	# become available, so the guide and player are not blocked by city dressing.
+	create_player()
+	create_system_companions()
+	await get_tree().process_frame
 	print("SYSTEM BOOT: gameplay world created; waiting for streamed city regions.")
 	var region_manager := active_world_root.get_node_or_null("ModernWorldRegionManager")
 	if region_manager != null and not bool(region_manager.get("initialization_complete")):
@@ -169,10 +175,7 @@ func _initialize_gameplay() -> void:
 	create_world_time_manager()
 
 	create_ground()
-	create_player()
-	await get_tree().process_frame
 	create_player_character_creator()
-	create_system_companions()
 	register_modern_world_map_locations()
 	await get_tree().process_frame
 	create_player_progression()
