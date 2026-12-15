@@ -202,7 +202,11 @@ func _initialize_gameplay() -> void:
 	create_mobile_controls()
 	create_interaction_prompt()
 	create_baghdad_tower_operations_manager()
-	call_deferred("_connect_hunter_tower_recruitment")
+	# The Hunter arrival trigger is created by the streamed tower landmark manager.
+	# Connect only after the city-region completion signal has fired and the
+	# tower subtree has entered the scene tree.
+	await get_tree().process_frame
+	_connect_hunter_tower_recruitment()
 	update_camera_mode()
 
 	gameplay_initialized = true
