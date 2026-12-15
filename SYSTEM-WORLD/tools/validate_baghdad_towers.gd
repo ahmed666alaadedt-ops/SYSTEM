@@ -50,10 +50,6 @@ func _run_validation() -> void:
 		_fail("ModernWorldRegionManager did not finish streaming before Baghdad tower validation timeout.")
 		return
 
-	if region == null:
-		_fail("ModernWorldRegionManager was not created by the main scene.")
-		return
-
 	var tower_manager := region.get_node_or_null("BaghdadTowerLandmarksManager")
 	if tower_manager == null:
 		_fail("BaghdadTowerLandmarksManager was not created.")
