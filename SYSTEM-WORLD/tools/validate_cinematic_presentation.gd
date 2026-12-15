@@ -15,12 +15,19 @@ func _run_validation() -> void:
 		_fail("MainScene.tscn did not instantiate as Node3D.")
 		return
 	root.add_child(main_scene)
-	for frame_index in range(14):
-		await process_frame
-
 	var region := main_scene.find_child("ModernWorldRegionManager", true, false) as Node3D
 	if region == null:
 		_fail("ModernWorldRegionManager is missing.")
+		return
+	# The cinematic rig is mounted near the end of streamed city setup. Do not
+	# inspect it after an arbitrary handful of frames while the region is still
+	# building districts, services and transport.
+	var region_frames := 0
+	while not bool(region.get("initialization_complete")) and region_frames < 7200:
+		await process_frame
+		region_frames += 1
+	if not bool(region.get("initialization_complete")):
+		_fail("ModernWorldRegionManager did not finish streaming within the cinematic validation window.")
 		return
 	var presentation := region.get_node_or_null("ModernWorldCinematicPresentation") as Node3D
 	if presentation == null or not bool(presentation.get_meta("system_cinematic_presentation", false)):
