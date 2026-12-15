@@ -60,6 +60,9 @@ const DISTRICT_OFFSETS := [
 	Vector2(0.0, 112.0), Vector2(0.0, 170.0)
 ]
 
+signal initialization_completed
+
+var initialization_complete := false
 var terrain: Variant
 var rng := RandomNumberGenerator.new()
 var city_anchors: Dictionary = {}
@@ -79,25 +82,37 @@ func _ready() -> void:
 	terrain = get_parent().get_node_or_null("ModernContinent")
 	if terrain == null:
 		push_warning("SYSTEM WORLD: region manager requires ModernContinent.")
+		initialization_complete = true
+		initialization_completed.emit()
 		return
 	_create_materials()
 	_resolve_city_anchors()
-	_build_city_districts()
-	_build_city_roads()
+	# City generation yields between districts and major systems so Android
+	# can render frames instead of building the entire continent in one burst.
+	await _build_city_districts()
+	await _build_city_roads()
+	await get_tree().process_frame
 	_create_city_street_furniture()
+	await get_tree().process_frame
 	_create_city_services()
+	await get_tree().process_frame
 	_build_transport_hubs()
-	_build_green_belts()
-	_build_rural_settlements()
+	await _build_green_belts()
+	await _build_rural_settlements()
 	_create_transport_network()
+	await get_tree().process_frame
 	_build_city_lighting()
 	_create_cinematic_presentation()
+	await get_tree().process_frame
 	_create_city_dealerships()
 	_create_baghdad_towers()
+	await get_tree().process_frame
 	_create_city_advertising_screens()
 	_create_city_traffic()
 	_create_city_incidents()
 	_create_ambient_soundscape()
+	initialization_complete = true
+	initialization_completed.emit()
 	print("SYSTEM WORLD: detailed city regions initialized: ", city_anchors.size())
 
 
@@ -167,12 +182,14 @@ func _build_city_districts() -> void:
 		add_child(city_root)
 		_build_city_plaza(city_root, city_name)
 		_build_city_identity_landmarks(city_root, city_name, int(city.get("style", 0)))
+		await get_tree().process_frame
 		if city_name == "Baghdad" and use_baghdad_osm_cells:
 			continue
 		for district_index in range(DISTRICT_OFFSETS.size()):
 			var district_center: Vector2 = anchor + DISTRICT_OFFSETS[district_index]
 			_build_district(city_root, city_name, district_index, district_center)
 			_build_district_street_grid(city_root, city_name, district_index, district_center)
+			await get_tree().process_frame
 
 
 
@@ -497,6 +514,7 @@ func _build_city_roads() -> void:
 		_add_road_strip(city_name + "_EastWestBoulevard", anchor, Vector2(185.0, 0.0), 13.0)
 		_add_road_strip(city_name + "_RingRoadNorth", anchor + Vector2(0.0, -145.0), Vector2(145.0, 0.0), 8.0)
 		_add_road_strip(city_name + "_RingRoadSouth", anchor + Vector2(0.0, 145.0), Vector2(145.0, 0.0), 8.0)
+		await get_tree().process_frame
 
 
 func _add_road_strip(node_name: String, start: Vector2, offset: Vector2, width: float) -> void:
@@ -620,6 +638,7 @@ func _build_green_belts() -> void:
 			park.position = Vector3(point.x, terrain.get_terrain_height(point.x, point.y) + 0.16, point.y)
 			park.material_override = park_material
 			add_child(park)
+		await get_tree().process_frame
 
 
 func _build_rural_settlements() -> void:
@@ -678,6 +697,7 @@ func _build_rural_settlements() -> void:
 		marker.position = Vector3(0.0, 4.0, -8.0)
 		marker.material_override = rail_material
 		village_root.add_child(marker)
+		await get_tree().process_frame
 
 
 
