@@ -19,8 +19,17 @@ func _run_validation() -> void:
 		return
 	root.add_child(scene)
 
-	for _frame in range(4):
+	# Gameplay initialization intentionally waits for streamed city regions.
+	# Four frames only proved that the main scene was instantiated, not that the
+	# world and its society services had finished mounting. Wait for the actual
+	# boot contract, with a bounded timeout so a real startup stall still fails.
+	var boot_frames := 0
+	while not bool(scene.get("gameplay_initialized")) and boot_frames < 1800:
 		await process_frame
+		boot_frames += 1
+	if not bool(scene.get("gameplay_initialized")):
+		_fail("Gameplay initialization did not finish within the 1800-frame runtime validation window")
+		return
 
 	var society := scene.get_node_or_null("AINPCSocietyManager")
 	var daily_life := scene.get_node_or_null("NPCDailyLifeManager")
