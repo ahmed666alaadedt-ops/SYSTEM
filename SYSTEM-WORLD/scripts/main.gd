@@ -152,7 +152,11 @@ func _initialize_gameplay() -> void:
 		push_error("SYSTEM BOOT: Modern world root is unavailable.")
 		return
 
-	print("SYSTEM BOOT: gameplay world created; initializing gameplay services.")
+	print("SYSTEM BOOT: gameplay world created; waiting for streamed city regions.")
+	var region_manager := active_world_root.get_node_or_null("ModernWorldRegionManager")
+	if region_manager != null and not bool(region_manager.get("initialization_complete")):
+		await region_manager.initialization_completed
+	print("SYSTEM BOOT: city regions ready; initializing gameplay services.")
 	await get_tree().process_frame
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
