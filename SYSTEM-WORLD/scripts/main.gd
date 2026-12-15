@@ -93,6 +93,8 @@ var flight_vertical_input := 0.0
 var camera_yaw := 0.0
 var camera_pitch := deg_to_rad(-10.0)
 var first_person := false
+var gameplay_initialized := false
+var gameplay_initializing := false
 
 
 func _ready() -> void:
@@ -119,7 +121,38 @@ func _ready() -> void:
 		print("SYSTEM: embedded Mayar and Adam 3D preview mode initialized without player-follow systems.")
 		return
 
+	# Keep Android's first Godot frame lightweight. The native SYSTEM shell
+	# displays the welcome/guide UI first; the large playable world is created
+	# only after the user explicitly requests entry through AndroidRuntimeBridge.
 	create_world_manager()
+	connect_android_runtime_bridge()
+	if OS.has_feature("android"):
+		print("SYSTEM BOOT: lightweight Android bridge ready; gameplay waits for world entry.")
+		return
+
+	_initialize_gameplay()
+
+
+func _initialize_gameplay() -> void:
+	if gameplay_initialized or gameplay_initializing:
+		return
+	gameplay_initializing = true
+	if world_manager == null:
+		create_world_manager()
+	if world_manager == null:
+		gameplay_initializing = false
+		push_error("SYSTEM BOOT: WorldManager could not be created.")
+		return
+
+	# World construction is intentionally outside Android's cold-start path.
+	world_manager.switch_world(WorldManagerScript.WorldID.REALISTIC)
+	active_world_root = world_manager.get_active_world()
+	if active_world_root == null:
+		gameplay_initializing = false
+		push_error("SYSTEM BOOT: Modern world root is unavailable.")
+		return
+
+	print("SYSTEM BOOT: gameplay world created; initializing gameplay services.")
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
 	create_npc_daily_life_manager()
@@ -150,15 +183,16 @@ func _ready() -> void:
 	create_mission_reward_manager()
 
 	connect_sovereign_system()
-
 	create_interaction_manager()
 	create_mobile_controls()
 	create_interaction_prompt()
 	create_baghdad_tower_operations_manager()
 	call_deferred("_connect_hunter_tower_recruitment")
-
 	update_camera_mode()
-	connect_android_runtime_bridge()
+
+	gameplay_initialized = true
+	gameplay_initializing = false
+	print("SYSTEM BOOT: gameplay initialization complete.")
 
 
 func connect_android_runtime_bridge() -> void:
@@ -219,7 +253,14 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 		)
 		return
 
-	world_manager.switch_world(WorldManagerScript.WorldID.REALISTIC)
+	_initialize_gameplay()
+	if not gameplay_initialized:
+		SYSTEMAndroidBridge.publish_request_result(
+			world_id,
+			false,
+			"GAMEPLAY_INITIALIZATION_FAILED"
+		)
+		return
 	active_world_root = world_manager.get_active_world()
 	SYSTEMAndroidBridge.publish_request_result(
 		world_id,
