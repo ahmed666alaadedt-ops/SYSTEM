@@ -153,30 +153,38 @@ func _initialize_gameplay() -> void:
 		return
 
 	print("SYSTEM BOOT: gameplay world created; initializing gameplay services.")
+	await get_tree().process_frame
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
+	await get_tree().process_frame
 	create_npc_daily_life_manager()
 	create_world_map_manager()
 
 	create_environment()
+	await get_tree().process_frame
 	create_world_time_manager()
 
 	create_ground()
 	create_player()
+	await get_tree().process_frame
 	create_player_character_creator()
 	create_system_companions()
 	register_modern_world_map_locations()
+	await get_tree().process_frame
 	create_player_progression()
 	create_modern_world_combat_system()
 	create_inventory_panel()
+	await get_tree().process_frame
 	create_player_vehicle_manager()
 	create_vehicle_runtime_manager()
 	create_motorsport_manager()
 	create_modern_city_crime_manager()
+	await get_tree().process_frame
 	create_motorsport_track_manager()
 	create_npc_autonomous_society_event_manager()
 	create_npc_city_navigation_manager()
 	create_npc_visible_population_manager()
+	await get_tree().process_frame
 	create_npc_social_interaction_manager()
 	create_hunter_exam_manager()
 	create_power_tower_manager()
@@ -221,7 +229,7 @@ func _consume_pending_android_world_request() -> void:
 		return
 	var requested_world := SYSTEMAndroidBridge.consume_pending_world_request()
 	if not requested_world.is_empty():
-		_handle_android_world_entry_request(requested_world)
+		await _handle_android_world_entry_request(requested_world)
 
 
 func _on_android_world_entry_requested(world_id: String) -> void:
@@ -231,7 +239,7 @@ func _on_android_world_entry_requested(world_id: String) -> void:
 		var pending_world := SYSTEMAndroidBridge.consume_pending_world_request()
 		if not pending_world.is_empty():
 			world_id = pending_world
-	_handle_android_world_entry_request(world_id)
+	await _handle_android_world_entry_request(world_id)
 
 
 func _handle_android_world_entry_request(world_id: String) -> void:
@@ -253,7 +261,7 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 		)
 		return
 
-	_initialize_gameplay()
+	await _initialize_gameplay()
 	if not gameplay_initialized:
 		SYSTEMAndroidBridge.publish_request_result(
 			world_id,
@@ -289,6 +297,8 @@ func _on_runtime_world_changed(world_id: int) -> void:
 
 
 func _publish_runtime_world_state(world_id: int) -> void:
+	if world_id < 0:
+		return
 	if not is_instance_valid(SYSTEMAndroidBridge):
 		return
 	if world_manager == null:
