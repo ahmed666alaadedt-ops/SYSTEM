@@ -135,6 +135,10 @@ jobs:
           test -s "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
+          # The native SYSTEM host is built for the ARM64 HONOR 50 target only.
+          PACKAGED_ABIS="$(unzip -Z1 "$APK" | awk -F/ 'NF >= 3 && $1 == "lib" { print $2 }' | sort -u | paste -sd, -)"
+          test "$PACKAGED_ABIS" = "arm64-v8a"
+          echo "Verified native Android ABI: $PACKAGED_ABIS"
           # Verify the exact approved media survived Android resource packaging.
           unzip -p "$APK" res/raw/system_intro.mp4 > "$RUNNER_TEMP/system_intro.apk.mp4"
           unzip -p "$APK" res/drawable-nodpi-v4/system_launcher_icon_3d.png > "$RUNNER_TEMP/system_icon.apk.png"
