@@ -18,6 +18,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        // SYSTEM WORLD targets the owner's HONOR 50 (ARM64). Avoid packaging
+        // three unused Godot engine binaries (x86, x86_64 and armeabi-v7a)
+        // into the same universal APK.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // Godot AARs can be added after exporting the canonical project.
