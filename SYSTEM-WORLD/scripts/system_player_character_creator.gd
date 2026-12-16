@@ -205,7 +205,8 @@ func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
 	if option.selected < 0:
 		option.select(0)
 	selectors[profile_key] = option
-	option.item_selected.connect(_on_appearance_option_changed)
+	if profile_key != "gender":
+		option.item_selected.connect(_on_appearance_option_changed)
 
 
 func _add_body_type_selector(parent: VBoxContainer) -> void:
