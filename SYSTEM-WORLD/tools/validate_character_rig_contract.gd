@@ -135,6 +135,38 @@ func _assert_missing_iris_stays_pending(character: Node) -> bool:
 	return passed
 
 
+func _assert_missing_beard_geometry_stays_pending(character: Node) -> bool:
+	var model := Node3D.new()
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_beard_style", "full")
+	var status: Dictionary = character.call("get_character_status")
+	var passed := str(status.get("beard_style", "")) == "full" and int(status.get("facial_hair_mesh_count", -1)) == 0 and str(status.get("facial_hair_asset_status", "")) == "pending_real_beard_asset"
+	if not passed:
+		push_error("SYSTEM BEARD QA: a saved beard choice without authored facial-hair geometry was incorrectly reported complete.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
+func _assert_missing_clothing_geometry_stays_pending(character: Node) -> bool:
+	var model := Node3D.new()
+	var body := MeshInstance3D.new()
+	body.name = "Body_Base"
+	body.mesh = BoxMesh.new()
+	model.add_child(body)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_outfit", "adam_commander")
+	var status: Dictionary = character.call("get_character_status")
+	var passed := int(status.get("outfit_authored_mesh_count", -1)) == 0 and str(status.get("outfit_asset_status", "")) == "pending_real_clothing_asset"
+	if not passed:
+		push_error("SYSTEM OUTFIT QA: tinting a base body mesh was incorrectly reported as authored clothing.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
 func _run_validation() -> void:
 	var character := CHARACTER_SCRIPT.new()
 	root.add_child(character)
@@ -173,5 +205,11 @@ func _run_validation() -> void:
 	if not _assert_missing_iris_stays_pending(character):
 		quit(1)
 		return
-	print("SYSTEM RIG/FACE/HAIR/EYE QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing face controls, style-specific hair geometry, and real iris meshes remain pending.")
+	if not _assert_missing_beard_geometry_stays_pending(character):
+		quit(1)
+		return
+	if not _assert_missing_clothing_geometry_stays_pending(character):
+		quit(1)
+		return
+	print("SYSTEM RIG/FACE/HAIR/EYE/BEARD/OUTFIT QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing style-specific hair, iris, beard, and authored clothing geometry remain pending.")
 	quit(0)
