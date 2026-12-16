@@ -253,6 +253,7 @@ func _refresh_body_type_selector() -> void:
 
 func _on_gender_selected(_index: int) -> void:
 	_refresh_body_type_selector()
+	_apply_profile(false)
 
 
 func _on_appearance_option_changed(_index: int) -> void:
