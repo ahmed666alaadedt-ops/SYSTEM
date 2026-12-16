@@ -63,7 +63,7 @@ func _build_interface() -> void:
 	gender_option.item_selected.connect(_on_gender_selected)
 
 	_add_selector(column, "الفئة العمرية", "age_group",
-		["child", "adult", "elder"], ["طفل", "بالغ", "كبير السن"])
+		["adult", "elder"], ["بالغ", "كبير السن"])
 	_add_body_type_selector(column)
 	_add_selector(column, "قصة الشعر", "hair_style",
 		["short", "medium", "long", "curly", "braided", "ponytail", "bun", "bob", "pixie", "spiky"],
@@ -296,8 +296,10 @@ func _apply_profile(persist: bool = true) -> void:
 	var selected_age_group := str(profile.get("age_group", "adult"))
 	match selected_age_group:
 		"child":
-			profile["age_group"] = "child"
-			profile["age"] = clampi(int(profile.get("age", 12)), 6, 17)
+			# Child profiles remain NPC-only. The player creator exposes adults
+			# and elders, matching the player safety contract.
+			profile["age_group"] = "adult"
+			profile["age"] = 32
 		"elder":
 			profile["age_group"] = "elder"
 			profile["age"] = clampi(int(profile.get("age", 68)), 60, 100)
