@@ -315,7 +315,7 @@ func _refresh_visual_status() -> void:
 	var beard_text := "عُثر على Mesh باسم لحية؛ الجودة والربط غير معتمدين" if beard_status.contains("not_quality_verified") else "مجسمات اللحية والشارب غير متوفرة بعد"
 	var outfit_text := "عُثر على Mesh باسم ملابس؛ الجودة والربط غير معتمدين" if outfit_status.contains("not_quality_verified") else "مجسمات الملابس والأزياء غير متوفرة بعد"
 	var eye_application := str(status.get("eye_color_application_status", ""))
-	var eyes_text := "تلوين Mesh عين موجود؛ الجودة غير معتمدة" if eye_application == "tinted_named_eye_meshes" else "لون العين محفوظ بالملف؛ Mesh القزحية/العين غير متوفر بعد"
+	var eyes_text := "عُثر على Mesh للقزحية فقط؛ الجودة والربط غير معتمدين" if eye_application == "tinted_named_iris_meshes" else "لون العين محفوظ؛ مجسم القزحية المنفصل غير متوفر بعد"
 	var body_text := "قواعد جسم منفصلة مكتملة" if str(status.get("body_variant_status", "")) == "sculpted_163_bone_variant" else "تنويع النسب فقط حالياً؛ القواعد التشريحية الست المنفصلة لم تُعتمد بعد"
 	var age_text := "قاعدة عمر مستقلة معتمدة" if str(status.get("age_variant_asset_status", "")) == "artist_verified_163_bone_age_mesh" else "تشكيل العمر الحالي يحتاج مراجعة فنية؛ لا يُعد بديلاً عن قاعدة طفل/كبير سن معتمدة"
 	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
