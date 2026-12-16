@@ -299,9 +299,11 @@ func _refresh_visual_status() -> void:
 	var hair_text := "عُثر على Mesh باسم شعر؛ الجودة والربط غير معتمدين" if hair_status.contains("not_quality_verified") else "مجسمات الشعر الواقعية غير متوفرة بعد"
 	var beard_text := "عُثر على Mesh باسم لحية؛ الجودة والربط غير معتمدين" if beard_status.contains("not_quality_verified") else "مجسمات اللحية والشارب غير متوفرة بعد"
 	var outfit_text := "عُثر على Mesh باسم ملابس؛ الجودة والربط غير معتمدين" if outfit_status.contains("not_quality_verified") else "مجسمات الملابس والأزياء غير متوفرة بعد"
-	var eyes_text := "عُثر على Mesh باسم عين؛ الجودة والربط غير معتمدين" if eyes_status.contains("not_quality_verified") else "مجسمات العين الواقعية غير متوفرة بعد"
+	var eye_application := str(status.get("eye_color_application_status", ""))
+	var eyes_text := "تلوين Mesh عين موجود؛ الجودة غير معتمدة" if eye_application == "tinted_named_eye_meshes" else "لون العين محفوظ بالملف؛ Mesh القزحية/العين غير متوفر بعد"
 	var body_text := "قواعد جسم منفصلة مكتملة" if str(status.get("body_variant_status", "")) == "sculpted_163_bone_variant" else "تنويع النسب فقط حالياً؛ القواعد التشريحية الست المنفصلة لم تُعتمد بعد"
 	var age_text := "قاعدة عمر مستقلة معتمدة" if str(status.get("age_variant_asset_status", "")) == "artist_verified_163_bone_age_mesh" else "تشكيل العمر الحالي يحتاج مراجعة فنية؛ لا يُعد بديلاً عن قاعدة طفل/كبير سن معتمدة"
 	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
-	var face_text := "اختيار شكل الوجه يغيّر إعداد الملف فقط؛ النحت/المورفات التفصيلية للوجه غير معتمدة بعد"
+	var face_application := str(status.get("face_shape_application_status", ""))
+	var face_text := "تم تطبيق وضع عظام الرأس والفك؛ ليس نحتاً أو مورفاً للوجه" if face_application == "bone_pose_applied_not_sculpted_mesh" else "تطبيق شكل الوجه معلّق حتى تتوفر عظام الرأس والفك"
 	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, beard_text, eyes_text, outfit_text]
