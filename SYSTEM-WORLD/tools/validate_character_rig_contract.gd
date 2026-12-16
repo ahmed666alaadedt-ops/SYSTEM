@@ -44,6 +44,51 @@ func _make_model_with_skeletons(bone_counts: Array[int]) -> Node3D:
 	return model
 
 
+func _assert_authored_hair_beard_and_outfit_variants_switch_live() -> bool:
+	var character := CHARACTER_SCRIPT.new()
+	var model := Node3D.new()
+	var skeleton := Skeleton3D.new()
+	model.add_child(skeleton)
+	var hair_short := MeshInstance3D.new()
+	hair_short.name = "Hair_short"
+	hair_short.mesh = BoxMesh.new()
+	var hair_long := MeshInstance3D.new()
+	hair_long.name = "Hair_long"
+	hair_long.mesh = BoxMesh.new()
+	var beard_short := MeshInstance3D.new()
+	beard_short.name = "Beard_short"
+	beard_short.mesh = BoxMesh.new()
+	var beard_full := MeshInstance3D.new()
+	beard_full.name = "Beard_full"
+	beard_full.mesh = BoxMesh.new()
+	var commander := MeshInstance3D.new()
+	commander.name = "garment_adam_commander_coat"
+	commander.mesh = BoxMesh.new()
+	var civilian := MeshInstance3D.new()
+	civilian.name = "garment_civilian_jacket"
+	civilian.mesh = BoxMesh.new()
+	for part in [hair_short, hair_long, beard_short, beard_full, commander, civilian]:
+		model.add_child(part)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_hair_style", "long")
+	character.call("set_beard_style", "short")
+	character.call("set_outfit", "adam_commander", 0)
+	var first_pass := not hair_short.visible and hair_long.visible \
+		and beard_short.visible and not beard_full.visible \
+		and commander.visible and not civilian.visible
+	character.call("set_hair_style", "short")
+	character.call("set_beard_style", "full")
+	character.call("set_outfit", "civilian", 0)
+	var second_pass := hair_short.visible and not hair_long.visible \
+		and not beard_short.visible and beard_full.visible \
+		and not commander.visible and civilian.visible
+	if not first_pass or not second_pass:
+		push_error("SYSTEM LIVE ASSET QA: authored hair, facial-hair, or clothing variants did not switch visibility with the selected profile.")
+	character.free()
+	return first_pass and second_pass
+
+
 func _assert_detail_preview_updates_existing_live_avatar() -> bool:
 	var runtime := MAIN_SCRIPT.new()
 	var actor := CharacterBody3D.new()
@@ -305,6 +350,9 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	if not _assert_missing_clothing_geometry_stays_pending(character):
+		quit(1)
+		return
+	if not _assert_authored_hair_beard_and_outfit_variants_switch_live():
 		quit(1)
 		return
 	if not _assert_detail_preview_updates_existing_live_avatar():
