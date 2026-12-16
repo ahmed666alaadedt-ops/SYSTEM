@@ -71,6 +71,9 @@ func _build_interface() -> void:
 	_add_selector(column, "لون الشعر", "hair_color",
 		["black", "brown", "blonde", "white", "silver", "red", "blue", "purple", "green"],
 		["أسود", "بني", "أشقر", "أبيض", "فضي", "أحمر", "أزرق", "بنفسجي", "أخضر"])
+	_add_selector(column, "الزي", "outfit_id",
+		["civilian", "modern", "historical", "mythic", "hunter_staff", "royal", "adam_commander"],
+		["مدني", "عصري", "تاريخي", "أسطوري", "صياد", "ملكي", "قائد برج القوة"])
 	_add_selector(column, "اللحية والشارب", "beard_style",
 		["none", "stubble", "short", "full", "goatee", "mustache"],
 		["بدون", "لحية خفيفة", "لحية قصيرة", "لحية كاملة", "سكسوكة", "شارب فقط"])
@@ -202,6 +205,7 @@ func _add_selector(parent: VBoxContainer, title: String, profile_key: String,
 	if option.selected < 0:
 		option.select(0)
 	selectors[profile_key] = option
+	option.item_selected.connect(_on_appearance_option_changed)
 
 
 func _add_body_type_selector(parent: VBoxContainer) -> void:
@@ -216,6 +220,7 @@ func _add_body_type_selector(parent: VBoxContainer) -> void:
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.add_child(option)
 	selectors["body_type"] = option
+	option.item_selected.connect(_on_appearance_option_changed)
 	_refresh_body_type_selector()
 
 
@@ -250,12 +255,18 @@ func _on_gender_selected(_index: int) -> void:
 	_refresh_body_type_selector()
 
 
+func _on_appearance_option_changed(_index: int) -> void:
+	# Rebuild the existing live player avatar immediately; do not save each
+	# preview change until the user presses the explicit save button.
+	_apply_profile(false)
+
+
 func _toggle_panel() -> void:
 	if is_instance_valid(creator_panel):
 		creator_panel.visible = not creator_panel.visible
 
 
-func _apply_profile() -> void:
+func _apply_profile(persist: bool = true) -> void:
 	if not is_instance_valid(runtime):
 		return
 	for profile_key in selectors.keys():
@@ -278,8 +289,8 @@ func _apply_profile() -> void:
 	if str(profile.get("gender", "male")) == "female":
 		profile["beard_style"] = "none"
 	profile["is_player_character"] = true
-	runtime.call("apply_player_appearance", profile, true)
-	status_label.text = "تم تطبيق خيارات الملف وحفظها محلياً؛ تفاصيل الأصول تُعرض أدناه."
+	runtime.call("apply_player_appearance", profile, persist)
+	status_label.text = "تم تحديث معاينة الشخصية مباشرة؛ لم تُحفظ نهائياً بعد." if not persist else "تم تطبيق المظهر وحفظه محلياً؛ تفاصيل الأصول تُعرض أدناه."
 	_refresh_visual_status()
 
 
