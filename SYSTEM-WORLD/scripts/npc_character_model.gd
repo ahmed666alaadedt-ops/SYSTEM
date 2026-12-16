@@ -966,6 +966,22 @@ func _sanitize_empty_mesh_instances(root: Node) -> void:
 				mesh_node.visible = false
 				mesh_node.set_meta("system_empty_mesh_sanitized", true)
 				print("SYSTEM NPC: sanitized empty or invalid mesh handle: ", str(mesh_node.get_path()))
+			else:
+				# Some imported GLB surfaces intentionally have no authored material.
+				# Give only those empty slots a neutral per-instance material before
+				# the model enters the SceneTree. Authored PBR materials/textures stay
+				# untouched, and the normal tint pass can duplicate this fallback.
+				var surface_count := mesh_resource.get_surface_count()
+				for surface_index in range(surface_count):
+					var surface_material: Material = mesh_node.get_surface_override_material(surface_index)
+					if surface_material == null:
+						surface_material = mesh_resource.surface_get_material(surface_index)
+					if surface_material == null:
+						var fallback_material := StandardMaterial3D.new()
+						fallback_material.albedo_color = Color.WHITE
+						fallback_material.roughness = 0.82
+						mesh_node.set_surface_override_material(surface_index, fallback_material)
+						print("SYSTEM NPC: assigned fallback material to empty GLB surface: ", str(mesh_node.get_path()), " surface=", surface_index)
 		_sanitize_empty_mesh_instances(child)
 
 func _collect_mesh_nodes(root: Node) -> Array[Node]:
