@@ -70,6 +70,14 @@ jobs:
             exit 1
           fi
 
+      - name: Validate 163-bone rig and live customization asset gates
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set -o pipefail
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility --script res://tools/validate_character_rig_contract.gd 2>&1 | tee "$RUNNER_TEMP/character-rig-customization-validation.log"
+
       - name: Install virtual display and Mesa software renderer
         shell: bash
         run: |
