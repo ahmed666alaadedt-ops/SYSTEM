@@ -292,4 +292,8 @@ func _refresh_visual_status() -> void:
 	var beard_text := "موجود" if str(status.get("facial_hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات اللحية والشارب"
 	var outfit_text := "موجود" if str(status.get("outfit_asset_status", "")) == "authored_clothing_found" else "قيد تجهيز مجسمات الملابس والأزياء"
 	var eyes_text := "موجودة" if str(status.get("eye_color_asset_status", "")) == "authored_eye_meshes_found" else "مجسمات العين الواقعية قيد المراجعة"
-	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, hair_text, beard_text, eyes_text, outfit_text]
+	var body_text := "قواعد جسم منفصلة مكتملة" if str(status.get("body_variant_status", "")) == "sculpted_163_bone_variant" else "تنويع النسب فقط حالياً؛ القواعد التشريحية الست المنفصلة لم تُعتمد بعد"
+	var age_text := "قاعدة عمر مستقلة معتمدة" if str(status.get("age_variant_asset_status", "")) == "artist_verified_163_bone_age_mesh" else "تشكيل العمر الحالي يحتاج مراجعة فنية؛ لا يُعد بديلاً عن قاعدة طفل/كبير سن معتمدة"
+	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
+	var face_text := "اختيار شكل الوجه يغيّر إعداد الملف فقط؛ النحت/المورفات التفصيلية للوجه غير معتمدة بعد"
+	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, beard_text, eyes_text, outfit_text]
