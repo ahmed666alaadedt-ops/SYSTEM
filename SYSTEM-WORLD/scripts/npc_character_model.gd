@@ -1156,9 +1156,9 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 			if style_match:
 				hairstyle_variant_mesh_count += 1
 				mesh_node.visible = true
-			elif part_name.begins_with("hair_") or part_name.begins_with("hairstyle_"):
-				# Explicit style variants are mutually exclusive. Never leave
-				# another named hairstyle visible after a selection change.
+			else:
+				# Hide generic and non-selected hair too: a saved style must not
+				# leave an unrelated default hair mesh visible as a false match.
 				mesh_node.visible = false
 			_apply_pbr_tint(mesh_node, color)
 
@@ -1239,7 +1239,7 @@ func get_character_status() -> Dictionary:
 		for node in _collect_mesh_nodes(imported_model):
 			mesh_count += 1
 			var part_name := node.name.to_lower()
-			if "face" in part_name or "head" in part_name or "nose" in part_name or "ear" in part_name or "cheek" in part_name or "lip" in part_name or "mouth" in part_name or "jaw" in part_name:
+			if ("face" in part_name or "head" in part_name or "nose" in part_name or "ear" in part_name or "cheek" in part_name or "lip" in part_name or "mouth" in part_name or "jaw" in part_name) and _has_authored_mesh_geometry(node):
 				face_mesh_count += 1
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
