@@ -1060,6 +1060,8 @@ func _resolve_eye_color(value: String = "") -> Color:
 
 func set_eye_color(color_id: String) -> void:
 	appearance_profile["eye_color"] = color_id
+	# Count and tint iris geometry only. Sclera/whole-eye meshes must never be
+	# counted as an iris or recolored with the selected iris pigment.
 	eye_mesh_count = 0
 	if not is_instance_valid(imported_model):
 		return
@@ -1070,12 +1072,6 @@ func set_eye_color(color_id: String) -> void:
 		if "iris" in part_name:
 			eye_mesh_count += 1
 			_apply_pbr_tint(mesh_node, iris_color)
-		elif "pupil" in part_name:
-			eye_mesh_count += 1
-			_apply_pbr_tint(mesh_node, Color8(8, 7, 8))
-		elif "eyewhite" in part_name or "sclera" in part_name or "eyeleft" in part_name or "eyeright" in part_name or part_name.ends_with("_eyes"):
-			eye_mesh_count += 1
-			_apply_pbr_tint(mesh_node, Color8(238, 232, 218))
 
 func _resolve_hair_color(value: String = "") -> Color:
 	match value.to_lower().strip_edges():
@@ -1249,7 +1245,8 @@ func get_character_status() -> Dictionary:
 		"eye_mesh_count": eye_mesh_count,
 		"eye_color_asset_status": "named_eye_meshes_found_not_quality_verified" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"eye_asset_quality_verified": false,
-		"eye_color_application_status": "tinted_named_eye_meshes" if eye_mesh_count > 0 else "pending_real_eye_meshes",
+		"eye_iris_mesh_count": eye_mesh_count,
+		"eye_color_application_status": "tinted_named_iris_meshes" if eye_mesh_count > 0 else "pending_real_iris_mesh",
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
