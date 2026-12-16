@@ -336,7 +336,8 @@ func _publish_runtime_world_state(world_id: int) -> void:
 # --------------------------------------------------
 
 func connect_sovereign_system() -> void:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		push_warning("SYSTEM: SovereignPower Autoload is unavailable.")
 		return
 
@@ -344,29 +345,26 @@ func connect_sovereign_system() -> void:
 		push_warning("SYSTEM: WorldManager is unavailable.")
 		return
 
-	SovereignPower.connect_world_manager(world_manager)
-
+	sovereign_power.connect_world_manager(world_manager)
 	print("SYSTEM: Sovereign Power connected to WorldManager.")
 	print("SYSTEM: Creator identity verification is not yet configured.")
 
 
 func request_sovereign_world_travel(world_id: int) -> Dictionary:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		return {
 			"success": false,
 			"reason": "SOVEREIGN_SYSTEM_UNAVAILABLE"
 		}
-
-	return SovereignPower.travel_to_world(world_id)
+	return sovereign_power.travel_to_world(world_id)
 
 
 func get_sovereign_status() -> Dictionary:
-	if not is_instance_valid(SovereignPower):
-		return {
-			"available": false
-		}
-
-	return SovereignPower.get_authority_status()
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
+		return {"available": false}
+	return sovereign_power.get_authority_status()
 
 
 # --------------------------------------------------
@@ -378,20 +376,22 @@ func _on_flight_vertical_changed(value: float) -> void:
 
 
 func is_sovereign_flight_active() -> bool:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		return false
-
 	return (
-		SovereignPower.is_sovereign(player)
-		and SovereignPower.flight_enabled
+		sovereign_power.is_sovereign(player)
+		and sovereign_power.flight_enabled
 	)
 
 
 func update_sovereign_flight() -> bool:
 	if not is_sovereign_flight_active():
 		return false
-
-	return SovereignPower.apply_flight_motion(
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
+		return false
+	return sovereign_power.apply_flight_motion(
 		flight_vertical_input,
 		SOVEREIGN_FLIGHT_SPEED
 	)
