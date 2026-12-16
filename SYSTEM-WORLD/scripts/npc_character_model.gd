@@ -140,6 +140,13 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			outfit_id = "power_staff"
 		elif "noble" in role or "royal" in role or "نبيل" in role:
 			outfit_id = "royal"
+		# A player-selected outfit takes precedence over role/world defaults.
+		# NPCs continue using deterministic role-based outfit selection.
+		if is_player_character:
+			var requested_outfit := str(appearance_profile.get("outfit_id", "")).to_lower().strip_edges()
+			var allowed_player_outfits := ["civilian", "modern", "historical", "mythic", "hunter_staff", "royal", "adam_commander"]
+			if allowed_player_outfits.has(requested_outfit):
+				outfit_id = requested_outfit
 		set_appearance(palette_index)
 		set_outfit(outfit_id, palette_index)
 		return
