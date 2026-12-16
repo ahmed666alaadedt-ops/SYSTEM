@@ -215,13 +215,13 @@ func _initialize_gameplay() -> void:
 
 
 func connect_android_runtime_bridge() -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		push_warning("SYSTEM: Android runtime bridge autoload is unavailable.")
 		return
 
 	var world_callback := Callable(self, "_on_android_world_entry_requested")
-	if not SYSTEMAndroidBridge.world_entry_requested.is_connected(world_callback):
-		SYSTEMAndroidBridge.world_entry_requested.connect(world_callback)
+	if not get_node_or_null("/root/SYSTEMAndroidBridge").world_entry_requested.is_connected(world_callback):
+		get_node_or_null("/root/SYSTEMAndroidBridge").world_entry_requested.connect(world_callback)
 
 	if world_manager != null and world_manager.has_signal("world_changed"):
 		var changed_callback := Callable(self, "_on_runtime_world_changed")
@@ -231,23 +231,23 @@ func connect_android_runtime_bridge() -> void:
 	if world_manager != null:
 		_publish_runtime_world_state(world_manager.active_world)
 
-	if SYSTEMAndroidBridge.has_pending_world_request():
+	if get_node_or_null("/root/SYSTEMAndroidBridge").has_pending_world_request():
 		call_deferred("_consume_pending_android_world_request")
 
 
 func _consume_pending_android_world_request() -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
-	var requested_world := SYSTEMAndroidBridge.consume_pending_world_request()
+	var requested_world := get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request()
 	if not requested_world.is_empty():
 		await _handle_android_world_entry_request(requested_world)
 
 
 func _on_android_world_entry_requested(world_id: String) -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
-	if SYSTEMAndroidBridge.has_pending_world_request():
-		var pending_world := SYSTEMAndroidBridge.consume_pending_world_request()
+	if get_node_or_null("/root/SYSTEMAndroidBridge").has_pending_world_request():
+		var pending_world := get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request()
 		if not pending_world.is_empty():
 			world_id = pending_world
 	await _handle_android_world_entry_request(world_id)
@@ -257,7 +257,7 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 	# External app launches may start in the modern world only.
 	# Other worlds require the in-world Star Gate flow in Baghdad.
 	if world_id != "modern":
-		SYSTEMAndroidBridge.publish_request_result(
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 			world_id,
 			false,
 			"WORLD_ENTRY_REQUIRES_BAGHDAD_STAR_GATE"
@@ -265,7 +265,7 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 		return
 
 	if world_manager == null:
-		SYSTEMAndroidBridge.publish_request_result(
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 			world_id,
 			false,
 			"WORLD_MANAGER_UNAVAILABLE"
@@ -274,14 +274,14 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 
 	await _initialize_gameplay()
 	if not gameplay_initialized:
-		SYSTEMAndroidBridge.publish_request_result(
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 			world_id,
 			false,
 			"GAMEPLAY_INITIALIZATION_FAILED"
 		)
 		return
 	active_world_root = world_manager.get_active_world()
-	SYSTEMAndroidBridge.publish_request_result(
+	get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 		world_id,
 		true,
 		"MODERN_WORLD_READY"
@@ -310,7 +310,7 @@ func _on_runtime_world_changed(world_id: int) -> void:
 func _publish_runtime_world_state(world_id: int) -> void:
 	if world_id < 0:
 		return
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
 	if world_manager == null:
 		return
@@ -328,7 +328,7 @@ func _publish_runtime_world_state(world_id: int) -> void:
 			normalized_id = "greed_island"
 
 	if not normalized_id.is_empty():
-		SYSTEMAndroidBridge.publish_world_state(normalized_id, world_name)
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_world_state(normalized_id, world_name)
 
 
 # --------------------------------------------------
