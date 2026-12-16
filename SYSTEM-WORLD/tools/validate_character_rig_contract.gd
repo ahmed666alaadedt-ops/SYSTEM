@@ -34,6 +34,46 @@ func _assert_status(character: Node, counts: Array[int], expected_status: String
 	return true
 
 
+func _assert_face_preset_resets(character: Node) -> bool:
+	var model := Node3D.new()
+	var skeleton := Skeleton3D.new()
+	for bone_name in ["root", "head", "jaw"]:
+		skeleton.add_bone(bone_name)
+	model.add_child(skeleton)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_face_shape", "sharp")
+	character.call("set_face_shape", "wide")
+	var head_index := skeleton.find_bone("head")
+	var jaw_index := skeleton.find_bone("jaw")
+	var head_scale := skeleton.get_bone_pose_scale(head_index)
+	var jaw_scale := skeleton.get_bone_pose_scale(jaw_index)
+	var status: Dictionary = character.call("get_character_status")
+	var passed := is_equal_approx(head_scale.x, 1.12) and is_equal_approx(jaw_scale.x, 1.10) and str(status.get("face_shape_application_status", "")) == "bone_pose_applied_not_sculpted_mesh"
+	if not passed:
+		push_error("SYSTEM FACE QA: face presets accumulated scale or were reported as sculpted geometry.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
+func _assert_missing_face_controls_stay_pending(character: Node) -> bool:
+	var model := Node3D.new()
+	var skeleton := Skeleton3D.new()
+	skeleton.add_bone("root")
+	model.add_child(skeleton)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_face_shape", "sharp")
+	var status: Dictionary = character.call("get_character_status")
+	var passed := str(status.get("face_shape_application_status", "")) == "pending_required_head_jaw_bones"
+	if not passed:
+		push_error("SYSTEM FACE QA: missing head/jaw bones were incorrectly reported as applied.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
 func _run_validation() -> void:
 	var character := CHARACTER_SCRIPT.new()
 	root.add_child(character)
@@ -57,5 +97,11 @@ func _run_validation() -> void:
 		quit(1)
 		return
 
-	print("SYSTEM RIG QA PASS: exact 163-bone contract; wrong counts, duplicate rigs and missing rigs rejected.")
+	if not _assert_face_preset_resets(character):
+		quit(1)
+		return
+	if not _assert_missing_face_controls_stay_pending(character):
+		quit(1)
+		return
+	print("SYSTEM RIG/FACE QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely and missing controls remain pending.")
 	quit(0)
