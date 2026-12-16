@@ -72,3 +72,8 @@ Validation: Godot project import, script parsing, missing-resource scan, and hea
 - Male NPCs currently share the verified `adam_base_male.glb` 163-bone rig; female NPCs use the safe Godot fallback until the approved Mayar 163-bone GLB is added to this branch. This is an interim integration state, not completion of the female NPC base.
 - The NPC runtime validator fails if any visible NPC loads a non-163-bone GLB and requires at least one visible NPC to load Adam's verified rig.
 - The old 45-bone files are intentionally not physically deleted so historical assets remain recoverable; they are excluded from runtime selection and validation acceptance.
+
+
+## Final character asset acceptance gate (2026-12-16)
+
+The detailed production acceptance contract is maintained at `SYSTEM-WORLD-3D/assets/characters/CHARACTER_ASSET_COMPLETION_GATE.md`. It requires six separately sculpted adult body bases, independent age variants, real face/hair/beard/garment/armor geometry, four world wardrobe families, and an independently verified exact 163-joint skeleton for every accepted base. Material-only outfit recolors and primitive hair stand-ins do not satisfy completion. Structural CI, in-engine visual review, and HONOR 50 device verification are tracked as separate states.
