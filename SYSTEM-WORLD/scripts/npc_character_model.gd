@@ -1153,18 +1153,24 @@ func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
 
 func get_character_status() -> Dictionary:
 	var skeleton_count := 0
+	var bone_count := 0
 	var mesh_count := 0
+	var face_mesh_count := 0
 	var clip_names: Array[String] = []
 	var facial_control_bones: Array[String] = []
 	if is_instance_valid(imported_model):
 		for node in _collect_skeleton_nodes(imported_model):
 			skeleton_count += 1
 			var rig := node as Skeleton3D
+			bone_count = maxi(bone_count, rig.get_bone_count())
 			for bone_name in ["head", "jaw", "eye.L", "eye.R", "brow.L", "brow.R"]:
 				if rig.find_bone(bone_name) >= 0 and not facial_control_bones.has(bone_name):
 					facial_control_bones.append(bone_name)
 		for node in _collect_mesh_nodes(imported_model):
 			mesh_count += 1
+			var part_name := node.name.to_lower()
+			if "face" in part_name or "head" in part_name or "nose" in part_name or "ear" in part_name or "cheek" in part_name or "lip" in part_name or "mouth" in part_name or "jaw" in part_name:
+				face_mesh_count += 1
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
@@ -1178,7 +1184,12 @@ func get_character_status() -> Dictionary:
 		"model_path": selected_model_path,
 		"has_animation_player": is_instance_valid(animation_player),
 		"skeleton_count": skeleton_count,
+		"bone_count": bone_count,
 		"mesh_instance_count": mesh_count,
+		"face_mesh_count": face_mesh_count,
+		"face_asset_status": "authored_face_meshes_found" if face_mesh_count > 0 else "pending_real_face_asset",
+		"face_reference_reconstruction_status": "not_implemented",
+		"face_sculpt_status": "not_verified_as_final_realistic_sculpt",
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.has("head") and facial_control_bones.has("jaw") and facial_control_bones.has("eye.L") and facial_control_bones.has("eye.R") and (not is_female_character or (facial_control_bones.has("brow.L") and facial_control_bones.has("brow.R"))),
