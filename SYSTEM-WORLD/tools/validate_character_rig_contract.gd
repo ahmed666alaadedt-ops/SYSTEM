@@ -152,7 +152,7 @@ func _assert_status(character: Node, counts: Array[int], expected_status: String
 
 
 func _assert_age_profiles_keep_the_163_bone_contract(character: Node) -> bool:
-	for age in ["child", "adult", "elder"]:
+	for age: String in ["child", "adult", "elder"]:
 		var model := _make_model_with_skeletons([163])
 		character.add_child(model)
 		character.set("imported_model", model)
@@ -161,8 +161,8 @@ func _assert_age_profiles_keep_the_163_bone_contract(character: Node) -> bool:
 		character.set("age_mesh_variant_mesh_count", 0)
 		var status: Dictionary = character.call("get_character_status")
 		var rig_valid := bool(status.get("rig_validation_passed", false)) and int(status.get("bone_count", -1)) == 163
-		var age_matches := str(status.get("age_group", "")) == age
-		var age_not_misreported := age == "adult" or str(status.get("age_variant_asset_status", "")) == "age_mesh_derivation_failed"
+		var age_matches: bool = str(status.get("age_group", "")) == age
+		var age_not_misreported: bool = age == "adult" or str(status.get("age_variant_asset_status", "")) == "age_mesh_derivation_failed"
 		model.free()
 		character.set("imported_model", null)
 		if not (rig_valid and age_matches and age_not_misreported):
