@@ -35,13 +35,13 @@ const LIMB_BONES := [
 var _initialized := false
 
 func _ready() -> void:
-	# npc_character_model assigns the verified Skeleton3D before attaching
-	# this controller. Initialize immediately when that reference is ready;
-	# defer only for callers that attach the controller before binding it.
+	# Controllers can be attached before their Skeleton3D is resolved by a
+	# streamed character. Do not schedule a one-frame null-binding warning:
+	# bind_skeleton() is the single explicit initialization point for late binds.
 	if is_instance_valid(skeleton):
 		_initialize_driver()
 	else:
-		call_deferred("_initialize_driver")
+		set_process(false)
 
 
 func bind_skeleton(value: Skeleton3D) -> void:
