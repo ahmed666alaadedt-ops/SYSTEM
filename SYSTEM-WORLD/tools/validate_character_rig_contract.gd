@@ -204,7 +204,10 @@ func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
 	character.set("hairstyle_mesh_count", 1)
 	character.set("hairstyle_variant_mesh_count", 0)
 	var status: Dictionary = character.call("get_character_status")
-	var passed := str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry"
+	var skeleton := Skeleton3D.new()
+	model.add_child(skeleton)
+	character.call("_apply_hair_style", skeleton, Color.WHITE)
+	var passed := str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry" and not generic_hair.visible
 	if not passed:
 		push_error("SYSTEM HAIR QA: generic hair mesh was incorrectly treated as the requested braided hairstyle.")
 	model.free()
