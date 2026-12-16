@@ -696,7 +696,7 @@ func set_appearance(variant_index: int = 0) -> void:
 		var is_highlight := "highlight" in part_name or "catchlight" in part_name
 		# The creator status counts iris geometry only. Sclera, pupils, and
 		# catchlights are separate eye components and must not inflate this value.
-		if is_iris:
+		if is_iris and _has_authored_mesh_geometry(mesh_node):
 			eye_mesh_count += 1
 		if is_skin:
 			_apply_pbr_tint(mesh_node, skin_color)
@@ -1076,7 +1076,7 @@ func set_eye_color(color_id: String) -> void:
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
-		if "iris" in part_name:
+		if "iris" in part_name and _has_authored_mesh_geometry(mesh_node):
 			eye_mesh_count += 1
 			_apply_pbr_tint(mesh_node, iris_color)
 
