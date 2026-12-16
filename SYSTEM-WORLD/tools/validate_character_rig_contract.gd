@@ -99,10 +99,13 @@ func _assert_eye_color_targets_iris_only(character: Node) -> bool:
 	var model := Node3D.new()
 	var iris := MeshInstance3D.new()
 	iris.name = "Eye_Iris"
+	iris.mesh = BoxMesh.new()
 	var sclera := MeshInstance3D.new()
 	sclera.name = "Eye_Sclera"
+	sclera.mesh = BoxMesh.new()
 	var whole_eye := MeshInstance3D.new()
 	whole_eye.name = "Eye_Left"
+	whole_eye.mesh = BoxMesh.new()
 	model.add_child(iris)
 	model.add_child(sclera)
 	model.add_child(whole_eye)
@@ -118,10 +121,39 @@ func _assert_eye_color_targets_iris_only(character: Node) -> bool:
 	return passed
 
 
+func _assert_appearance_refresh_counts_only_real_irises(character: Node) -> bool:
+	var model := Node3D.new()
+	var skeleton := Skeleton3D.new()
+	model.add_child(skeleton)
+	var iris := MeshInstance3D.new()
+	iris.name = "Eye_Iris"
+	iris.mesh = BoxMesh.new()
+	var sclera := MeshInstance3D.new()
+	sclera.name = "Eye_Sclera"
+	sclera.mesh = BoxMesh.new()
+	var whole_eye := MeshInstance3D.new()
+	whole_eye.name = "Eye_Left"
+	whole_eye.mesh = BoxMesh.new()
+	model.add_child(iris)
+	model.add_child(sclera)
+	model.add_child(whole_eye)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_appearance", 0)
+	var status: Dictionary = character.call("get_character_status")
+	var passed := int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1
+	if not passed:
+		push_error("SYSTEM EYE QA: full appearance refresh counted sclera/whole-eye meshes as iris geometry.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
 func _assert_missing_iris_stays_pending(character: Node) -> bool:
 	var model := Node3D.new()
 	var sclera := MeshInstance3D.new()
 	sclera.name = "Eye_Sclera"
+	sclera.mesh = BoxMesh.new()
 	model.add_child(sclera)
 	character.add_child(model)
 	character.set("imported_model", model)
@@ -200,6 +232,9 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	if not _assert_eye_color_targets_iris_only(character):
+		quit(1)
+		return
+	if not _assert_appearance_refresh_counts_only_real_irises(character):
 		quit(1)
 		return
 	if not _assert_missing_iris_stays_pending(character):
