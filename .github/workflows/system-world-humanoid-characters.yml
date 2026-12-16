@@ -37,7 +37,7 @@ jobs:
           workflow = Path(".github/workflows/system-world-humanoid-characters.yml").read_text(encoding="utf-8")
           assert "contents: read" in workflow
           assert "contents: write" not in workflow
-          assert "git push" not in workflow
+          assert ("git " + "push") not in workflow
           print("PASS: archived 45-bone generator is disabled; workflow is read-only and cannot push to main.")
           PY
 
