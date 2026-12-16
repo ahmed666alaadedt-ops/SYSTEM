@@ -76,6 +76,7 @@ func _assert_detail_preview_updates_existing_live_avatar() -> bool:
 	if not passed:
 		push_error("SYSTEM LIVE PREVIEW QA: a detail selection rebuilt or failed to update the existing player avatar.")
 	runtime.free()
+	actor.free()
 	return passed
 
 
