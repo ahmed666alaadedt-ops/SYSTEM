@@ -28,6 +28,17 @@ class MockLiveAvatar extends Node3D:
 		outfit_updates += 1
 
 
+func _make_authored_array_mesh() -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([
+		Vector3.ZERO, Vector3.RIGHT, Vector3.UP
+	])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 func _initialize() -> void:
 	call_deferred("_run_validation")
 
@@ -51,22 +62,22 @@ func _assert_authored_hair_beard_and_outfit_variants_switch_live() -> bool:
 	model.add_child(skeleton)
 	var hair_short := MeshInstance3D.new()
 	hair_short.name = "Hair_short"
-	hair_short.mesh = BoxMesh.new()
+	hair_short.mesh = _make_authored_array_mesh()
 	var hair_long := MeshInstance3D.new()
 	hair_long.name = "Hair_long"
-	hair_long.mesh = BoxMesh.new()
+	hair_long.mesh = _make_authored_array_mesh()
 	var beard_short := MeshInstance3D.new()
 	beard_short.name = "Beard_short"
-	beard_short.mesh = BoxMesh.new()
+	beard_short.mesh = _make_authored_array_mesh()
 	var beard_full := MeshInstance3D.new()
 	beard_full.name = "Beard_full"
-	beard_full.mesh = BoxMesh.new()
+	beard_full.mesh = _make_authored_array_mesh()
 	var commander := MeshInstance3D.new()
 	commander.name = "garment_adam_commander_coat"
-	commander.mesh = BoxMesh.new()
+	commander.mesh = _make_authored_array_mesh()
 	var civilian := MeshInstance3D.new()
 	civilian.name = "garment_civilian_jacket"
-	civilian.mesh = BoxMesh.new()
+	civilian.mesh = _make_authored_array_mesh()
 	for part in [hair_short, hair_long, beard_short, beard_full, commander, civilian]:
 		model.add_child(part)
 	character.add_child(model)
@@ -205,13 +216,13 @@ func _assert_eye_color_targets_iris_only(character: Node) -> bool:
 	var model := Node3D.new()
 	var iris := MeshInstance3D.new()
 	iris.name = "Eye_Iris"
-	iris.mesh = BoxMesh.new()
+	iris.mesh = _make_authored_array_mesh()
 	var sclera := MeshInstance3D.new()
 	sclera.name = "Eye_Sclera"
-	sclera.mesh = BoxMesh.new()
+	sclera.mesh = _make_authored_array_mesh()
 	var whole_eye := MeshInstance3D.new()
 	whole_eye.name = "Eye_Left"
-	whole_eye.mesh = BoxMesh.new()
+	whole_eye.mesh = _make_authored_array_mesh()
 	model.add_child(iris)
 	model.add_child(sclera)
 	model.add_child(whole_eye)
