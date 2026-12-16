@@ -1140,8 +1140,9 @@ func _has_authored_mesh_geometry(mesh_node: MeshInstance3D) -> bool:
 
 func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 	# Do not synthesize hair from capsules/spheres on a realistic human head.
-	# A requested style is considered geometrically applied only when the GLB
-	# contains a style-specific authored mesh; generic hair is not enough.
+	# A requested style is considered applied only when a style-specific,
+	# authored mesh with real geometry exists. Also inspect empty MeshInstance3D
+	# nodes so a generic/null-mesh placeholder cannot remain visible by default.
 	if is_instance_valid(hairstyle_attachment):
 		hairstyle_attachment.queue_free()
 	hairstyle_attachment = null
@@ -1150,22 +1151,29 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 	if not is_instance_valid(imported_model):
 		return
 	var requested_style := _normalize_hair_style(str(appearance_profile.get("hair_style", hair_style)))
-	for node in _collect_mesh_nodes(imported_model):
-		var mesh_node := node as MeshInstance3D
-		var part_name := mesh_node.name.to_lower()
-		if "hair" in part_name and not ("facial" in part_name):
+	var pending_nodes: Array[Node] = [imported_model]
+	while not pending_nodes.is_empty():
+		var current: Node = pending_nodes.pop_back()
+		for child in current.get_children():
+			pending_nodes.append(child)
+			if not (child is MeshInstance3D):
+				continue
+			var mesh_node := child as MeshInstance3D
+			var part_name := mesh_node.name.to_lower()
+			if "hair" not in part_name or "facial" in part_name:
+				continue
 			var has_geometry := _has_authored_mesh_geometry(mesh_node)
 			if has_geometry:
 				hairstyle_mesh_count += 1
-			var style_match := has_geometry and (("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style))
+			var style_match := has_geometry and (
+				("hair_" + requested_style) in part_name
+				or ("hairstyle_" + requested_style) in part_name
+				or part_name.ends_with("_" + requested_style)
+			)
+			mesh_node.visible = style_match
 			if style_match:
 				hairstyle_variant_mesh_count += 1
-				mesh_node.visible = true
-			else:
-				# Hide generic and non-selected hair too: a saved style must not
-				# leave an unrelated default hair mesh visible as a false match.
-				mesh_node.visible = false
-			_apply_pbr_tint(mesh_node, color)
+				_apply_pbr_tint(mesh_node, color)
 
 func set_beard_style(style_id: String) -> void:
 	var normalized := style_id.to_lower().strip_edges()
