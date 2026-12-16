@@ -211,6 +211,18 @@ func _assert_missing_face_controls_stay_pending(character: Node) -> bool:
 	return passed
 
 
+func _assert_pending_face_and_outfit_choices_without_model(character: Node) -> bool:
+	character.set("imported_model", null)
+	character.call("set_face_shape", "sharp")
+	character.call("set_outfit", "adam_commander", 0)
+	var status: Dictionary = character.call("get_character_status")
+	var face_pending: bool = str(status.get("face_shape", "")) == "sharp" and str(status.get("face_shape_application_status", "")) == "pending_required_head_jaw_bones"
+	var outfit_pending: bool = str(status.get("outfit_id", "")) == "adam_commander" and str(status.get("outfit_asset_status", "")) == "pending_real_clothing_asset" and int(status.get("outfit_authored_mesh_count", -1)) == 0
+	if not face_pending or not outfit_pending:
+		push_error("SYSTEM CREATOR QA: face/outfit choices were lost or reported applied before a model with authored geometry was loaded.")
+	return face_pending and outfit_pending
+
+
 func _assert_face_asset_status_requires_real_geometry(character: Node) -> bool:
 	var model := Node3D.new()
 	var empty_face := MeshInstance3D.new()
@@ -383,6 +395,9 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	if not _assert_missing_face_controls_stay_pending(character):
+		quit(1)
+		return
+	if not _assert_pending_face_and_outfit_choices_without_model(character):
 		quit(1)
 		return
 	if not _assert_face_asset_status_requires_real_geometry(character):
