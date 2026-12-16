@@ -694,7 +694,9 @@ func set_appearance(variant_index: int = 0) -> void:
 		var is_sclera := "eyewhite" in part_name or "sclera" in part_name or "eyeleft" in part_name or "eyeright" in part_name or part_name.ends_with("_eyes")
 		var is_lip := "lip" in part_name or "mouth" in part_name
 		var is_highlight := "highlight" in part_name or "catchlight" in part_name
-		if is_iris or is_pupil or is_sclera or is_highlight:
+		# The creator status counts iris geometry only. Sclera, pupils, and
+		# catchlights are separate eye components and must not inflate this value.
+		if is_iris:
 			eye_mesh_count += 1
 		if is_skin:
 			_apply_pbr_tint(mesh_node, skin_color)
