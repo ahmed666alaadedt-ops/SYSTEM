@@ -95,6 +95,46 @@ func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
 	return passed
 
 
+func _assert_eye_color_targets_iris_only(character: Node) -> bool:
+	var model := Node3D.new()
+	var iris := MeshInstance3D.new()
+	iris.name = "Eye_Iris"
+	var sclera := MeshInstance3D.new()
+	sclera.name = "Eye_Sclera"
+	var whole_eye := MeshInstance3D.new()
+	whole_eye.name = "Eye_Left"
+	model.add_child(iris)
+	model.add_child(sclera)
+	model.add_child(whole_eye)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_eye_color", "hazel")
+	var status: Dictionary = character.call("get_character_status")
+	var passed := int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1 and str(status.get("eye_color_application_status", "")) == "tinted_named_iris_meshes"
+	if not passed:
+		push_error("SYSTEM EYE QA: sclera/whole-eye meshes were incorrectly counted as iris geometry.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
+func _assert_missing_iris_stays_pending(character: Node) -> bool:
+	var model := Node3D.new()
+	var sclera := MeshInstance3D.new()
+	sclera.name = "Eye_Sclera"
+	model.add_child(sclera)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.call("set_eye_color", "blue")
+	var status: Dictionary = character.call("get_character_status")
+	var passed := int(status.get("eye_iris_mesh_count", -1)) == 0 and str(status.get("eye_color_application_status", "")) == "pending_real_iris_mesh"
+	if not passed:
+		push_error("SYSTEM EYE QA: eye color was reported applied without an iris mesh.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
 func _run_validation() -> void:
 	var character := CHARACTER_SCRIPT.new()
 	root.add_child(character)
@@ -127,5 +167,11 @@ func _run_validation() -> void:
 	if not _assert_hair_style_requires_authored_variant(character):
 		quit(1)
 		return
-	print("SYSTEM RIG/FACE/HAIR QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing face controls and style-specific hair geometry remain pending.")
+	if not _assert_eye_color_targets_iris_only(character):
+		quit(1)
+		return
+	if not _assert_missing_iris_stays_pending(character):
+		quit(1)
+		return
+	print("SYSTEM RIG/FACE/HAIR/EYE QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing face controls, style-specific hair geometry, and real iris meshes remain pending.")
 	quit(0)
