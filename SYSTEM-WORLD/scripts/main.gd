@@ -238,7 +238,7 @@ func connect_android_runtime_bridge() -> void:
 func _consume_pending_android_world_request() -> void:
 	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
-	var requested_world := get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request()
+	var requested_world: String = str(get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request())
 	if not requested_world.is_empty():
 		await _handle_android_world_entry_request(requested_world)
 
@@ -247,7 +247,7 @@ func _on_android_world_entry_requested(world_id: String) -> void:
 	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
 	if get_node_or_null("/root/SYSTEMAndroidBridge").has_pending_world_request():
-		var pending_world := get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request()
+		var pending_world: String = str(get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request())
 		if not pending_world.is_empty():
 			world_id = pending_world
 	await _handle_android_world_entry_request(world_id)
