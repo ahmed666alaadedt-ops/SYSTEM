@@ -1160,7 +1160,7 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 				continue
 			var mesh_node := child as MeshInstance3D
 			var part_name := mesh_node.name.to_lower()
-			if "hair" not in part_name or "facial" in part_name:
+			if not ("hair" in part_name) or ("facial" in part_name):
 				continue
 			var has_geometry := _has_authored_mesh_geometry(mesh_node)
 			if has_geometry:
