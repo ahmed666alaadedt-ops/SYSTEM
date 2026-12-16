@@ -705,6 +705,9 @@ func set_appearance(variant_index: int = 0) -> void:
 	var hair_rig := _find_skeleton(imported_model)
 	if is_instance_valid(hair_rig):
 		_apply_hair_style(hair_rig, hair_color)
+	# Apply the selected facial-hair profile through authored beard/moustache
+	# meshes only. Missing geometry remains pending; no primitive beard is faked.
+	set_beard_style(str(appearance_profile.get("beard_style", "none")))
 
 ## Changes the overall facial silhouette through the head and jaw rig controls.
 ## The seven profiles are lightweight and safe to apply during character creation.
