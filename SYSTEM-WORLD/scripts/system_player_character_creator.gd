@@ -89,6 +89,7 @@ func _build_interface() -> void:
 	_add_selector(column, "الطول", "height_type",
 		["short", "average", "tall"],
 		["قصير", "متوسط", "طويل"])
+	_refresh_gender_dependent_options()
 
 	status_label = Label.new()
 	status_label.text = "اختر المظهر ثم احفظ التغييرات"
@@ -330,7 +331,6 @@ func _refresh_visual_status() -> void:
 	var hair_style_status := str(status.get("hair_style_application_status", ""))
 	var beard_status := str(status.get("facial_hair_asset_status", ""))
 	var outfit_status := str(status.get("outfit_asset_status", ""))
-	var eyes_status := str(status.get("eye_color_asset_status", ""))
 	var hair_text := "عُثر على Mesh باسم شعر؛ الجودة والربط غير معتمدين" if hair_status.contains("not_quality_verified") else "مجسمات الشعر الواقعية غير متوفرة بعد"
 	var hair_style_text := "مجسم التسريحة المختارة موجود؛ يحتاج تحققاً فنياً" if hair_style_status == "authored_style_mesh_found_not_quality_verified" else "اختيار التسريحة محفوظ؛ هندسة التسريحة المحددة غير متوفرة بعد"
 	var beard_text := "عُثر على Mesh باسم لحية؛ الجودة والربط غير معتمدين" if beard_status.contains("not_quality_verified") else "مجسمات اللحية والشارب غير متوفرة بعد"
