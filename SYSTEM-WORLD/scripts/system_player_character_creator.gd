@@ -63,7 +63,7 @@ func _build_interface() -> void:
 	gender_option.item_selected.connect(_on_gender_selected)
 
 	_add_selector(column, "الفئة العمرية", "age_group",
-		["adult", "elder"], ["بالغ", "كبير السن"])
+		["child", "adult", "elder"], ["طفل", "بالغ", "كبير السن"])
 	_add_body_type_selector(column)
 	_add_selector(column, "قصة الشعر", "hair_style",
 		["short", "medium", "long", "curly", "braided", "ponytail", "bun", "bob", "pixie", "spiky"],
@@ -264,12 +264,16 @@ func _apply_profile() -> void:
 			profile[profile_key] = option.get_item_metadata(option.selected)
 
 	var selected_age_group := str(profile.get("age_group", "adult"))
-	if selected_age_group == "elder":
-		profile["age_group"] = "elder"
-		profile["age"] = clampi(int(profile.get("age", 68)), 60, 100)
-	else:
-		profile["age_group"] = "adult"
-		profile["age"] = clampi(int(profile.get("age", 32)), 18, 59)
+	match selected_age_group:
+		"child":
+			profile["age_group"] = "child"
+			profile["age"] = clampi(int(profile.get("age", 12)), 6, 17)
+		"elder":
+			profile["age_group"] = "elder"
+			profile["age"] = clampi(int(profile.get("age", 68)), 60, 100)
+		_:
+			profile["age_group"] = "adult"
+			profile["age"] = clampi(int(profile.get("age", 32)), 18, 59)
 	profile["job"] = "hunter"
 	if str(profile.get("gender", "male")) == "female":
 		profile["beard_style"] = "none"
