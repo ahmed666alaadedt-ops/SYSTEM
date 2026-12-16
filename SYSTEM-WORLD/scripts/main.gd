@@ -1651,6 +1651,33 @@ func apply_player_appearance(profile: Dictionary, persist: bool = true) -> void:
 			push_warning("SYSTEM: Could not save the player appearance profile.")
 
 
+func preview_player_appearance(profile: Dictionary) -> void:
+	if not is_instance_valid(player):
+		return
+	var next_profile := player_appearance_profile.duplicate(true)
+	next_profile.merge(profile, true)
+	next_profile["is_player_character"] = true
+	next_profile["job"] = "hunter"
+	var structural_keys := ["gender", "body_type", "age_group", "age", "height_type"]
+	var rebuild_required := not is_instance_valid(player_mesh)
+	for key in structural_keys:
+		if str(next_profile.get(key, "")) != str(player_appearance_profile.get(key, "")):
+			rebuild_required = true
+			break
+	if rebuild_required:
+		apply_player_appearance(next_profile, false)
+		return
+	player_appearance_profile = next_profile
+	# Apply detail changes to the existing live avatar. Do not reload the GLB
+	# for every hair/eye/face/beard/outfit selection in the creator.
+	player_mesh.set("appearance_profile", next_profile.duplicate(true))
+	player_mesh.call("set_appearance", int(next_profile.get("variant_index", 0)))
+	player_mesh.call("set_hair_style", str(next_profile.get("hair_style", "short")))
+	player_mesh.call("set_beard_style", str(next_profile.get("beard_style", "none")))
+	player_mesh.call("set_eye_color", str(next_profile.get("eye_color", "blue")))
+	player_mesh.call("set_outfit", str(next_profile.get("outfit_id", "civilian")), int(next_profile.get("variant_index", 0)))
+
+
 func set_player_character_activity(activity: String) -> void:
 	if not is_instance_valid(player_mesh) or not player_mesh.has_method("set_activity"):
 		return
