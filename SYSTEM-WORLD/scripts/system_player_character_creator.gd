@@ -292,10 +292,14 @@ func _refresh_visual_status() -> void:
 		return
 	var status: Dictionary = model.call("get_character_status")
 	var rig_text := "163 عظمة مؤكدة" if str(status.get("rig_status", "")) == "verified_163_bone" else "هيكل 163 عظمة لم يُؤكد بعد"
-	var hair_text := "موجود" if str(status.get("hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات الشعر الواقعية"
-	var beard_text := "موجود" if str(status.get("facial_hair_asset_status", "")) == "authored_meshes_found" else "قيد تجهيز مجسمات اللحية والشارب"
-	var outfit_text := "موجود" if str(status.get("outfit_asset_status", "")) == "authored_clothing_found" else "قيد تجهيز مجسمات الملابس والأزياء"
-	var eyes_text := "موجودة" if str(status.get("eye_color_asset_status", "")) == "authored_eye_meshes_found" else "مجسمات العين الواقعية قيد المراجعة"
+	var hair_status := str(status.get("hair_asset_status", ""))
+	var beard_status := str(status.get("facial_hair_asset_status", ""))
+	var outfit_status := str(status.get("outfit_asset_status", ""))
+	var eyes_status := str(status.get("eye_color_asset_status", ""))
+	var hair_text := "عُثر على Mesh باسم شعر؛ الجودة والربط غير معتمدين" if hair_status.contains("not_quality_verified") else "مجسمات الشعر الواقعية غير متوفرة بعد"
+	var beard_text := "عُثر على Mesh باسم لحية؛ الجودة والربط غير معتمدين" if beard_status.contains("not_quality_verified") else "مجسمات اللحية والشارب غير متوفرة بعد"
+	var outfit_text := "عُثر على Mesh باسم ملابس؛ الجودة والربط غير معتمدين" if outfit_status.contains("not_quality_verified") else "مجسمات الملابس والأزياء غير متوفرة بعد"
+	var eyes_text := "عُثر على Mesh باسم عين؛ الجودة والربط غير معتمدين" if eyes_status.contains("not_quality_verified") else "مجسمات العين الواقعية غير متوفرة بعد"
 	var body_text := "قواعد جسم منفصلة مكتملة" if str(status.get("body_variant_status", "")) == "sculpted_163_bone_variant" else "تنويع النسب فقط حالياً؛ القواعد التشريحية الست المنفصلة لم تُعتمد بعد"
 	var age_text := "قاعدة عمر مستقلة معتمدة" if str(status.get("age_variant_asset_status", "")) == "artist_verified_163_bone_age_mesh" else "تشكيل العمر الحالي يحتاج مراجعة فنية؛ لا يُعد بديلاً عن قاعدة طفل/كبير سن معتمدة"
 	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
