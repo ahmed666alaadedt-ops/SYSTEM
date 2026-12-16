@@ -120,6 +120,22 @@ func _load_imported_model(path: String) -> bool:
 		push_warning("SYSTEM NPC: GLB root is not Node3D: " + path)
 		return false
 
+	# Never admit a GLB to the live character scene unless its rig satisfies
+	# the shared SYSTEM contract. In particular, legacy 45-bone assets must
+	# not silently become visible NPC/player models.
+	var candidate_skeleton := _find_skeleton(imported_model)
+	var candidate_skeletons := _collect_skeleton_nodes(imported_model)
+	var candidate_mesh_count := 0
+	for candidate_node in _collect_mesh_nodes(imported_model):
+		var candidate_mesh_instance := candidate_node as MeshInstance3D
+		if is_instance_valid(candidate_mesh_instance) and candidate_mesh_instance.mesh != null:
+			candidate_mesh_count += 1
+	if not is_instance_valid(candidate_skeleton) or candidate_skeletons.size() != 1 or candidate_skeleton.get_bone_count() != 163 or candidate_mesh_count == 0:
+		push_warning("SYSTEM NPC: rejected GLB; expected one 163-bone Skeleton3D and at least one valid mesh: " + path)
+		imported_model.free()
+		imported_model = null
+		return false
+
 	imported_model.name = "RiggedGLBCharacter"
 	var body_width := 1.0
 	var body_depth := 1.0
