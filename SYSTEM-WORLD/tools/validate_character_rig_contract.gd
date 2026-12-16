@@ -1,6 +1,31 @@
 extends SceneTree
 
 const CHARACTER_SCRIPT := preload("res://scripts/npc_character_model.gd")
+const MAIN_SCRIPT := preload("res://scripts/main.gd")
+
+
+class MockLiveAvatar extends Node3D:
+	var appearance_profile: Dictionary = {}
+	var appearance_refreshes := 0
+	var hair_style_updates := 0
+	var beard_style_updates := 0
+	var eye_color_updates := 0
+	var outfit_updates := 0
+
+	func set_appearance(_variant: int = 0) -> void:
+		appearance_refreshes += 1
+
+	func set_hair_style(_style: String) -> void:
+		hair_style_updates += 1
+
+	func set_beard_style(_style: String) -> void:
+		beard_style_updates += 1
+
+	func set_eye_color(_color: String) -> void:
+		eye_color_updates += 1
+
+	func set_outfit(_outfit: String, _variant: int = 0) -> void:
+		outfit_updates += 1
 
 
 func _initialize() -> void:
@@ -17,6 +42,41 @@ func _make_model_with_skeletons(bone_counts: Array[int]) -> Node3D:
 			skeleton.add_bone("bone_%03d" % bone_index)
 		model.add_child(skeleton)
 	return model
+
+
+func _assert_detail_preview_updates_existing_live_avatar() -> bool:
+	var runtime := MAIN_SCRIPT.new()
+	var actor := CharacterBody3D.new()
+	var avatar := MockLiveAvatar.new()
+	actor.add_child(avatar)
+	runtime.set("player", actor)
+	runtime.set("player_mesh", avatar)
+	var original_profile := {
+		"gender": "male", "body_type": "slim", "age_group": "adult",
+		"age": 32, "height_type": "average", "hair_style": "short",
+		"hair_color": "black", "beard_style": "none",
+		"eye_color": "brown", "outfit_id": "civilian",
+		"face_shape": "balanced", "skin_tone": "olive"
+	}
+	runtime.set("player_appearance_profile", original_profile.duplicate(true))
+	var selected_profile := original_profile.duplicate(true)
+	selected_profile["hair_style"] = "braided"
+	selected_profile["hair_color"] = "silver"
+	selected_profile["beard_style"] = "short"
+	selected_profile["eye_color"] = "hazel"
+	selected_profile["outfit_id"] = "adam_commander"
+	runtime.call("preview_player_appearance", selected_profile)
+	var passed := runtime.get("player_mesh") == avatar \
+		and str(avatar.appearance_profile.get("hair_style", "")) == "braided" \
+		and avatar.appearance_refreshes == 1 \
+		and avatar.hair_style_updates == 1 \
+		and avatar.beard_style_updates == 1 \
+		and avatar.eye_color_updates == 1 \
+		and avatar.outfit_updates == 1
+	if not passed:
+		push_error("SYSTEM LIVE PREVIEW QA: a detail selection rebuilt or failed to update the existing player avatar.")
+	runtime.free()
+	return passed
 
 
 func _assert_status(character: Node, counts: Array[int], expected_status: String, expected_pass: bool, label: String) -> bool:
@@ -244,6 +304,9 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	if not _assert_missing_clothing_geometry_stays_pending(character):
+		quit(1)
+		return
+	if not _assert_detail_preview_updates_existing_live_avatar():
 		quit(1)
 		return
 	print("SYSTEM RIG/FACE/HAIR/EYE/BEARD/OUTFIT QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing style-specific hair, iris, beard, and authored clothing geometry remain pending.")
