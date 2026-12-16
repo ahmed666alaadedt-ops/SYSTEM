@@ -29,7 +29,7 @@ func _assert_status(character: Node, counts: Array[int], expected_status: String
 	if actual_status != expected_status or actual_pass != expected_pass:
 		push_error("SYSTEM RIG QA: %s expected %s/%s, got %s/%s" % [label, expected_status, str(expected_pass), actual_status, str(actual_pass)])
 		return false
-	model.queue_free()
+	model.free()
 	character.set("imported_model", null)
 	return true
 
