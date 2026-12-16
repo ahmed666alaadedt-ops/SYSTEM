@@ -310,8 +310,19 @@ func _run_validation() -> void:
 					if not selected_path.ends_with("Mayar_163Bone_Godot_Import_Package.zip"):
 						_fail("Female NPC did not load Mayar's approved 163-bone source package")
 						return
-					if not is_instance_valid(visual.get("mayar_idle_controller")) or not is_instance_valid(visual.get("mayar_facial_controller")):
+					var idle_driver := visual.get("mayar_idle_controller") as Node
+					var facial_driver := visual.get("mayar_facial_controller") as Node
+					if not is_instance_valid(idle_driver) or not is_instance_valid(facial_driver):
 						_fail("Female NPC did not receive Mayar's shared idle and facial controllers")
+						return
+					if not bool(idle_driver.get("_initialized")) or not bool(facial_driver.get("_initialized")):
+						_fail("Female NPC Mayar motion controllers were attached but never initialized against the rig")
+						return
+					if idle_driver.get("skeleton") != rig or facial_driver.get("skeleton") != rig:
+						_fail("Female NPC Mayar motion controllers are not bound to that character's own 163-bone Skeleton3D")
+						return
+					if int(idle_driver.call("get_cached_bone_count")) < 20 or int(facial_driver.call("get_cached_face_bone_count")) < 3:
+						_fail("Female NPC Mayar motion controllers did not cache usable body and facial bones")
 						return
 					female_npc_mayar_rigs += 1
 				elif not selected_path.ends_with("adam_base_male.glb"):
