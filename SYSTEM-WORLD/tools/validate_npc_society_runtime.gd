@@ -193,8 +193,15 @@ func _run_validation() -> void:
 		_fail("Shared avatar loader could not create an isolated Adam guide test rig")
 		return
 	root.add_child(adam_guide_avatar)
-	adam_guide_avatar.call("configure", {"gender": "male", "age": 32, "age_group": "adult", "body_type": "average"}, 0)
+	adam_guide_avatar.call("configure", {"gender": "male", "name": "Adam", "character_id": "adam", "job": "power_tower_leader", "age": 32, "age_group": "adult", "body_type": "average"}, 0)
 	await process_frame
+	var adam_outfit_status: Dictionary = adam_guide_avatar.call("get_character_status")
+	if str(adam_outfit_status.get("outfit_id", "")) != "adam_commander":
+		_fail("Adam guide did not resolve the dedicated Power Tower commander outfit profile")
+		return
+	if str(adam_outfit_status.get("outfit_asset_status", "")) != "pending_real_clothing_asset":
+		_fail("Adam's missing authored commander clothing was not accurately reported as pending")
+		return
 	var guide_model := adam_guide_avatar.get("imported_model") as Node3D
 	var guide_rig := _find_skeleton(guide_model) if is_instance_valid(guide_model) else null
 	var adam_motion: Node = adam_guide_avatar.get("rig_animation_controller")
@@ -242,6 +249,26 @@ func _run_validation() -> void:
 		return
 	adam_guide_avatar.call("set_activity", "idle")
 	adam_guide_avatar.queue_free()
+	var mayar_guide_avatar := avatar_script.new() as Node3D
+	if mayar_guide_avatar == null:
+		_fail("Shared avatar loader could not create an isolated Mayar guide test rig")
+		return
+	root.add_child(mayar_guide_avatar)
+	mayar_guide_avatar.call("configure", {"gender": "female", "name": "Mayar", "character_id": "mayar", "job": "hunter_guild_leader", "age": 32, "age_group": "adult", "body_type": "athletic"}, 1)
+	await process_frame
+	var mayar_outfit_status: Dictionary = mayar_guide_avatar.call("get_character_status")
+	if str(mayar_outfit_status.get("outfit_id", "")) != "mayar_commander":
+		_fail("Mayar guide did not resolve the dedicated Hunter Guild commander outfit profile")
+		return
+	if str(mayar_outfit_status.get("outfit_asset_status", "")) != "pending_real_clothing_asset":
+		_fail("Mayar's missing authored commander clothing was not accurately reported as pending")
+		return
+	var mayar_guide_model := mayar_guide_avatar.get("imported_model") as Node3D
+	var mayar_guide_rig := _find_skeleton(mayar_guide_model) if is_instance_valid(mayar_guide_model) else null
+	if mayar_guide_rig == null or mayar_guide_rig.get_bone_count() != 163:
+		_fail("Mayar commander outfit profile did not preserve the approved 163-bone female rig")
+		return
+	mayar_guide_avatar.queue_free()
 	player_visual.call("set_activity", "idle")
 
 	var loaded_163_models := 0
