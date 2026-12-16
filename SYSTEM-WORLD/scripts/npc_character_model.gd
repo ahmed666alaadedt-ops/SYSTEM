@@ -1238,8 +1238,9 @@ func get_character_status() -> Dictionary:
 					facial_control_bones.append(bone_name)
 		for node in _collect_mesh_nodes(imported_model):
 			mesh_count += 1
-			var part_name := node.name.to_lower()
-			if ("face" in part_name or "head" in part_name or "nose" in part_name or "ear" in part_name or "cheek" in part_name or "lip" in part_name or "mouth" in part_name or "jaw" in part_name) and _has_authored_mesh_geometry(node):
+			var mesh_node := node as MeshInstance3D
+			var part_name := mesh_node.name.to_lower()
+			if ("face" in part_name or "head" in part_name or "nose" in part_name or "ear" in part_name or "cheek" in part_name or "lip" in part_name or "mouth" in part_name or "jaw" in part_name) and _has_authored_mesh_geometry(mesh_node):
 				face_mesh_count += 1
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
