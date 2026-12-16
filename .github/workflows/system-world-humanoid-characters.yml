@@ -35,7 +35,7 @@ jobs:
           assert guard in source, "Legacy 45-bone generator must remain disabled."
           assert "creates 45-bone rigs" in source, "Generator guard must explain the rejected rig."
           workflow = Path(".github/workflows/system-world-humanoid-characters.yml").read_text(encoding="utf-8")
-          permissions = workflow.split("permissions:", 1)[1].split("\\njobs:", 1)[0]
+          permissions = workflow.split("permissions:", 1)[1].split("\njobs:", 1)[0]
           assert "contents: read" in permissions, "Workflow permissions must remain read-only."
           assert "contents: write" not in permissions, "Workflow must not have repository write access."
           assert ("git " + "push") not in workflow, "Workflow must not push generated assets."
