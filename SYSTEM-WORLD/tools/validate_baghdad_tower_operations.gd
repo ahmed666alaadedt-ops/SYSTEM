@@ -48,11 +48,20 @@ func _run() -> void:
 		_fail("Main scene root is not Node3D.")
 		return
 	root.add_child(main)
-	for _frame in range(18):
+	# MainScene intentionally streams the world and initializes gameplay services
+	# asynchronously. Wait for the production boot flag instead of assuming the
+	# tower manager exists after a small fixed number of frames.
+	var operations: Node
+	for _frame in range(12000):
+		operations = main.get_node_or_null("BaghdadTowerOperationsManager")
+		if operations != null and bool(main.get("gameplay_initialized")):
+			break
 		await process_frame
-	var operations := main.get_node_or_null("BaghdadTowerOperationsManager")
 	if operations == null:
-		_fail("BaghdadTowerOperationsManager was not initialized.")
+		_fail("BaghdadTowerOperationsManager was not created before gameplay boot timed out.")
+		return
+	if not bool(main.get("gameplay_initialized")):
+		_fail("Gameplay boot did not complete before tower operations validation timed out.")
 		return
 	var player: CharacterBody3D = main.get("player") as CharacterBody3D
 	if player == null:
