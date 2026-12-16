@@ -1174,11 +1174,20 @@ func get_character_status() -> Dictionary:
 		if is_instance_valid(animation_player):
 			for clip_name in animation_player.get_animation_list():
 				clip_names.append(str(clip_name))
-	var rig_status := "verified_163_bone" if is_instance_valid(imported_model) else "unverified_fallback"
-	if is_female_character and not is_instance_valid(imported_model):
+	var has_imported_rig := is_instance_valid(imported_model)
+	var rig_validation_passed := has_imported_rig and skeleton_count == 1 and bone_count == 163
+	var rig_status := "unverified_no_skeleton"
+	if rig_validation_passed:
+		rig_status = "verified_163_bone"
+	elif has_imported_rig and skeleton_count > 0:
+		rig_status = "rejected_wrong_bone_count"
+	elif not has_imported_rig:
+		rig_status = "unverified_fallback"
+	if is_female_character and not has_imported_rig:
 		rig_status = "pending_miyar_163_bone_base"
 	return {
-		"model_source": "glb" if is_instance_valid(imported_model) else "procedural_fallback",
+		"model_source": "glb" if has_imported_rig else "procedural_fallback",
+		"rig_validation_passed": rig_validation_passed,
 		"rig_status": rig_status,
 		"gender": "female" if is_female_character else "male",
 		"model_path": selected_model_path,
