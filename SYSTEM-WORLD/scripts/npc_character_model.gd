@@ -667,18 +667,7 @@ func set_appearance(variant_index: int = 0) -> void:
 		"dark", "داكن", "غامق":
 			skin_color = Color8(91, 59, 45)
 	hair_color = _resolve_hair_color(str(appearance_profile.get("hair_color", "black")))
-	var eye_color := Color8(45, 112, 174)
-	match str(appearance_profile.get("eye_color", "")).to_lower():
-		"brown", "بني":
-			eye_color = Color8(104, 64, 35)
-		"green", "أخضر":
-			eye_color = Color8(55, 125, 76)
-		"gray", "رمادي":
-			eye_color = Color8(116, 132, 145)
-		"hazel", "عسلي":
-			eye_color = Color8(151, 111, 54)
-		"blue", "أزرق":
-			eye_color = Color8(45, 112, 174)
+	var eye_color := _resolve_eye_color(str(appearance_profile.get("eye_color", "blue")))
 	var face_shape := str(appearance_profile.get("face_shape", appearance_profile.get("face", ""))).to_lower()
 	if face_shape.is_empty():
 		var face_variants := ["balanced", "sharp", "soft", "wide", "long", "round", "heart"]
@@ -754,12 +743,18 @@ func set_face_shape(shape_id: String) -> void:
 		_:
 			face_shape = "balanced"
 	var head_bone := skeleton.find_bone("head")
-	if head_bone >= 0:
-		skeleton.set_bone_pose_scale(head_bone, face_scale)
 	var jaw_bone := skeleton.find_bone("jaw")
-	if jaw_bone >= 0:
-		skeleton.set_bone_pose_scale(jaw_bone, jaw_scale)
+	if head_bone < 0 or jaw_bone < 0:
+		appearance_profile["face_shape_application_status"] = "pending_required_head_jaw_bones"
+		return
+	# Reset both controls before applying a new preset so changing face shape
+	# does not accumulate scaling from the previously selected preset.
+	skeleton.set_bone_pose_scale(head_bone, Vector3.ONE)
+	skeleton.set_bone_pose_scale(jaw_bone, Vector3.ONE)
+	skeleton.set_bone_pose_scale(head_bone, face_scale)
+	skeleton.set_bone_pose_scale(jaw_bone, jaw_scale)
 	appearance_profile["face_shape"] = face_shape
+	appearance_profile["face_shape_application_status"] = "bone_pose_applied_not_sculpted_mesh"
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	for child in root.get_children():
@@ -1043,6 +1038,34 @@ func _normalize_hair_style(value: String) -> String:
 		"محلوق_الجوانب", "undercut": return "undercut"
 		_: return "short"
 
+func _resolve_eye_color(value: String = "") -> Color:
+	match value.to_lower().strip_edges():
+		"brown", "بني": return Color8(104, 64, 35)
+		"green", "أخضر": return Color8(55, 125, 76)
+		"gray", "رمادي": return Color8(116, 132, 145)
+		"hazel", "عسلي": return Color8(151, 111, 54)
+		"blue", "أزرق": return Color8(45, 112, 174)
+		_: return Color8(45, 112, 174)
+
+func set_eye_color(color_id: String) -> void:
+	appearance_profile["eye_color"] = color_id
+	eye_mesh_count = 0
+	if not is_instance_valid(imported_model):
+		return
+	var iris_color := _resolve_eye_color(color_id)
+	for node in _collect_mesh_nodes(imported_model):
+		var mesh_node := node as MeshInstance3D
+		var part_name := mesh_node.name.to_lower()
+		if "iris" in part_name:
+			eye_mesh_count += 1
+			_apply_pbr_tint(mesh_node, iris_color)
+		elif "pupil" in part_name:
+			eye_mesh_count += 1
+			_apply_pbr_tint(mesh_node, Color8(8, 7, 8))
+		elif "eyewhite" in part_name or "sclera" in part_name or "eyeleft" in part_name or "eyeright" in part_name or part_name.ends_with("_eyes"):
+			eye_mesh_count += 1
+			_apply_pbr_tint(mesh_node, Color8(238, 232, 218))
+
 func _resolve_hair_color(value: String = "") -> Color:
 	match value.to_lower().strip_edges():
 		"أسود", "اسود", "black": return Color8(28, 22, 20)
@@ -1200,6 +1223,7 @@ func get_character_status() -> Dictionary:
 		"face_asset_quality_verified": false,
 		"face_reference_reconstruction_status": "not_implemented",
 		"face_sculpt_status": "not_verified_as_final_realistic_sculpt",
+		"face_shape_application_status": str(appearance_profile.get("face_shape_application_status", "pending_required_head_jaw_bones")),
 		"animation_clips": clip_names,
 		"facial_control_bones": facial_control_bones,
 		"facial_controls_complete": facial_control_bones.has("head") and facial_control_bones.has("jaw") and facial_control_bones.has("eye.L") and facial_control_bones.has("eye.R") and (not is_female_character or (facial_control_bones.has("brow.L") and facial_control_bones.has("brow.R"))),
@@ -1210,6 +1234,7 @@ func get_character_status() -> Dictionary:
 		"eye_mesh_count": eye_mesh_count,
 		"eye_color_asset_status": "named_eye_meshes_found_not_quality_verified" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"eye_asset_quality_verified": false,
+		"eye_color_application_status": "tinted_named_eye_meshes" if eye_mesh_count > 0 else "pending_real_eye_meshes",
 		"face_shape": str(appearance_profile.get("face_shape", "balanced")),
 		"skin_tone": str(appearance_profile.get("skin_tone", "palette")),
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
