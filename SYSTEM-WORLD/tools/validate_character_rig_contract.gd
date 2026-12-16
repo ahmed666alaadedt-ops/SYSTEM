@@ -74,6 +74,27 @@ func _assert_missing_face_controls_stay_pending(character: Node) -> bool:
 	return passed
 
 
+func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
+	var model := Node3D.new()
+	var skeleton := Skeleton3D.new()
+	model.add_child(skeleton)
+	var generic_hair := MeshInstance3D.new()
+	generic_hair.name = "Hair_Generic"
+	model.add_child(generic_hair)
+	character.add_child(model)
+	character.set("imported_model", model)
+	character.set("hair_style", "braided")
+	character.set("hairstyle_mesh_count", 1)
+	character.set("hairstyle_variant_mesh_count", 0)
+	var status: Dictionary = character.call("get_character_status")
+	var passed := str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry"
+	if not passed:
+		push_error("SYSTEM HAIR QA: generic hair mesh was incorrectly treated as the requested braided hairstyle.")
+	model.free()
+	character.set("imported_model", null)
+	return passed
+
+
 func _run_validation() -> void:
 	var character := CHARACTER_SCRIPT.new()
 	root.add_child(character)
@@ -103,5 +124,8 @@ func _run_validation() -> void:
 	if not _assert_missing_face_controls_stay_pending(character):
 		quit(1)
 		return
-	print("SYSTEM RIG/FACE QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely and missing controls remain pending.")
+	if not _assert_hair_style_requires_authored_variant(character):
+		quit(1)
+		return
+	print("SYSTEM RIG/FACE/HAIR QA PASS: exact 163-bone contract; invalid rigs rejected; face presets reset safely; missing face controls and style-specific hair geometry remain pending.")
 	quit(0)
