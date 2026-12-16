@@ -135,6 +135,23 @@ func _validate_mayar_163_rig_and_motion() -> bool:
 		_fail("Mayar guide talk action did not reach the facial motion driver")
 		return false
 
+	# Exercise the complete expression/gaze API exposed by Mayar's 163-bone
+	# facial controller. This validates the controls, not photoreal face assets.
+	for expression in [&"neutral", &"happy", &"sad", &"surprised", &"serious", &"shy", &"thinking"]:
+		facial_driver.call("set_expression", expression)
+		if String(facial_driver.call("get_expression")) != String(expression):
+			_fail("Mayar facial expression state did not update: " + String(expression))
+			return false
+	facial_driver.call("set_eye_direction", Vector2(0.45, -0.25))
+	var gaze: Vector2 = facial_driver.get("_eye_direction")
+	if not is_equal_approx(gaze.x, 0.45) or not is_equal_approx(gaze.y, -0.25):
+		_fail("Mayar eye gaze controls did not retain the clamped direction")
+		return false
+	facial_driver.call("set_talking", false)
+	if bool(facial_driver.get("_talking")):
+		_fail("Mayar facial talking state did not stop when dialogue ended")
+		return false
+
 	avatar.queue_free()
 	await process_frame
 	print("MAYAR 163-BONE RIG AND MOTION VALIDATION PASSED: original GLB, 163-bone skeleton, idle/facial drivers, and talk action are bound and active.")
