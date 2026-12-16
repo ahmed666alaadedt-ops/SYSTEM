@@ -32,12 +32,13 @@ const FACIAL_BONES := [
 var _initialized := false
 
 func _ready() -> void:
-	# The shared character loader binds the verified rig before attachment.
-	# Initialize synchronously in that case to avoid a deferred null-rig race.
+	# Controllers can be attached before their Skeleton3D is resolved by a
+	# streamed character. Do not schedule a one-frame null-binding warning:
+	# bind_skeleton() is the single explicit initialization point for late binds.
 	if is_instance_valid(skeleton):
 		_initialize_driver()
 	else:
-		call_deferred("_initialize_driver")
+		set_process(false)
 
 
 func bind_skeleton(value: Skeleton3D) -> void:
