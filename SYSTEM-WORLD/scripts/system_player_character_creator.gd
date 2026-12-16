@@ -254,7 +254,23 @@ func _refresh_body_type_selector() -> void:
 
 func _on_gender_selected(_index: int) -> void:
 	_refresh_body_type_selector()
+	_refresh_gender_dependent_options()
 	_apply_profile(false)
+
+
+func _refresh_gender_dependent_options() -> void:
+	var gender_option := selectors.get("gender") as OptionButton
+	var beard_option := selectors.get("beard_style") as OptionButton
+	if not is_instance_valid(gender_option) or not is_instance_valid(beard_option):
+		return
+	var gender := str(gender_option.get_item_metadata(gender_option.selected)) if gender_option.selected >= 0 else "male"
+	var is_female := gender == "female"
+	for index in range(beard_option.item_count):
+		var value := str(beard_option.get_item_metadata(index))
+		beard_option.set_item_disabled(index, is_female and value != "none")
+	if is_female:
+		beard_option.select(0)
+		profile["beard_style"] = "none"
 
 
 func _on_appearance_option_changed(_index: int) -> void:
@@ -291,7 +307,12 @@ func _apply_profile(persist: bool = true) -> void:
 	if str(profile.get("gender", "male")) == "female":
 		profile["beard_style"] = "none"
 	profile["is_player_character"] = true
-	runtime.call("apply_player_appearance", profile, persist)
+	if persist:
+		runtime.call("apply_player_appearance", profile, true)
+	elif runtime.has_method("preview_player_appearance"):
+		runtime.call("preview_player_appearance", profile)
+	else:
+		runtime.call("apply_player_appearance", profile, false)
 	status_label.text = "تم تحديث معاينة الشخصية مباشرة؛ لم تُحفظ نهائياً بعد." if not persist else "تم تطبيق المظهر وحفظه محلياً؛ تفاصيل الأصول تُعرض أدناه."
 	_refresh_visual_status()
 
@@ -321,4 +342,4 @@ func _refresh_visual_status() -> void:
 	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
 	var face_application := str(status.get("face_shape_application_status", ""))
 	var face_text := "تم تطبيق وضع عظام الرأس والفك؛ ليس نحتاً أو مورفاً للوجه" if face_application == "bone_pose_applied_not_sculpted_mesh" else "تطبيق شكل الوجه معلّق حتى تتوفر عظام الرأس والفك"
-	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nالتسريحة: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, hair_style_text, beard_text, eyes_text, outfit_text]
+	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nالتسريحة: %s\nاللحية: %s\nالعيون: %s (%d قزحية فعلية)\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, hair_style_text, beard_text, eyes_text, int(status.get("eye_iris_mesh_count", 0)), outfit_text]
