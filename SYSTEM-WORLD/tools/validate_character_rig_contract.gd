@@ -191,6 +191,25 @@ func _assert_missing_face_controls_stay_pending(character: Node) -> bool:
 	return passed
 
 
+func _assert_face_asset_status_requires_real_geometry(character: Node) -> bool:
+	var model := Node3D.new()
+	var empty_face := MeshInstance3D.new()
+	empty_face.name = "Face_Head"
+	model.add_child(empty_face)
+	character.add_child(model)
+	character.set("imported_model", model)
+	var empty_status: Dictionary = character.call("get_character_status")
+	var empty_rejected := int(empty_status.get("face_mesh_count", -1)) == 0 and str(empty_status.get("face_asset_status", "")) == "pending_real_face_asset"
+	empty_face.mesh = _make_authored_array_mesh()
+	var authored_status: Dictionary = character.call("get_character_status")
+	var authored_counted := int(authored_status.get("face_mesh_count", -1)) == 1 and str(authored_status.get("face_asset_status", "")) == "named_face_part_meshes_found_not_quality_verified"
+	if not empty_rejected or not authored_counted:
+		push_error("SYSTEM FACE QA: face node names without real ArrayMesh geometry were incorrectly counted as face assets.")
+	model.free()
+	character.set("imported_model", null)
+	return empty_rejected and authored_counted
+
+
 func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
 	var model := Node3D.new()
 	var skeleton := Skeleton3D.new()
@@ -341,6 +360,9 @@ func _run_validation() -> void:
 		quit(1)
 		return
 	if not _assert_missing_face_controls_stay_pending(character):
+		quit(1)
+		return
+	if not _assert_face_asset_status_requires_real_geometry(character):
 		quit(1)
 		return
 	if not _assert_hair_style_requires_authored_variant(character):
