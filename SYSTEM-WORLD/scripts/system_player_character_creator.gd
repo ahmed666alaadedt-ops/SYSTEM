@@ -305,10 +305,12 @@ func _refresh_visual_status() -> void:
 	var status: Dictionary = model.call("get_character_status")
 	var rig_text := "163 عظمة مؤكدة" if str(status.get("rig_status", "")) == "verified_163_bone" else "هيكل 163 عظمة لم يُؤكد بعد"
 	var hair_status := str(status.get("hair_asset_status", ""))
+	var hair_style_status := str(status.get("hair_style_application_status", ""))
 	var beard_status := str(status.get("facial_hair_asset_status", ""))
 	var outfit_status := str(status.get("outfit_asset_status", ""))
 	var eyes_status := str(status.get("eye_color_asset_status", ""))
 	var hair_text := "عُثر على Mesh باسم شعر؛ الجودة والربط غير معتمدين" if hair_status.contains("not_quality_verified") else "مجسمات الشعر الواقعية غير متوفرة بعد"
+	var hair_style_text := "مجسم التسريحة المختارة موجود؛ يحتاج تحققاً فنياً" if hair_style_status == "authored_style_mesh_found_not_quality_verified" else "اختيار التسريحة محفوظ؛ هندسة التسريحة المحددة غير متوفرة بعد"
 	var beard_text := "عُثر على Mesh باسم لحية؛ الجودة والربط غير معتمدين" if beard_status.contains("not_quality_verified") else "مجسمات اللحية والشارب غير متوفرة بعد"
 	var outfit_text := "عُثر على Mesh باسم ملابس؛ الجودة والربط غير معتمدين" if outfit_status.contains("not_quality_verified") else "مجسمات الملابس والأزياء غير متوفرة بعد"
 	var eye_application := str(status.get("eye_color_application_status", ""))
@@ -318,4 +320,4 @@ func _refresh_visual_status() -> void:
 	var reference_text := "الصورة محفوظة كمرجع محلي؛ إعادة بناء ملامح الوجه منها غير منفذة" if str(profile.get("reference_image_status", "")) == "reference_saved_local_reconstruction_pending" else "لا توجد صورة مرجعية محفوظة"
 	var face_application := str(status.get("face_shape_application_status", ""))
 	var face_text := "تم تطبيق وضع عظام الرأس والفك؛ ليس نحتاً أو مورفاً للوجه" if face_application == "bone_pose_applied_not_sculpted_mesh" else "تطبيق شكل الوجه معلّق حتى تتوفر عظام الرأس والفك"
-	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, beard_text, eyes_text, outfit_text]
+	visual_status_label.text = "حالة الأصول الفعلية:\nالهيكل: %s\nالجسم: %s\nالعمر: %s\nالوجه: %s\nمرجع الوجه: %s\nالشعر: %s\nالتسريحة: %s\nاللحية: %s\nالعيون: %s\nالملابس: %s\nملاحظة: تغيير اللون أو اختيار النمط لا يعني أن مجسم الأصل النهائي اكتمل." % [rig_text, body_text, age_text, face_text, reference_text, hair_text, hair_style_text, beard_text, eyes_text, outfit_text]
