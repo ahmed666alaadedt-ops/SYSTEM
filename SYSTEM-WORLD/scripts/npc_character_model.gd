@@ -900,7 +900,7 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
-		var is_authored_outfit := part_name.begins_with("garment_") or part_name.begins_with("clothing_") or part_name.begins_with("armor_") or part_name.begins_with("wardrobe_") or part_name.begins_with("accessory_")
+		var is_authored_outfit := (part_name.begins_with("garment_") or part_name.begins_with("clothing_") or part_name.begins_with("armor_") or part_name.begins_with("wardrobe_") or part_name.begins_with("accessory_")) and _has_authored_mesh_geometry(mesh_node)
 		if is_authored_outfit:
 			var selected_name := selected_outfit_id.replace("-", "_").replace(" ", "_")
 			var outfit_match := part_name.begins_with("garment_" + selected_name) or part_name.begins_with("clothing_" + selected_name) or part_name.begins_with("armor_" + selected_name) or part_name.begins_with("wardrobe_" + selected_name) or part_name.begins_with("accessory_" + selected_name)
@@ -1124,6 +1124,15 @@ func set_hair_style(style_id: String) -> void:
 	if is_instance_valid(skeleton):
 		_apply_hair_style(skeleton, _resolve_hair_color(str(appearance_profile.get("hair_color", "black"))))
 
+func _has_authored_mesh_geometry(mesh_node: MeshInstance3D) -> bool:
+	if not is_instance_valid(mesh_node) or bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
+		return false
+	var mesh_resource: Mesh = mesh_node.mesh
+	if not is_instance_valid(mesh_resource) or not (mesh_resource is ArrayMesh):
+		return false
+	return mesh_resource.get_surface_count() > 0
+
+
 func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 	# Do not synthesize hair from capsules/spheres on a realistic human head.
 	# A requested style is considered geometrically applied only when the GLB
@@ -1140,8 +1149,10 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name and not ("facial" in part_name):
-			hairstyle_mesh_count += 1
-			var style_match := ("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style)
+			var has_geometry := _has_authored_mesh_geometry(mesh_node)
+			if has_geometry:
+				hairstyle_mesh_count += 1
+			var style_match := has_geometry and (("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style))
 			if style_match:
 				hairstyle_variant_mesh_count += 1
 				mesh_node.visible = true
@@ -1198,7 +1209,8 @@ func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
 		var is_facial_hair := "beard" in part_name or "mustache" in part_name or "moustache" in part_name
 		if not is_facial_hair:
 			continue
-		var style_match := requested_style != "none" and (
+		var has_geometry := _has_authored_mesh_geometry(mesh_node)
+		var style_match := has_geometry and requested_style != "none" and (
 			("beard_" + requested_style) in part_name
 			or ("mustache_" + requested_style) in part_name
 			or ("moustache_" + requested_style) in part_name
