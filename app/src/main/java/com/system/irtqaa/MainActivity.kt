@@ -559,9 +559,9 @@ fun SystemApp(account: SystemFirebaseAccount) {
                     }
 
                     val dialogMessage = when (miyarDialog) {
-                        "explain" -> "أنا ميار، قائدة نقابة الصيادين. أشرح لك التسجيل والاختبارات والرتب والمهام ومكافآت الصيادين."
-                        "adam_explain" -> "أنا آدم، قائد برج القوة المستقل ذي 200 طابق. أشرح لك تحديات الطوابق والرتب من F إلى SSS وشروط الدخول ومكافآت الانتصار."
-                        else -> "واجهة المحادثة مع ميار ضمن مراحل التطوير. سيجري ربط المحادثة النصية والصوتية عندما تكتمل مكوناتها."
+                        "explain" -> "أنا ميار، قائدة نقابة الصيادين. أرافقك في التسجيل، واختبارات الصيادين، وشرح الرتب، واختيار المهام، ومتابعة الإنجازات والمكافآت. أزرار العالم تفتح التجربة ثلاثية الأبعاد؛ أما المحادثة الحرة والصوتية فما زالت قيد التطوير."
+                        "adam_explain" -> "أنا آدم، قائد برج القوة المستقل ذي 200 طابق. أشرح نظام الطوابق والتحديات، ومتطلبات الانتقال، والرتب من F إلى SSS، وجوائز الانتصار. أزرار العالم تفتح التجربة ثلاثية الأبعاد؛ أما المحادثة الحرة والصوتية فما زالت قيد التطوير."
+                        else -> "اختر أحد المرشدين لعرض اختصاصه، ثم افتح العالم ثلاثي الأبعاد."
                     }
 
                     AlertDialog(
@@ -581,10 +581,26 @@ fun SystemApp(account: SystemFirebaseAccount) {
                         confirmButton = {
                             TextButton(
                                 onClick = {
+                                    val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+                                        context,
+                                        SystemGodotActivity::class.java,
+                                        SystemGodotRuntimeContract.WorldRequest(
+                                            worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                                            accountUid = userId
+                                        )
+                                    )
                                     miyarDialog = null
+                                    context.startActivity(
+                                        worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
                                 }
                             ) {
-                                Text("حسناً", color = cyan)
+                                Text("دخول العالم ثلاثي الأبعاد", color = cyan)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { miyarDialog = null }) {
+                                Text("إغلاق", color = Color.LightGray)
                             }
                         },
                         containerColor = Color(0xFF131D30)
