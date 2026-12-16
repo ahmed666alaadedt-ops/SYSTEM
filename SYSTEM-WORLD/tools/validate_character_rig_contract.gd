@@ -200,13 +200,8 @@ func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
 	model.add_child(generic_hair)
 	character.add_child(model)
 	character.set("imported_model", model)
-	character.set("hair_style", "braided")
-	character.set("hairstyle_mesh_count", 1)
-	character.set("hairstyle_variant_mesh_count", 0)
+	character.call("set_hair_style", "braided")
 	var status: Dictionary = character.call("get_character_status")
-	var skeleton := Skeleton3D.new()
-	model.add_child(skeleton)
-	character.call("_apply_hair_style", skeleton, Color.WHITE)
 	var passed := str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry" and not generic_hair.visible
 	if not passed:
 		push_error("SYSTEM HAIR QA: generic hair mesh was incorrectly treated as the requested braided hairstyle.")
@@ -247,13 +242,13 @@ func _assert_appearance_refresh_counts_only_real_irises(character: Node) -> bool
 	model.add_child(skeleton)
 	var iris := MeshInstance3D.new()
 	iris.name = "Eye_Iris"
-	iris.mesh = BoxMesh.new()
+	iris.mesh = _make_authored_array_mesh()
 	var sclera := MeshInstance3D.new()
 	sclera.name = "Eye_Sclera"
-	sclera.mesh = BoxMesh.new()
+	sclera.mesh = _make_authored_array_mesh()
 	var whole_eye := MeshInstance3D.new()
 	whole_eye.name = "Eye_Left"
-	whole_eye.mesh = BoxMesh.new()
+	whole_eye.mesh = _make_authored_array_mesh()
 	model.add_child(iris)
 	model.add_child(sclera)
 	model.add_child(whole_eye)
