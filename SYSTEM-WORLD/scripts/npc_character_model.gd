@@ -41,6 +41,8 @@ var hairstyle_mesh_count := 0
 var facial_hair_attachment: BoneAttachment3D
 var facial_hair_mesh_count := 0
 var outfit_mesh_count := 0
+var outfit_authored_mesh_count := 0
+var selected_outfit_id := "civilian"
 var is_player_character := false
 var is_female_character := false
 
@@ -102,8 +104,9 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 	if _is_headless_dummy_renderer() and bool(appearance_profile.get("_headless_character_safety_qa", false)):
 		return
 	if _load_imported_model(selected_model_path):
-		var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower()
-		var world_value := str(profile.get("world_id", profile.get("world", "modern"))).to_lower()
+		var role := str(appearance_profile.get("job", appearance_profile.get("occupation", ""))).to_lower().strip_edges()
+		var world_value := str(profile.get("world_id", profile.get("world", "modern"))).to_lower().strip_edges()
+		var character_key := str(profile.get("character_id", profile.get("name", ""))).to_lower().strip_edges()
 		var outfit_id := "modern"
 		if world_value in ["historical", "history", "التاريخي", "تاريخي"]:
 			outfit_id = "historical"
@@ -111,14 +114,30 @@ func configure(profile: Dictionary, palette_index: int = 0) -> void:
 			outfit_id = "mythic"
 		elif world_value in ["greed_island", "greed island", "جزيرة الطمع"]:
 			outfit_id = "greed_island"
-		# Children are civilian/family residents only. Never dress them as
-		# guards, soldiers, hunters, guild fighters, or combat-capable nobles.
-		if age_group == "child":
+		# Signature guide identities take precedence over generic job palettes.
+		if character_key in ["mayar", "ميار", "mayar_guild_leader", "hunter_guild_leader"]:
+			outfit_id = "mayar_commander"
+		elif character_key in ["adam", "آدم", "adam_power_tower_leader", "power_tower_leader"]:
+			outfit_id = "adam_commander"
+		# Children remain civilian/family residents regardless of requested role.
+		elif age_group == "child":
 			outfit_id = "civilian"
 		elif "guard" in role or "soldier" in role or "police" in role or "حارس" in role:
 			outfit_id = "guard"
 		elif "hunter" in role or "guild" in role or "صياد" in role:
-			outfit_id = "hunter"
+			outfit_id = "hunter_staff"
+		elif "business" in role or "investment" in role or "استثمار" in role:
+			outfit_id = "business_staff"
+		elif "shopping" in role or "commerce" in role or "تسوق" in role or "تجارة" in role:
+			outfit_id = "shopping_staff"
+		elif "hotel" in role or "hospitality" in role or "فندق" in role:
+			outfit_id = "hotel_staff"
+		elif "restaurant" in role or "chef" in role or "مطعم" in role or "طباخ" in role:
+			outfit_id = "restaurant_staff"
+		elif "technology" in role or "tech" in role or "تقنية" in role:
+			outfit_id = "technology_staff"
+		elif "power" in role or "tower" in role or "برج القوة" in role:
+			outfit_id = "power_staff"
 		elif "noble" in role or "royal" in role or "نبيل" in role:
 			outfit_id = "royal"
 		set_appearance(palette_index)
@@ -861,11 +880,15 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		"restaurant_staff": [Color8(43, 43, 43), Color8(86, 58, 38), Color8(66, 76, 55), Color8(72, 72, 68)],
 		"entertainment_staff": [Color8(71, 42, 104), Color8(30, 91, 72), Color8(34, 66, 108), Color8(126, 70, 30)],
 		"technology_staff": [Color8(19, 79, 101), Color8(30, 58, 99), Color8(45, 58, 70), Color8(23, 103, 93)],
-		"power_staff": [Color8(37, 38, 44), Color8(101, 37, 35), Color8(116, 83, 31), Color8(58, 61, 68)]
+		"power_staff": [Color8(37, 38, 44), Color8(101, 37, 35), Color8(116, 83, 31), Color8(58, 61, 68)],
+		"mayar_commander": [Color8(18, 34, 61), Color8(28, 54, 83), Color8(43, 63, 86), Color8(70, 79, 96)],
+		"adam_commander": [Color8(27, 29, 35), Color8(43, 45, 53), Color8(75, 37, 39), Color8(93, 78, 57)]
 	}
-	var choices: Array = palettes.get(outfit_id.to_lower(), palettes["civilian"])
+	selected_outfit_id = outfit_id.to_lower()
+	var choices: Array = palettes.get(selected_outfit_id, palettes["civilian"])
 	var cloth_color: Color = choices[posmod(variant_index, choices.size())]
 	outfit_mesh_count = 0
+	outfit_authored_mesh_count = 0
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
@@ -881,6 +904,10 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		if tint.a > 0.0:
 			outfit_mesh_count += 1
 			_apply_pbr_tint(mesh_node, tint)
+		# A tintable body/base mesh is not proof of a real garment asset.
+		# Count only explicitly authored garment/armor/accessory mesh names.
+		if part_name.begins_with("garment_") or part_name.begins_with("clothing_") or part_name.begins_with("armor_") or part_name.begins_with("wardrobe_") or part_name.begins_with("accessory_"):
+			outfit_authored_mesh_count += 1
 
 ## Tint imported surfaces without discarding their authored PBR maps. The old
 ## material_override path replaced albedo/normal/roughness textures and made
@@ -1154,8 +1181,11 @@ func get_character_status() -> Dictionary:
 		"facial_hair_mesh_count": facial_hair_mesh_count,
 		"facial_hair_asset_status": "authored_meshes_found" if facial_hair_mesh_count > 0 else "pending_real_beard_asset",
 		"hair_asset_status": "authored_meshes_found" if hairstyle_mesh_count > 0 else "pending_real_hair_asset",
+		"outfit_id": selected_outfit_id,
 		"outfit_mesh_count": outfit_mesh_count,
-		"outfit_asset_status": "authored_clothing_found" if outfit_mesh_count > 0 else "pending_real_clothing_asset",
+		"outfit_tinted_mesh_count": outfit_mesh_count,
+		"outfit_authored_mesh_count": outfit_authored_mesh_count,
+		"outfit_asset_status": "authored_clothing_found" if outfit_authored_mesh_count > 0 else "pending_real_clothing_asset",
 		"eye_color": str(appearance_profile.get("eye_color", "blue")),
 		"activity": current_activity,
 		"age_group": age_group,
