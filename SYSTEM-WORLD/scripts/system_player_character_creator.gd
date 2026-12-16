@@ -63,7 +63,7 @@ func _build_interface() -> void:
 	gender_option.item_selected.connect(_on_gender_selected)
 
 	_add_selector(column, "الفئة العمرية", "age_group",
-		["child", "adult", "elder"], ["طفل", "بالغ", "كبير السن"])
+		["adult", "elder"], ["بالغ", "كبير السن"])
 	_add_body_type_selector(column)
 	_add_selector(column, "قصة الشعر", "hair_style",
 		["short", "medium", "long", "curly", "braided", "ponytail", "bun", "bob", "pixie", "spiky"],
