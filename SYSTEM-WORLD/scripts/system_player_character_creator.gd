@@ -275,8 +275,8 @@ func _refresh_gender_dependent_options() -> void:
 
 
 func _on_appearance_option_changed(_index: int) -> void:
-	# Rebuild the existing live player avatar immediately; do not save each
-	# preview change until the user presses the explicit save button.
+	# Apply the selection to the live avatar immediately; structural changes
+	# rebuild the rig, while detail changes update the existing GLB in place.
 	_apply_profile(false)
 
 
