@@ -49,7 +49,9 @@ func bind_skeleton(value: Skeleton3D) -> void:
 	_initialized = false
 	_bone_ids.clear()
 	_rest_rotations.clear()
-	call_deferred("_initialize_driver")
+	# Bind immediately: the skeleton is already known by the shared character loader.
+	# This avoids a deferred _ready/bind race when the controller is attached during NPC streaming.
+	_initialize_driver()
 
 
 func _initialize_driver() -> void:
