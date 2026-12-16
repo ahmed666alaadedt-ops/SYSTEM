@@ -900,6 +900,13 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
+		var is_authored_outfit := part_name.begins_with("garment_") or part_name.begins_with("clothing_") or part_name.begins_with("armor_") or part_name.begins_with("wardrobe_") or part_name.begins_with("accessory_")
+		if is_authored_outfit:
+			var selected_name := selected_outfit_id.replace("-", "_").replace(" ", "_")
+			var outfit_match := part_name.begins_with("garment_" + selected_name) or part_name.begins_with("clothing_" + selected_name) or part_name.begins_with("armor_" + selected_name) or part_name.begins_with("wardrobe_" + selected_name) or part_name.begins_with("accessory_" + selected_name)
+			mesh_node.visible = outfit_match
+			if outfit_match:
+				outfit_authored_mesh_count += 1
 		var tint := Color.TRANSPARENT
 		if "jacket" in part_name or "sleeve" in part_name:
 			tint = cloth_color
@@ -914,8 +921,6 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 			_apply_pbr_tint(mesh_node, tint)
 		# A tintable body/base mesh is not proof of a real garment asset.
 		# Count only explicitly authored garment/armor/accessory mesh names.
-		if part_name.begins_with("garment_") or part_name.begins_with("clothing_") or part_name.begins_with("armor_") or part_name.begins_with("wardrobe_") or part_name.begins_with("accessory_"):
-			outfit_authored_mesh_count += 1
 
 ## Tint imported surfaces without discarding their authored PBR maps. The old
 ## material_override path replaced albedo/normal/roughness textures and made
@@ -1136,8 +1141,14 @@ func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name and not ("facial" in part_name):
 			hairstyle_mesh_count += 1
-			if ("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style):
+			var style_match := ("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style)
+			if style_match:
 				hairstyle_variant_mesh_count += 1
+				mesh_node.visible = true
+			elif part_name.begins_with("hair_") or part_name.begins_with("hairstyle_"):
+				# Explicit style variants are mutually exclusive. Never leave
+				# another named hairstyle visible after a selection change.
+				mesh_node.visible = false
 			_apply_pbr_tint(mesh_node, color)
 
 func set_beard_style(style_id: String) -> void:
@@ -1180,10 +1191,21 @@ func _apply_facial_hair(skeleton: Skeleton3D, color: Color) -> void:
 		return
 	if not is_instance_valid(imported_model):
 		return
+	var requested_style := str(appearance_profile.get("beard_style", "none")).to_lower()
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
-		if "beard" in part_name or "mustache" in part_name or "moustache" in part_name:
+		var is_facial_hair := "beard" in part_name or "mustache" in part_name or "moustache" in part_name
+		if not is_facial_hair:
+			continue
+		var style_match := requested_style != "none" and (
+			("beard_" + requested_style) in part_name
+			or ("mustache_" + requested_style) in part_name
+			or ("moustache_" + requested_style) in part_name
+			or part_name.ends_with("_" + requested_style)
+		)
+		mesh_node.visible = style_match
+		if style_match:
 			facial_hair_mesh_count += 1
 			_apply_pbr_tint(mesh_node, color)
 
