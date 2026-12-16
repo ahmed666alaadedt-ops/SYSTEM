@@ -38,6 +38,7 @@ var height_type := "average"
 var hair_style := "short"
 var hairstyle_attachment: BoneAttachment3D
 var hairstyle_mesh_count := 0
+var hairstyle_variant_mesh_count := 0
 var facial_hair_attachment: BoneAttachment3D
 var facial_hair_mesh_count := 0
 var outfit_mesh_count := 0
@@ -1122,19 +1123,23 @@ func set_hair_style(style_id: String) -> void:
 
 func _apply_hair_style(skeleton: Skeleton3D, color: Color) -> void:
 	# Do not synthesize hair from capsules/spheres on a realistic human head.
-	# Those primitives looked like a helmet/cartoon and were never accepted as
-	# the final hairstyle. Only count/tint authored hair meshes from a real asset.
+	# A requested style is considered geometrically applied only when the GLB
+	# contains a style-specific authored mesh; generic hair is not enough.
 	if is_instance_valid(hairstyle_attachment):
 		hairstyle_attachment.queue_free()
 	hairstyle_attachment = null
 	hairstyle_mesh_count = 0
+	hairstyle_variant_mesh_count = 0
 	if not is_instance_valid(imported_model):
 		return
+	var requested_style := _normalize_hair_style(str(appearance_profile.get("hair_style", hair_style)))
 	for node in _collect_mesh_nodes(imported_model):
 		var mesh_node := node as MeshInstance3D
 		var part_name := mesh_node.name.to_lower()
 		if "hair" in part_name and not ("facial" in part_name):
 			hairstyle_mesh_count += 1
+			if ("hair_" + requested_style) in part_name or ("hairstyle_" + requested_style) in part_name or part_name.ends_with("_" + requested_style):
+				hairstyle_variant_mesh_count += 1
 			_apply_pbr_tint(mesh_node, color)
 
 func set_beard_style(style_id: String) -> void:
@@ -1250,6 +1255,8 @@ func get_character_status() -> Dictionary:
 		"hair_color": str(appearance_profile.get("hair_color", "palette")),
 		"hair_style": hair_style,
 		"hairstyle_mesh_count": hairstyle_mesh_count,
+		"hairstyle_variant_mesh_count": hairstyle_variant_mesh_count,
+		"hair_style_application_status": "authored_style_mesh_found_not_quality_verified" if hairstyle_variant_mesh_count > 0 else "pending_style_specific_hair_geometry",
 		"beard_style": str(appearance_profile.get("beard_style", "none")),
 		"facial_hair_mesh_count": facial_hair_mesh_count,
 		"facial_hair_asset_status": "named_facial_hair_meshes_found_not_quality_verified" if facial_hair_mesh_count > 0 else "pending_real_beard_asset",
