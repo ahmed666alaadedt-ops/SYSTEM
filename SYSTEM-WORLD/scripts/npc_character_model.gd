@@ -722,10 +722,12 @@ func set_appearance(variant_index: int = 0) -> void:
 ## Changes the overall facial silhouette through the head and jaw rig controls.
 ## The seven profiles are lightweight and safe to apply during character creation.
 func set_face_shape(shape_id: String) -> void:
+	var face_shape := shape_id.to_lower()
+	appearance_profile["face_shape"] = face_shape
 	var skeleton := _find_skeleton(imported_model) if is_instance_valid(imported_model) else null
 	if not is_instance_valid(skeleton):
+		appearance_profile["face_shape_application_status"] = "pending_required_head_jaw_bones"
 		return
-	var face_shape := shape_id.to_lower()
 	var face_scale := Vector3.ONE
 	var jaw_scale := Vector3.ONE
 	match face_shape:
@@ -870,6 +872,10 @@ func set_eye_direction(direction: Vector2) -> void:
 			skeleton.set_bone_pose_rotation(bone_index, yaw * pitch)
 
 func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
+	selected_outfit_id = outfit_id.to_lower()
+	outfit_mesh_count = 0
+	outfit_authored_mesh_count = 0
+	appearance_profile["outfit_id"] = selected_outfit_id
 	if not is_instance_valid(imported_model):
 		return
 	var palettes := {
@@ -892,7 +898,6 @@ func set_outfit(outfit_id: String, variant_index: int = 0) -> void:
 		"mayar_commander": [Color8(18, 34, 61), Color8(28, 54, 83), Color8(43, 63, 86), Color8(70, 79, 96)],
 		"adam_commander": [Color8(27, 29, 35), Color8(43, 45, 53), Color8(75, 37, 39), Color8(93, 78, 57)]
 	}
-	selected_outfit_id = outfit_id.to_lower()
 	var choices: Array = palettes.get(selected_outfit_id, palettes["civilian"])
 	var cloth_color: Color = choices[posmod(variant_index, choices.size())]
 	outfit_mesh_count = 0
