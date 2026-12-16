@@ -122,7 +122,7 @@ func _assert_detail_preview_updates_existing_live_avatar() -> bool:
 	selected_profile["eye_color"] = "hazel"
 	selected_profile["outfit_id"] = "adam_commander"
 	runtime.call("preview_player_appearance", selected_profile)
-	var passed := runtime.get("player_mesh") == avatar \
+	var passed: bool = runtime.get("player_mesh") == avatar \
 		and str(avatar.appearance_profile.get("hair_style", "")) == "braided" \
 		and avatar.appearance_refreshes == 1 \
 		and avatar.hair_style_updates == 1 \
@@ -166,7 +166,7 @@ func _assert_face_preset_resets(character: Node) -> bool:
 	var head_scale := skeleton.get_bone_pose_scale(head_index)
 	var jaw_scale := skeleton.get_bone_pose_scale(jaw_index)
 	var status: Dictionary = character.call("get_character_status")
-	var passed := is_equal_approx(head_scale.x, 1.12) and is_equal_approx(jaw_scale.x, 1.10) and str(status.get("face_shape_application_status", "")) == "bone_pose_applied_not_sculpted_mesh"
+	var passed: bool = is_equal_approx(head_scale.x, 1.12) and is_equal_approx(jaw_scale.x, 1.10) and str(status.get("face_shape_application_status", "")) == "bone_pose_applied_not_sculpted_mesh"
 	if not passed:
 		push_error("SYSTEM FACE QA: face presets accumulated scale or were reported as sculpted geometry.")
 	model.free()
@@ -183,7 +183,7 @@ func _assert_missing_face_controls_stay_pending(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_face_shape", "sharp")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := str(status.get("face_shape_application_status", "")) == "pending_required_head_jaw_bones"
+	var passed: bool = str(status.get("face_shape_application_status", "")) == "pending_required_head_jaw_bones"
 	if not passed:
 		push_error("SYSTEM FACE QA: missing head/jaw bones were incorrectly reported as applied.")
 	model.free()
@@ -221,7 +221,7 @@ func _assert_hair_style_requires_authored_variant(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_hair_style", "braided")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry" and not generic_hair.visible
+	var passed: bool = str(status.get("hair_style_application_status", "")) == "pending_style_specific_hair_geometry" and not generic_hair.visible
 	if not passed:
 		push_error("SYSTEM HAIR QA: generic hair mesh was incorrectly treated as the requested braided hairstyle.")
 	model.free()
@@ -247,7 +247,7 @@ func _assert_eye_color_targets_iris_only(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_eye_color", "hazel")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1 and str(status.get("eye_color_application_status", "")) == "tinted_named_iris_meshes"
+	var passed: bool = int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1 and str(status.get("eye_color_application_status", "")) == "tinted_named_iris_meshes"
 	if not passed:
 		push_error("SYSTEM EYE QA: sclera/whole-eye meshes were incorrectly counted as iris geometry.")
 	model.free()
@@ -275,7 +275,7 @@ func _assert_appearance_refresh_counts_only_real_irises(character: Node) -> bool
 	character.set("imported_model", model)
 	character.call("set_appearance", 0)
 	var status: Dictionary = character.call("get_character_status")
-	var passed := int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1
+	var passed: bool = int(status.get("eye_iris_mesh_count", -1)) == 1 and int(status.get("eye_mesh_count", -1)) == 1
 	if not passed:
 		push_error("SYSTEM EYE QA: full appearance refresh counted sclera/whole-eye meshes as iris geometry.")
 	model.free()
@@ -293,7 +293,7 @@ func _assert_missing_iris_stays_pending(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_eye_color", "blue")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := int(status.get("eye_iris_mesh_count", -1)) == 0 and str(status.get("eye_color_application_status", "")) == "pending_real_iris_mesh"
+	var passed: bool = int(status.get("eye_iris_mesh_count", -1)) == 0 and str(status.get("eye_color_application_status", "")) == "pending_real_iris_mesh"
 	if not passed:
 		push_error("SYSTEM EYE QA: eye color was reported applied without an iris mesh.")
 	model.free()
@@ -307,7 +307,7 @@ func _assert_missing_beard_geometry_stays_pending(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_beard_style", "full")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := str(status.get("beard_style", "")) == "full" and int(status.get("facial_hair_mesh_count", -1)) == 0 and str(status.get("facial_hair_asset_status", "")) == "pending_real_beard_asset"
+	var passed: bool = str(status.get("beard_style", "")) == "full" and int(status.get("facial_hair_mesh_count", -1)) == 0 and str(status.get("facial_hair_asset_status", "")) == "pending_real_beard_asset"
 	if not passed:
 		push_error("SYSTEM BEARD QA: a saved beard choice without authored facial-hair geometry was incorrectly reported complete.")
 	model.free()
@@ -325,7 +325,7 @@ func _assert_missing_clothing_geometry_stays_pending(character: Node) -> bool:
 	character.set("imported_model", model)
 	character.call("set_outfit", "adam_commander")
 	var status: Dictionary = character.call("get_character_status")
-	var passed := int(status.get("outfit_authored_mesh_count", -1)) == 0 and str(status.get("outfit_asset_status", "")) == "pending_real_clothing_asset"
+	var passed: bool = int(status.get("outfit_authored_mesh_count", -1)) == 0 and str(status.get("outfit_asset_status", "")) == "pending_real_clothing_asset"
 	if not passed:
 		push_error("SYSTEM OUTFIT QA: tinting a base body mesh was incorrectly reported as authored clothing.")
 	model.free()
