@@ -105,7 +105,7 @@ fun SystemMiyarWelcomeCard(
                         contentColor = Color.Black
                     )
                 ) {
-                    Text("تحدث مع ميار", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("شرح ميار", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Button(
                     onClick = onTalkClick,
@@ -115,7 +115,7 @@ fun SystemMiyarWelcomeCard(
                         contentColor = accent
                     )
                 ) {
-                    Text("تحدث مع آدم", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("شرح آدم", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
