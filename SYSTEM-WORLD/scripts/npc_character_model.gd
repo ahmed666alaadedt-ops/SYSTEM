@@ -150,8 +150,9 @@ func _load_imported_model(path: String) -> bool:
 		return false
 	imported_model.name = "RiggedGLBCharacter"
 	var imported_skeleton := _find_skeleton(imported_model)
-	if imported_skeleton == null or imported_skeleton.get_bone_count() != 163:
-		push_error("SYSTEM NPC: rejected non-163-bone model: " + path)
+	var imported_skeletons := _collect_skeleton_nodes(imported_model)
+	if imported_skeleton == null or imported_skeletons.size() != 1 or imported_skeleton.get_bone_count() != 163:
+		push_error("SYSTEM NPC: rejected model; expected exactly one 163-bone Skeleton3D: " + path)
 		imported_model.queue_free()
 		imported_model = null
 		return false
