@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "app/**"
+      - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD-3D/**"
       - ".github/workflows/android.yml"
   push:
@@ -101,6 +102,34 @@ jobs:
           mkdir -p "$(dirname "$IMAGE_TARGET")"
           cp "$IMAGE_SOURCE" "$IMAGE_TARGET"
 
+      - name: Download Godot 4.3 stable
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --version
+
+      - name: Export canonical SYSTEM WORLD resource pack into Android host
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          PACK_DIR="$GITHUB_WORKSPACE/app/src/main/assets"
+          mkdir -p "$PACK_DIR"
+          test -s "$PROJECT/project.godot"
+          test -s "$PROJECT/export_presets.cfg"
+          "$GODOT" --headless --editor --path "$PROJECT" --import
+          "$GODOT" --headless --path "$PROJECT" \
+            --export-pack "SYSTEM WORLD Android" "$PACK_DIR/main.pck"
+          test -s "$PACK_DIR/main.pck"
+          echo "Embedded Godot pack:"
+          ls -lh "$PACK_DIR/main.pck"
+          sha256sum "$PACK_DIR/main.pck"
+
       - name: Build APK
         run: gradle assembleDebug
 
@@ -117,9 +146,11 @@ jobs:
           echo "APK generated successfully:"
           ls -lh "$APK"
           sha256sum "$APK"
+          unzip -l "$APK" | grep -F "assets/main.pck"
+          unzip -l "$APK" | grep -E "raw/system_intro"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SYSTEM-debug-apk
+          name: SYSTEM-INTEGRATED-ANDROID-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
