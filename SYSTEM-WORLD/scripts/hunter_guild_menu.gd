@@ -46,7 +46,7 @@ func _ready() -> void:
 func _build_interface() -> void:
 	root_ui = Control.new()
 	root_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_ui.mouse_filter = Control.MOUSE_FILTER_PASS
+	root_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_ui)
 
 	var open_button := Button.new()
