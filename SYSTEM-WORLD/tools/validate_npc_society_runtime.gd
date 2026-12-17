@@ -269,7 +269,8 @@ func _run_validation() -> void:
 		_fail("Mayar commander outfit profile did not preserve the approved 163-bone female rig")
 		return
 	mayar_guide_avatar.queue_free()
-	player_visual.call("set_activity", "idle")
+	if is_instance_valid(player_visual):
+		player_visual.call("set_activity", "idle")
 
 	var loaded_163_models := 0
 	var legacy_or_wrong_rigs := 0
