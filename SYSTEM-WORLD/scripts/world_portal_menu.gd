@@ -17,6 +17,7 @@ func _build_interface() -> void:
 	var root := Control.new()
 	root.name = "WorldPortalInterface"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(root)
 
