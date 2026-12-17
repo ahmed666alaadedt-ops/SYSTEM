@@ -1130,6 +1130,12 @@ func set_hair_style(style_id: String) -> void:
 		_apply_hair_style(skeleton, _resolve_hair_color(str(appearance_profile.get("hair_color", "black"))))
 
 func _has_authored_mesh_geometry(mesh_node: MeshInstance3D) -> bool:
+	# Godot 4.3's headless dummy renderer may expose a valid RID while its
+	# internal mesh surface storage is absent. Character QA still validates
+	# skeletons in headless mode, but surface inspection belongs to the real
+	# renderer path only. This avoids mesh_get_surface_count null backend errors.
+	if _is_headless_dummy_renderer():
+		return false
 	if not is_instance_valid(mesh_node) or bool(mesh_node.get_meta("system_empty_mesh_sanitized", false)):
 		return false
 	var mesh_resource: Mesh = mesh_node.mesh
