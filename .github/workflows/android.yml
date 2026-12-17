@@ -148,6 +148,11 @@ jobs:
           sha256sum "$APK"
           unzip -l "$APK" | grep -F "assets/main.pck"
           unzip -l "$APK" | grep -E "raw/system_intro"
+          unzip -p "$APK" assets/main.pck | strings > "$RUNNER_TEMP/system-main-pack-strings.txt"
+          grep -F "res://MainScene.tscn" "$RUNNER_TEMP/system-main-pack-strings.txt"
+          grep -F "res://scripts/system_companion_preview.gd" "$RUNNER_TEMP/system-main-pack-strings.txt"
+          grep -F "res://assets/characters/adam_base_male.glb" "$RUNNER_TEMP/system-main-pack-strings.txt"
+          grep -F "res://assets/characters/Mayar_163Bone_Godot_Import_Package.zip" "$RUNNER_TEMP/system-main-pack-strings.txt"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
