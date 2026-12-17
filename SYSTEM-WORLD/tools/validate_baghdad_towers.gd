@@ -38,12 +38,16 @@ func _run_validation() -> void:
 		return
 	root.add_child(main_scene)
 
-	for frame_index in range(14):
-		await process_frame
-
 	var region := main_scene.find_child("ModernWorldRegionManager", true, false) as Node3D
 	if region == null:
 		_fail("ModernWorldRegionManager was not created by the main scene.")
+		return
+	var region_wait_frames := 0
+	while not bool(region.get("initialization_complete")) and region_wait_frames < 7200:
+		await process_frame
+		region_wait_frames += 1
+	if not bool(region.get("initialization_complete")):
+		_fail("ModernWorldRegionManager did not finish streaming before Baghdad tower validation timeout.")
 		return
 
 	var tower_manager := region.get_node_or_null("BaghdadTowerLandmarksManager")

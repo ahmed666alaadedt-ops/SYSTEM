@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Stable Android-side message contract for the future embedded Godot runtime.
- * It has no Godot imports, so Compose/Firebase remains buildable before AAR export.
+ * Stable Android-side message contract for the canonical Godot runtime and
+ * the embedded 3D companion preview hosted by the Compose guide surfaces.
  */
 object SystemGodotRuntimeContract {
     const val ACTION_OPEN_WORLD = "com.system.irtqaa.action.OPEN_GODOT_WORLD"

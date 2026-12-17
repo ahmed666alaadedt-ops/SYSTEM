@@ -41,8 +41,9 @@ var world_initialized: Dictionary = {}
 
 
 func _ready() -> void:
+	# Create only empty world roots during engine startup. The active world is
+	# built by the main controller after an explicit world-entry request.
 	create_worlds()
-	switch_world(WorldID.REALISTIC)
 
 
 func create_worlds() -> void:

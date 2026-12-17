@@ -1,4 +1,3 @@
-
 package com.system.irtqaa
 
 import android.net.Uri
@@ -29,79 +28,69 @@ fun SystemCinematicPlayer(
     onSkip: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    val currentOnSkip by rememberUpdatedState(onSkip)
 
-    var muted by remember {
-        mutableStateOf(false)
+    var muted by remember { mutableStateOf(false) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
+
+    // Keep one player for the life of this video. Callback lambdas can change
+    // on every Compose recomposition; they must not recreate/release ExoPlayer.
+    val exoPlayer = remember(context, videoUri) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(videoUri))
+            repeatMode = Player.REPEAT_MODE_OFF
+            volume = 1f
+            prepare()
+        }
     }
 
-    val player = remember(videoUri) {
-        ExoPlayer.Builder(context)
-            .build()
-            .apply {
-                setMediaItem(MediaItem.fromUri(videoUri))
-                repeatMode = Player.REPEAT_MODE_OFF
-                prepare()
-                playWhenReady = true
-            }
-    }
-
-    DisposableEffect(player, onFinished) {
+    DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(
-                playbackState: Int
-            ) {
+            override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
-                    onFinished()
+                    currentOnFinished()
                 }
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                // لا نترك المستخدم أمام شاشة سوداء إذا تعذر فك الفيديو.
-                onFinished()
+                playbackError = error.errorCodeName
+                currentOnFinished()
             }
         }
-
-        player.addListener(listener)
-
+        exoPlayer.addListener(listener)
+        exoPlayer.playWhenReady = true
         onDispose {
-            player.removeListener(listener)
-            player.release()
+            exoPlayer.removeListener(listener)
+            exoPlayer.stop()
+            exoPlayer.release()
         }
     }
 
-    LaunchedEffect(muted, player) {
-        player.volume = if (muted) 0f else 1f
+    LaunchedEffect(muted, exoPlayer) {
+        exoPlayer.volume = if (muted) 0f else 1f
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
+        modifier = Modifier.fillMaxSize().background(Color.Black)
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
                     useController = false
-
-                    // عرض الفيديو كاملاً دون قص أو تشويه
-                    resizeMode =
-                        AspectRatioFrameLayout.RESIZE_MODE_FIT
-
-                    this.player = player
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    player = exoPlayer
                 }
             },
             update = { view ->
-                view.player = player
-                view.resizeMode =
-                    AspectRatioFrameLayout.RESIZE_MODE_FIT
+                view.player = exoPlayer
+                view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             }
         )
 
         Column(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(18.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(18.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -110,39 +99,26 @@ fun SystemCinematicPlayer(
                 color = Color.White,
                 fontSize = 14.sp,
                 modifier = Modifier
-                    .background(
-                        Color.Black.copy(alpha = 0.70f),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .clickable {
-                        onSkip()
-                    }
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 11.dp
-                    )
+                    .background(Color.Black.copy(alpha = 0.70f), RoundedCornerShape(12.dp))
+                    .clickable { currentOnSkip() }
+                    .padding(horizontal = 16.dp, vertical = 11.dp)
             )
-
             Text(
-                text = if (muted) {
-                    "تشغيل الصوت 🔊"
-                } else {
-                    "كتم الصوت 🔇"
-                },
+                text = if (muted) "تشغيل الصوت 🔊" else "كتم الصوت 🔇",
                 color = Color.White,
                 fontSize = 13.sp,
                 modifier = Modifier
-                    .background(
-                        Color.Black.copy(alpha = 0.70f),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .clickable {
-                        muted = !muted
-                    }
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 10.dp
-                    )
+                    .background(Color.Black.copy(alpha = 0.70f), RoundedCornerShape(12.dp))
+                    .clickable { muted = !muted }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+
+        if (playbackError != null) {
+            Text(
+                text = "تعذر تشغيل المقدمة؛ جارٍ فتح SYSTEM…",
+                color = Color.White,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(20.dp)
             )
         }
     }

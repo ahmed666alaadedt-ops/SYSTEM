@@ -221,8 +221,16 @@ jobs:
         run: |
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           test -s "$PROJECT/project.godot"
-          test -s "$PROJECT/assets/system_world_icon.svg"
-          grep -Fq 'config/icon="res://assets/system_world_icon.svg"' "$PROJECT/project.godot"
+          test -s "$PROJECT/assets/system_world_icon.png"
+          test -s "$PROJECT/assets/system_world_icon_adaptive_background.svg"
+          printf "%s  %s\\n" "2bdda425e24713ae7efbfc63c85fdf921fb7ea7ce5231aeb6d5ae571d0409697" "$PROJECT/assets/system_world_icon.png" | sha256sum --check --status
+          grep -Fq 'launcher_icons/main_192x192="res://assets/system_world_icon.png"' "$PROJECT/export_presets.cfg"
+          grep -Fq 'launcher_icons/adaptive_foreground_432x432="res://assets/system_world_icon.png"' "$PROJECT/export_presets.cfg"
+          grep -Fq 'launcher_icons/adaptive_background_432x432="res://assets/system_world_icon_adaptive_background.svg"' "$PROJECT/export_presets.cfg"
+          grep -Fq 'config/icon="res://assets/system_world_icon.png"' "$PROJECT/project.godot"
+          test ! -e "$PROJECT/assets/system_world_icon.svg"
+          test ! -e "$PROJECT/assets/system_world_icon_adaptive_foreground.svg"
+          test ! -e "$PROJECT/assets/system_world_icon_monochrome.svg"
           test -s "$PROJECT/MainScene.tscn"
           test -s "$PROJECT/scripts/main.gd"
           test -s "$PROJECT/scripts/npc_character_model.gd"
@@ -238,6 +246,8 @@ jobs:
               exit 1
             }
           done
+          test -s "$PROJECT/assets/characters/adam_base_male.glb"
+          python3 "$PROJECT/tools/validate_glb.py" "$PROJECT/assets/characters/adam_base_male.glb" --expected-joints 163 --max-triangles 120000
           grep -Fq 'run/main_scene="res://MainScene.tscn"' "$PROJECT/project.godot"
           grep -Fq 'name="SYSTEM WORLD Android"' "$PROJECT/export_presets.cfg"
 
@@ -250,6 +260,12 @@ jobs:
           "$GODOT" --headless --editor --path "$PROJECT" --import \
             2>&1 | tee "$RUNNER_TEMP/system-world-import.log"
 
+      - name: Install virtual display and Mesa software renderer
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Validate Baghdad OSM cell runtime geometry
         if: success() && hashFiles('SYSTEM-WORLD/data/geography/baghdad/cell_pack/manifest.json') != ''
         shell: bash
@@ -257,7 +273,7 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           set -o pipefail
-          timeout 90s "$GODOT" --headless --path "$PROJECT" \
+          timeout 90s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_baghdad_osm_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/baghdad-osm-runtime.log"
 
@@ -266,7 +282,13 @@ jobs:
         run: |
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
-          "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_child_character_safety.gd
+          set +e
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility --script res://tools/validate_child_character_safety.gd > "$RUNNER_TEMP/child-character-safety.log" 2>&1
+          godot_status=$?
+          cat "$RUNNER_TEMP/child-character-safety.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|SYSTEM CHILD QA TRANSIENT' "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/child-character-safety.log"; then exit 1; fi
+          exit "$godot_status"
 
       - name: Launch canonical main scene headlessly
         shell: bash
@@ -274,8 +296,9 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           set -o pipefail
-          "$GODOT" --headless --path "$PROJECT" --quit-after 8 \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility --quit-after 8 \
             2>&1 | tee "$RUNNER_TEMP/system-world-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-world-runtime.log"; then exit 1; fi
 
       - name: Verify Miyar and Adam GLB runtime companions
         shell: bash
@@ -283,9 +306,10 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           set -o pipefail
-          "$GODOT" --headless --path "$PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_companion_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/system-companion-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-companion-runtime.log"; then exit 1; fi
 
       - name: Verify civilian NPC society and visible 3D population
         shell: bash
@@ -293,9 +317,10 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           set -o pipefail
-          "$GODOT" --headless --path "$PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_npc_society_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/system-npc-society-runtime.log"
+          if grep -F 'ERROR: Parameter "m" is null' "$RUNNER_TEMP/system-npc-society-runtime.log"; then exit 1; fi
 
       - name: Validate Hunter Tower invitation, guild-guide escort and continuous tunnel competition
         shell: bash
@@ -303,13 +328,13 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
           PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
           set -o pipefail
-          "$GODOT" --headless --path "$PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_hunter_tunnel_entry.gd \
             2>&1 | tee "$RUNNER_TEMP/hunter-tower-recruitment.log"
-          "$GODOT" --headless --path "$PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_hunter_exam_stage_runtime.gd \
             2>&1 | tee "$RUNNER_TEMP/hunter-exam-continuous-competition.log"
-          "$GODOT" --headless --path "$PROJECT" \
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 "$GODOT" --path "$PROJECT" --rendering-method gl_compatibility \
             --script res://tools/validate_hunter_rival_competition.gd \
             2>&1 | tee "$RUNNER_TEMP/hunter-rival-competition-runtime.log"
 

@@ -211,30 +211,26 @@ fun SystemWorldMiyarGuide() {
 
     val explanation = """
         أهلاً بك في نظام SYSTEM WORLD.
-        أنا ميار، مرشدتك داخل هذا العالم.
+        أنا ميار، قائدة جمعية الصيادين ومرشدتك داخل هذا العالم.
+        وآدم قائد برج القوة، وسيساعدك على فهم الطوابق والتحديات والرتب والمكافآت.
         أمامك أربع بوابات مختلفة.
         البوابة الأولى هي العالم الحديث، وفيه مدن ودول حقيقية وحياة معاصرة ومهن وتجارة ومغامرات.
         البوابة الثانية هي عالم الحضارات التاريخية، وفيه حضارات حقيقية مثل سومر وبابل وآشور ومصر القديمة واليونان والصين القديمة.
         البوابة الثالثة هي عالم الأساطير والفانتازيا، وفيه التنانين والسحر والممالك والمخلوقات الأسطورية.
         البوابة الرابعة هي جزيرة الطمع، وهي جزيرة عائمة مليئة بالأسرار والتحديات والمواسم الخاصة.
         اضغط على البوابة التي تريد دخولها.
-        وسأساعدك على فهم أنظمة العالم ومهامه وقوانينه وخريطته خطوة بخطوة.
     """.trimIndent()
 
     DisposableEffect(context) {
         var created: TextToSpeech? = null
-
         created = TextToSpeech(context) { status ->
             val engine = created
-
             if (status == TextToSpeech.SUCCESS && engine != null) {
                 val languageStatus = engine.setLanguage(Locale("ar"))
                 voiceReady = languageStatus >= TextToSpeech.LANG_AVAILABLE
             }
         }
-
         speechEngine = created
-
         onDispose {
             created?.stop()
             created?.shutdown()
@@ -246,25 +242,34 @@ fun SystemWorldMiyarGuide() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF142238)
-        )
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF142238))
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                "ميار | مرشدتك في العوالم",
-                color = SystemMobileVisualTheme.gold,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Black
+            SystemCompanion3DPreview(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
             )
 
             Text(
-                "أهلاً بك! سأعرّفك على البوابات الأربع، وأشرح لك طبيعة كل عالم قبل الدخول.",
+                "ميار • قائدة جمعية الصيادين",
+                color = SystemMobileVisualTheme.gold,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Black
+            )
+            Text(
+                "آدم • قائد برج القوة",
                 color = Color.White,
-                fontSize = 14.sp
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "شخصيتان ثلاثيتا الأبعاد مستقلتان؛ لا تتبعان اللاعب.",
+                color = Color(0xFFD7E2F0),
+                fontSize = 12.sp
             )
 
             Button(
@@ -279,17 +284,8 @@ fun SystemWorldMiyarGuide() {
                 enabled = voiceReady,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    if (voiceReady) "استمع إلى شرح ميار الصوتي"
-                    else "جارٍ تجهيز صوت ميار..."
-                )
+                Text(if (voiceReady) "استمع إلى شرح ميار وآدم" else "جارٍ تجهيز صوت ميار...")
             }
-
-            Text(
-                "يمكن أن يعتمد نوع الصوت واللهجة على الأصوات العربية المثبتة في جهازك.",
-                color = Color.LightGray,
-                fontSize = 11.sp
-            )
         }
     }
 }

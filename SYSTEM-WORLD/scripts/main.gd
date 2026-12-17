@@ -93,59 +93,135 @@ var flight_vertical_input := 0.0
 var camera_yaw := 0.0
 var camera_pitch := deg_to_rad(-10.0)
 var first_person := false
+var gameplay_initialized := false
+var gameplay_initializing := false
 
 
 func _ready() -> void:
+	# Android embeds this lightweight stage in the four-world guide. It renders
+	# the original Mayar/Adam 163-bone GLBs and exits before creating the player,
+	# city, or any follower/companion gameplay systems.
+	if OS.get_cmdline_user_args().has("--system-companion-preview"):
+		var preview_script := load("res://scripts/system_companion_preview.gd") as Script
+		if preview_script == null:
+			push_error("SYSTEM: 3D companion preview script could not be loaded.")
+			return
+		var preview := preview_script.new() as Node3D
+		if preview == null:
+			push_error("SYSTEM: 3D companion preview stage could not be instantiated.")
+			return
+		# MainScene.tscn contains gameplay CanvasLayers as siblings. They are
+		# hidden and paused so no 2D game UI can cover the 3D guide preview.
+		for existing_child in get_children():
+			existing_child.process_mode = Node.PROCESS_MODE_DISABLED
+			if existing_child is CanvasLayer:
+				(existing_child as CanvasLayer).visible = false
+		preview.name = "SYSTEMCompanion3DPreview"
+		add_child(preview)
+		print("SYSTEM: embedded Mayar and Adam 3D preview mode initialized without player-follow systems.")
+		return
+
+	# Keep Android's first Godot frame lightweight. The native SYSTEM shell
+	# displays the welcome/guide UI first; the large playable world is created
+	# only after the user explicitly requests entry through AndroidRuntimeBridge.
 	create_world_manager()
+	connect_android_runtime_bridge()
+	if OS.has_feature("android"):
+		print("SYSTEM BOOT: lightweight Android bridge ready; gameplay waits for world entry.")
+		return
+
+	_initialize_gameplay()
+
+
+func _initialize_gameplay() -> void:
+	if gameplay_initialized or gameplay_initializing:
+		return
+	gameplay_initializing = true
+	if world_manager == null:
+		create_world_manager()
+	if world_manager == null:
+		gameplay_initializing = false
+		push_error("SYSTEM BOOT: WorldManager could not be created.")
+		return
+
+	# World construction is intentionally outside Android's cold-start path.
+	world_manager.switch_world(WorldManagerScript.WorldID.REALISTIC)
+	active_world_root = world_manager.get_active_world()
+	if active_world_root == null:
+		gameplay_initializing = false
+		push_error("SYSTEM BOOT: Modern world root is unavailable.")
+		return
+
+	# Mount the player and assistant UI as soon as the world root exists.
+	# City districts continue streaming in the background while these essentials
+	# become available, so the guide and player are not blocked by city dressing.
+	create_player()
+	create_system_companions()
+	await get_tree().process_frame
+	print("SYSTEM BOOT: gameplay world created; waiting for streamed city regions.")
+	var region_manager := active_world_root.get_node_or_null("ModernWorldRegionManager")
+	if region_manager != null and not bool(region_manager.get("initialization_complete")):
+		await region_manager.initialization_completed
+	print("SYSTEM BOOT: city regions ready; initializing gameplay services.")
+	await get_tree().process_frame
 	create_wildlife_manager()
 	create_ai_npc_society_manager()
+	await get_tree().process_frame
 	create_npc_daily_life_manager()
 	create_world_map_manager()
 
 	create_environment()
+	await get_tree().process_frame
 	create_world_time_manager()
 
 	create_ground()
-	create_player()
 	create_player_character_creator()
-	create_system_companions()
 	register_modern_world_map_locations()
+	await get_tree().process_frame
 	create_player_progression()
 	create_modern_world_combat_system()
 	create_inventory_panel()
+	await get_tree().process_frame
 	create_player_vehicle_manager()
 	create_vehicle_runtime_manager()
 	create_motorsport_manager()
 	create_modern_city_crime_manager()
+	await get_tree().process_frame
 	create_motorsport_track_manager()
 	create_npc_autonomous_society_event_manager()
 	create_npc_city_navigation_manager()
 	create_npc_visible_population_manager()
+	await get_tree().process_frame
 	create_npc_social_interaction_manager()
 	create_hunter_exam_manager()
 	create_power_tower_manager()
 	create_mission_reward_manager()
 
 	connect_sovereign_system()
-
 	create_interaction_manager()
 	create_mobile_controls()
 	create_interaction_prompt()
 	create_baghdad_tower_operations_manager()
-	call_deferred("_connect_hunter_tower_recruitment")
-
+	# The Hunter arrival trigger is created by the streamed tower landmark manager.
+	# Connect only after the city-region completion signal has fired and the
+	# tower subtree has entered the scene tree.
+	await get_tree().process_frame
+	_connect_hunter_tower_recruitment()
 	update_camera_mode()
-	connect_android_runtime_bridge()
+
+	gameplay_initialized = true
+	gameplay_initializing = false
+	print("SYSTEM BOOT: gameplay initialization complete.")
 
 
 func connect_android_runtime_bridge() -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		push_warning("SYSTEM: Android runtime bridge autoload is unavailable.")
 		return
 
 	var world_callback := Callable(self, "_on_android_world_entry_requested")
-	if not SYSTEMAndroidBridge.world_entry_requested.is_connected(world_callback):
-		SYSTEMAndroidBridge.world_entry_requested.connect(world_callback)
+	if not get_node_or_null("/root/SYSTEMAndroidBridge").world_entry_requested.is_connected(world_callback):
+		get_node_or_null("/root/SYSTEMAndroidBridge").world_entry_requested.connect(world_callback)
 
 	if world_manager != null and world_manager.has_signal("world_changed"):
 		var changed_callback := Callable(self, "_on_runtime_world_changed")
@@ -155,33 +231,33 @@ func connect_android_runtime_bridge() -> void:
 	if world_manager != null:
 		_publish_runtime_world_state(world_manager.active_world)
 
-	if SYSTEMAndroidBridge.has_pending_world_request():
+	if get_node_or_null("/root/SYSTEMAndroidBridge").has_pending_world_request():
 		call_deferred("_consume_pending_android_world_request")
 
 
 func _consume_pending_android_world_request() -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
-	var requested_world := SYSTEMAndroidBridge.consume_pending_world_request()
+	var requested_world: String = str(get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request())
 	if not requested_world.is_empty():
-		_handle_android_world_entry_request(requested_world)
+		await _handle_android_world_entry_request(requested_world)
 
 
 func _on_android_world_entry_requested(world_id: String) -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
-	if SYSTEMAndroidBridge.has_pending_world_request():
-		var pending_world := SYSTEMAndroidBridge.consume_pending_world_request()
+	if get_node_or_null("/root/SYSTEMAndroidBridge").has_pending_world_request():
+		var pending_world: String = str(get_node_or_null("/root/SYSTEMAndroidBridge").consume_pending_world_request())
 		if not pending_world.is_empty():
 			world_id = pending_world
-	_handle_android_world_entry_request(world_id)
+	await _handle_android_world_entry_request(world_id)
 
 
 func _handle_android_world_entry_request(world_id: String) -> void:
 	# External app launches may start in the modern world only.
 	# Other worlds require the in-world Star Gate flow in Baghdad.
 	if world_id != "modern":
-		SYSTEMAndroidBridge.publish_request_result(
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 			world_id,
 			false,
 			"WORLD_ENTRY_REQUIRES_BAGHDAD_STAR_GATE"
@@ -189,16 +265,23 @@ func _handle_android_world_entry_request(world_id: String) -> void:
 		return
 
 	if world_manager == null:
-		SYSTEMAndroidBridge.publish_request_result(
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 			world_id,
 			false,
 			"WORLD_MANAGER_UNAVAILABLE"
 		)
 		return
 
-	world_manager.switch_world(WorldManagerScript.WorldID.REALISTIC)
+	await _initialize_gameplay()
+	if not gameplay_initialized:
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
+			world_id,
+			false,
+			"GAMEPLAY_INITIALIZATION_FAILED"
+		)
+		return
 	active_world_root = world_manager.get_active_world()
-	SYSTEMAndroidBridge.publish_request_result(
+	get_node_or_null("/root/SYSTEMAndroidBridge").publish_request_result(
 		world_id,
 		true,
 		"MODERN_WORLD_READY"
@@ -225,7 +308,9 @@ func _on_runtime_world_changed(world_id: int) -> void:
 
 
 func _publish_runtime_world_state(world_id: int) -> void:
-	if not is_instance_valid(SYSTEMAndroidBridge):
+	if world_id < 0:
+		return
+	if not is_instance_valid(get_node_or_null("/root/SYSTEMAndroidBridge")):
 		return
 	if world_manager == null:
 		return
@@ -243,7 +328,7 @@ func _publish_runtime_world_state(world_id: int) -> void:
 			normalized_id = "greed_island"
 
 	if not normalized_id.is_empty():
-		SYSTEMAndroidBridge.publish_world_state(normalized_id, world_name)
+		get_node_or_null("/root/SYSTEMAndroidBridge").publish_world_state(normalized_id, world_name)
 
 
 # --------------------------------------------------
@@ -251,7 +336,8 @@ func _publish_runtime_world_state(world_id: int) -> void:
 # --------------------------------------------------
 
 func connect_sovereign_system() -> void:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		push_warning("SYSTEM: SovereignPower Autoload is unavailable.")
 		return
 
@@ -259,29 +345,26 @@ func connect_sovereign_system() -> void:
 		push_warning("SYSTEM: WorldManager is unavailable.")
 		return
 
-	SovereignPower.connect_world_manager(world_manager)
-
+	sovereign_power.connect_world_manager(world_manager)
 	print("SYSTEM: Sovereign Power connected to WorldManager.")
 	print("SYSTEM: Creator identity verification is not yet configured.")
 
 
 func request_sovereign_world_travel(world_id: int) -> Dictionary:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		return {
 			"success": false,
 			"reason": "SOVEREIGN_SYSTEM_UNAVAILABLE"
 		}
-
-	return SovereignPower.travel_to_world(world_id)
+	return sovereign_power.travel_to_world(world_id)
 
 
 func get_sovereign_status() -> Dictionary:
-	if not is_instance_valid(SovereignPower):
-		return {
-			"available": false
-		}
-
-	return SovereignPower.get_authority_status()
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
+		return {"available": false}
+	return sovereign_power.get_authority_status()
 
 
 # --------------------------------------------------
@@ -293,20 +376,22 @@ func _on_flight_vertical_changed(value: float) -> void:
 
 
 func is_sovereign_flight_active() -> bool:
-	if not is_instance_valid(SovereignPower):
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
 		return false
-
 	return (
-		SovereignPower.is_sovereign(player)
-		and SovereignPower.flight_enabled
+		sovereign_power.is_sovereign(player)
+		and sovereign_power.flight_enabled
 	)
 
 
 func update_sovereign_flight() -> bool:
 	if not is_sovereign_flight_active():
 		return false
-
-	return SovereignPower.apply_flight_motion(
+	var sovereign_power := get_node_or_null("/root/SovereignPower")
+	if not is_instance_valid(sovereign_power):
+		return false
+	return sovereign_power.apply_flight_motion(
 		flight_vertical_input,
 		SOVEREIGN_FLIGHT_SPEED
 	)
@@ -1182,7 +1267,18 @@ func _on_interaction_performed(
 			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_tower_guide"):
+		var mayar_guide := target.get_node_or_null("MayarGuideCharacter")
+		if is_instance_valid(mayar_guide) and mayar_guide.has_method("set_activity"):
+			mayar_guide.call("set_activity", "talk")
 		_start_hunter_guild_escort(target)
+		return
+	if target.has_meta("system_power_tower_guide"):
+		var adam_guide := target.get_node_or_null("AdamGuideCharacter")
+		if is_instance_valid(adam_guide) and adam_guide.has_method("set_activity"):
+			adam_guide.call("set_activity", "talk")
+		if interaction_prompt_label != null:
+			interaction_prompt_label.text = "آدم: أهلاً بك في برج القوة. أشرح لك الطوابق الـ200، والرتب من F إلى SSS، وتحديات الزعماء ومكافآت الانتصار."
+			interaction_prompt_label.show()
 		return
 	if target.has_meta("system_hunter_exam_guide"):
 		_handle_hunter_exam_guide_interaction()
@@ -1503,6 +1599,7 @@ func _default_player_appearance_profile() -> Dictionary:
 		"skin_tone": "olive",
 		"hair_style": "short",
 		"hair_color": "black",
+		"beard_style": "none",
 		"eye_color": "brown",
 		"face_shape": "balanced",
 		"job": "hunter",
@@ -1533,8 +1630,13 @@ func apply_player_appearance(profile: Dictionary, persist: bool = true) -> void:
 	player_appearance_profile = _default_player_appearance_profile()
 	player_appearance_profile.merge(profile, true)
 	player_appearance_profile["is_player_character"] = true
-	player_appearance_profile["age_group"] = "adult"
-	player_appearance_profile["age"] = maxi(18, int(player_appearance_profile.get("age", 25)))
+	var selected_age_group := str(player_appearance_profile.get("age_group", "adult")).to_lower()
+	if selected_age_group == "elder":
+		player_appearance_profile["age_group"] = "elder"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 68)), 60, 100)
+	else:
+		player_appearance_profile["age_group"] = "adult"
+		player_appearance_profile["age"] = clampi(int(player_appearance_profile.get("age", 25)), 18, 59)
 	player_appearance_profile["job"] = "hunter"
 	player_mesh = PlayerCharacterModelScript.new()
 	player_mesh.name = "PlayerCharacterVisual"
@@ -1547,6 +1649,33 @@ func apply_player_appearance(profile: Dictionary, persist: bool = true) -> void:
 		var save_error := config.save("user://system_player_profile.cfg")
 		if save_error != OK:
 			push_warning("SYSTEM: Could not save the player appearance profile.")
+
+
+func preview_player_appearance(profile: Dictionary) -> void:
+	if not is_instance_valid(player):
+		return
+	var next_profile := player_appearance_profile.duplicate(true)
+	next_profile.merge(profile, true)
+	next_profile["is_player_character"] = true
+	next_profile["job"] = "hunter"
+	var structural_keys := ["gender", "body_type", "age_group", "age", "height_type"]
+	var rebuild_required := not is_instance_valid(player_mesh)
+	for key in structural_keys:
+		if str(next_profile.get(key, "")) != str(player_appearance_profile.get(key, "")):
+			rebuild_required = true
+			break
+	if rebuild_required:
+		apply_player_appearance(next_profile, false)
+		return
+	player_appearance_profile = next_profile
+	# Apply detail changes to the existing live avatar. Do not reload the GLB
+	# for every hair/eye/face/beard/outfit selection in the creator.
+	player_mesh.set("appearance_profile", next_profile.duplicate(true))
+	player_mesh.call("set_appearance", int(next_profile.get("variant_index", 0)))
+	player_mesh.call("set_hair_style", str(next_profile.get("hair_style", "short")))
+	player_mesh.call("set_beard_style", str(next_profile.get("beard_style", "none")))
+	player_mesh.call("set_eye_color", str(next_profile.get("eye_color", "blue")))
+	player_mesh.call("set_outfit", str(next_profile.get("outfit_id", "civilian")), int(next_profile.get("variant_index", 0)))
 
 
 func set_player_character_activity(activity: String) -> void:

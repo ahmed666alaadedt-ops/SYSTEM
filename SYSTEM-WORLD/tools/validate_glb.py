@@ -235,6 +235,7 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--require-skin", action="store_true", help="fail unless the GLB contains a skeletal skin")
     parser.add_argument("--require-animation", action="store_true", help="fail unless the GLB contains at least one animation")
+    parser.add_argument("--expected-joints", type=int, default=0, help="require an exact total joint count; use 163 for SYSTEM humanoid bases")
     parser.add_argument("--max-triangles", type=int, default=85000, help="mobile-friendly triangle budget")
     args = parser.parse_args()
     try:
@@ -248,6 +249,10 @@ def main() -> int:
             raise GLBValidationError("rigged character must contain a skin with at least 10 joints")
         if args.require_animation and report["animation_count"] < 5:
             raise GLBValidationError("humanoid must contain idle, walk, run, jump and attack animation clips")
+        if args.expected_joints > 0 and report["joint_count"] != args.expected_joints:
+            raise GLBValidationError(
+                f"expected exactly {args.expected_joints} joints, found {report['joint_count']}"
+            )
         if args.require_skin and report["skinned_primitive_count"] < 1:
             raise GLBValidationError("humanoid mesh must be weighted to its skeleton")
         if args.require_skin and report["skinned_mesh_node_count"] < 2:
