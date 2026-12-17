@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,9 @@ class MainActivity : FragmentActivity() {
 fun SystemApp(account: SystemFirebaseAccount) {
     val context = LocalContext.current.applicationContext
     val userId = account.userId
+    // The fixed 260dp desktop sidebar squeezed the entire home screen on phones.
+    // Use compact, horizontally scrollable navigation on portrait/narrow devices.
+    val isWideLayout = LocalConfiguration.current.screenWidthDp >= 700
     val today = LocalDate.now()
 
     val progressEngine = remember(context) {
@@ -132,11 +136,11 @@ fun SystemApp(account: SystemFirebaseAccount) {
                         .padding(12.dp)
                 ) {
 
-                    if (
+                    if (isWideLayout && (
                         (selectedTab != 0 && selectedTab != 3) ||
                         (selectedTab == 0 &&
                             (showWorldSelection || selectedWorld.isBlank()))
-                    ) {
+                    )) {
                         // اللوحة الجانبية الثابتة
                         Column(
                             modifier = Modifier
@@ -261,6 +265,60 @@ fun SystemApp(account: SystemFirebaseAccount) {
                             .fillMaxHeight()
                             .padding(start = 8.dp)
                     ) {
+                        if (!isWideLayout) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    "الرئيسية",
+                                    "المهام",
+                                    "المستويات",
+                                    "جزيرة الطمع",
+                                    "المهمات العالمية",
+                                    "فرق اللاعبين",
+                                    "برج التحف والآثار"
+                                ).forEachIndexed { index, title ->
+                                    Button(
+                                        onClick = {
+                                            selectedTab = index
+                                            showWorldSelection = false
+                                            if (index != 0) selectedWorld = ""
+                                        },
+                                        modifier = Modifier.widthIn(min = 104.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (selectedTab == index) gold else panel,
+                                            contentColor = if (selectedTab == index) Color.Black else Color.White
+                                        ),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(title, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+                                            context,
+                                            SystemGodotActivity::class.java,
+                                            SystemGodotRuntimeContract.WorldRequest(
+                                                worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                                                accountUid = userId
+                                            )
+                                        )
+                                        context.startActivity(
+                                            worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    },
+                                    modifier = Modifier.widthIn(min = 150.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("دخول العالم ثلاثي الأبعاد", fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
                         when (selectedTab) {
 
                             0 -> {
