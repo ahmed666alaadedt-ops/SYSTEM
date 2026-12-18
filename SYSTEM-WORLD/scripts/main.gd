@@ -98,6 +98,28 @@ var gameplay_initializing := false
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--system-npc-showcase"):
+		var npc_showcase_script := load("res://scripts/npc_character_showcase.gd") as Script
+		if npc_showcase_script == null:
+			push_error("SYSTEM: NPC showcase script could not be loaded.")
+			return
+		var npc_showcase := npc_showcase_script.new() as Node3D
+		if npc_showcase == null:
+			push_error("SYSTEM: NPC showcase stage could not be instantiated.")
+			return
+		for existing_child in get_children():
+			existing_child.process_mode = Node.PROCESS_MODE_DISABLED
+			if existing_child is CanvasLayer:
+				(existing_child as CanvasLayer).visible = false
+		npc_showcase.name = "SYSTEMNPCCharacterShowcase"
+		var guide_focus := "both"
+		for argument in OS.get_cmdline_user_args():
+			if argument.begins_with("--system-guide-focus="):
+				guide_focus = argument.trim_prefix("--system-guide-focus=")
+		npc_showcase.set("initial_guide_focus", guide_focus)
+		add_child(npc_showcase)
+		print("SYSTEM: NPC showcase mode initialized with shared Adam/Mayar 163-bone bases.")
+		return
 	# Android embeds this lightweight stage in the four-world guide. It renders
 	# the original Mayar/Adam 163-bone GLBs and exits before creating the player,
 	# city, or any follower/companion gameplay systems.

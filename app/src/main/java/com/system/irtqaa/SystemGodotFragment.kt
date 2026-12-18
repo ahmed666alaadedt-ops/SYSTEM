@@ -23,6 +23,12 @@ class SystemGodotFragment : GodotFragment() {
             if (arguments?.getBoolean(ARG_COMPANION_PREVIEW, false) == true) {
                 add("--system-companion-preview")
             }
+            if (arguments?.getBoolean(ARG_NPC_SHOWCASE, false) == true) {
+                add("--system-npc-showcase")
+                val guideFocus = arguments?.getString(ARG_GUIDE_FOCUS)
+                    ?.takeIf { it == "miyar" || it == "adam" } ?: "both"
+                add("--system-guide-focus=$guideFocus")
+            }
         }
     }
 
@@ -33,10 +39,14 @@ class SystemGodotFragment : GodotFragment() {
     companion object {
         private const val ARG_WORLD_ID = "system_godot_world_id"
         private const val ARG_COMPANION_PREVIEW = "system_godot_companion_preview"
+        private const val ARG_NPC_SHOWCASE = "system_godot_npc_showcase"
+        private const val ARG_GUIDE_FOCUS = "system_godot_guide_focus"
 
         fun newInstance(
             worldId: String,
-            companionPreview: Boolean = false
+            companionPreview: Boolean = false,
+            npcShowcase: Boolean = false,
+            guideFocus: String = "both"
         ): SystemGodotFragment {
             return SystemGodotFragment().apply {
                 arguments = Bundle().apply {
@@ -49,6 +59,8 @@ class SystemGodotFragment : GodotFragment() {
                         }
                     )
                     putBoolean(ARG_COMPANION_PREVIEW, companionPreview)
+                    putBoolean(ARG_NPC_SHOWCASE, npcShowcase)
+                    putString(ARG_GUIDE_FOCUS, guideFocus)
                 }
             }
         }

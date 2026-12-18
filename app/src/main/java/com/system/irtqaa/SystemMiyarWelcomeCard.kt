@@ -21,12 +21,11 @@ import androidx.compose.ui.unit.sp
 fun SystemMiyarWelcomeCard(
     onExplainClick: () -> Unit,
     onTalkClick: () -> Unit,
+    selectedGuide: String = "both",
+    onGuideSelected: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    // Miyar and Adam are both permanent guides; neither is replaced based on player gender.
-    val world = SystemWorldThemeRuntime.currentWorld
-        ?: SystemWorldKind.MODERN_REALISTIC
-
+    val world = SystemWorldThemeRuntime.currentWorld ?: SystemWorldKind.MODERN_REALISTIC
     val accent = when (world) {
         SystemWorldKind.MODERN_REALISTIC -> Color(0xFF35D9F2)
         SystemWorldKind.MYTHOLOGY_HISTORY -> Color(0xFFE6B65C)
@@ -40,82 +39,88 @@ fun SystemMiyarWelcomeCard(
         SystemWorldKind.GREED_ISLAND -> listOf(Color(0xFF062019), Color(0xFF123C35), Color(0xFF08251F))
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth().heightIn(min = 250.dp, max = 280.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xE6101828)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize()
-                .background(Brush.linearGradient(background))
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Card(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 250.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xE6101828)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
         ) {
-            // Replace the old static launcher-logo portrait with the live Godot 3D stage.
-            Box(
-                modifier = Modifier
-                    .width(142.dp)
-                    .height(220.dp)
+            Row(
+                modifier = Modifier.fillMaxSize()
+                    .background(Brush.linearGradient(background))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                SystemCompanion3DPreview(modifier = Modifier.fillMaxSize())
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("مرشدا SYSTEM WORLD", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Spacer(Modifier.height(6.dp))
+                    Text("ميار • قائدة نقابة الصيادين", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("التسجيل والاختبارات والمهام ومكافآت الصيادين.", color = Color(0xFFD7E2F0), fontSize = 11.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text("آدم • قائد برج القوة", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("الطوابق والتحديات والرتب والجوائز.", color = Color(0xFFD7E2F0), fontSize = 11.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                onGuideSelected("miyar")
+                                onExplainClick()
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
+                        ) { Text("شرح ميار", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                        Button(
+                            onClick = {
+                                onGuideSelected("adam")
+                                onTalkClick()
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18364A), contentColor = accent)
+                        ) { Text("شرح آدم", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
             }
+        }
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center
-            ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xE6101828)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Column(Modifier.padding(12.dp)) {
                 Text(
-                    text = "مرشدا SYSTEM WORLD",
+                    when (selectedGuide) {
+                        "miyar" -> "عرض ميار ثلاثي الأبعاد"
+                        "adam" -> "عرض آدم ثلاثي الأبعاد"
+                        else -> "معرض الشخصيات ثلاثي الأبعاد"
+                    },
                     color = accent,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Black
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "ميار  •  قائدة نقابة الصيادين",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "التسجيل والاختبارات والمهام ومكافآت الصيادين.",
+                    "8 شخصيات NPC من العوالم الأربعة، مع عرض ميار وآدم. نفس قاعدتي GLB المعتمدتين.",
                     color = Color(0xFFD7E2F0),
-                    fontSize = 10.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "آدم  •  قائد برج القوة",
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "الطوابق والتحديات والرتب والجوائز.",
-                    color = Color(0xFFD7E2F0),
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = onExplainClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accent,
-                        contentColor = Color.Black
-                    )
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(310.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("شرح ميار", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = onTalkClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF18364A),
-                        contentColor = accent
+                    SystemNPCShowcase3DPreview(
+                        modifier = Modifier.fillMaxSize(),
+                        guideFocus = selectedGuide
                     )
-                ) {
-                    Text("شرح آدم", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
