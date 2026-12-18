@@ -103,6 +103,10 @@ fun SystemApp(account: SystemFirebaseAccount) {
         mutableStateOf<String?>(null)
     }
 
+    var selectedGuide by remember {
+        mutableStateOf("both")
+    }
+
     val completedCount = tasks.count { it.isCompleted }
     val totalExperience = progressSnapshot.totalExperience
 
@@ -383,6 +387,10 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                             },
                                             onTalkClick = {
                                                 miyarDialog = "adam_explain"
+                                            },
+                                            selectedGuide = selectedGuide,
+                                            onGuideSelected = { guide ->
+                                                selectedGuide = guide
                                             }
                                         )
 
