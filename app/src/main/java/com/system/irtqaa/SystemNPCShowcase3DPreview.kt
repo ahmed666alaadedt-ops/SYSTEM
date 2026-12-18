@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,10 +20,13 @@ import androidx.fragment.app.FragmentActivity
 
 /** Live Godot showcase: eight NPCs using the shared Adam/Mayar 163-bone bases. */
 @Composable
-fun SystemNPCShowcase3DPreview(modifier: Modifier = Modifier) {
+fun SystemNPCShowcase3DPreview(
+    modifier: Modifier = Modifier,
+    guideFocus: String = "both"
+) {
     val context = LocalContext.current
     val hostActivity = remember(context) { context.findNPCShowcaseHost() }
-    val containerId = remember { View.generateViewId() }
+    val containerId = remember(guideFocus) { View.generateViewId() }
     val fragmentTag = remember(containerId) { "system_npc_showcase_$containerId" }
 
     if (hostActivity == null) {
@@ -32,6 +36,7 @@ fun SystemNPCShowcase3DPreview(modifier: Modifier = Modifier) {
         return
     }
 
+    key(guideFocus) {
     AndroidView(
         modifier = modifier,
         factory = { viewContext ->
@@ -48,7 +53,8 @@ fun SystemNPCShowcase3DPreview(modifier: Modifier = Modifier) {
                                 containerId,
                                 SystemGodotFragment.newInstance(
                                     SystemGodotRuntimeContract.WorldId.MODERN.wireValue,
-                                    npcShowcase = true
+                                    npcShowcase = true,
+                                    guideFocus = guideFocus
                                 ),
                                 fragmentTag
                             )
@@ -79,6 +85,7 @@ fun SystemNPCShowcase3DPreview(modifier: Modifier = Modifier) {
                 manager.beginTransaction().remove(fragment).commitAllowingStateLoss()
             }
         }
+    }
     }
 }
 
