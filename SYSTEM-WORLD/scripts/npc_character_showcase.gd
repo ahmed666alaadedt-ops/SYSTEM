@@ -7,6 +7,8 @@ const NPC_MODEL_SCRIPT := preload("res://scripts/npc_character_model.gd")
 var characters: Array[Node3D] = []
 var guide_characters: Array[Node3D] = []
 var _turning := true
+var initial_guide_focus := "both"
+var selected_guide := "both"
 
 const ROSTER: Array[Dictionary] = [
 	{"world_id":"modern","name":"Resident 01","gender":"male","age":28,"age_group":"adult","body_type":"athletic","height_type":"average","skin_tone":"olive","hair_style":"fade","hair_color":"black","eye_color":"brown","face":"sharp","job":"civilian"},
@@ -31,7 +33,8 @@ func _ready() -> void:
 	_build_stage()
 	_build_roster()
 	_build_guides()
-	print("SYSTEM NPC SHOWCASE READY: ", characters.size(), " NPCs plus ", guide_characters.size(), " guides")
+	set_guide_focus(initial_guide_focus)
+	print("SYSTEM NPC SHOWCASE READY: ", characters.size(), " NPCs plus ", guide_characters.size(), " guides; focus=", selected_guide)
 
 func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -60,11 +63,11 @@ func _build_environment() -> void:
 
 	var camera := Camera3D.new()
 	camera.name = "NPCShowcaseCamera"
-	camera.position = Vector3(0,5.6,15.8)
-	camera.fov = 56.0
+	camera.position = Vector3(0,4.8,15.8)
+	camera.fov = 58.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at(Vector3(0,1.1,0),Vector3.UP)
+	camera.look_at(Vector3(0,1.2,5.4),Vector3.UP)
 
 func _build_stage() -> void:
 	var floor := MeshInstance3D.new()
@@ -134,11 +137,28 @@ func _build_guides() -> void:
 			continue
 		guide.name = "Guide_" + str(profile.get("name",""))
 		add_child(guide)
-		guide.position = Vector3(-4.1 if index == 0 else 4.1,0.0,7.0)
-		guide.scale = Vector3.ONE * 0.82
+		guide.position = Vector3(-1.25 if index == 0 else 1.25,0.0,7.0)
+		guide.scale = Vector3.ONE * 0.9
 		guide.call("configure",profile,index)
 		guide.call("set_activity","idle")
 		guide_characters.append(guide)
+
+func set_guide_focus(guide_id: String) -> void:
+	selected_guide = guide_id if guide_id in ["miyar", "adam"] else "both"
+	for index in range(guide_characters.size()):
+		var guide := guide_characters[index]
+		if not is_instance_valid(guide):
+			continue
+		var is_selected := selected_guide == "both" or (selected_guide == "miyar" and index == 0) or (selected_guide == "adam" and index == 1)
+		if selected_guide == "both":
+			guide.position = Vector3(-1.25 if index == 0 else 1.25, 0.0, 7.0)
+			guide.scale = Vector3.ONE * 0.9
+		else:
+			guide.position = (Vector3(-0.85 if index == 0 else 0.85, 0.0, 7.0) if is_selected else Vector3(3.2 if index == 0 else -3.2, 0.0, 5.8))
+			guide.scale = Vector3.ONE * (1.12 if is_selected else 0.55)
+		guide.visible = true
+		guide.set_meta("system_selected_guide", is_selected)
+	print("SYSTEM GUIDE FOCUS: ", selected_guide)
 
 func _process(delta: float) -> void:
 	if _turning:
