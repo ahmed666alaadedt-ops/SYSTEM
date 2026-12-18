@@ -112,6 +112,11 @@ func _ready() -> void:
 			if existing_child is CanvasLayer:
 				(existing_child as CanvasLayer).visible = false
 		npc_showcase.name = "SYSTEMNPCCharacterShowcase"
+		var guide_focus := "both"
+		for argument in OS.get_cmdline_user_args():
+			if argument.begins_with("--system-guide-focus="):
+				guide_focus = argument.trim_prefix("--system-guide-focus=")
+		npc_showcase.set("initial_guide_focus", guide_focus)
 		add_child(npc_showcase)
 		print("SYSTEM: NPC showcase mode initialized with shared Adam/Mayar 163-bone bases.")
 		return
