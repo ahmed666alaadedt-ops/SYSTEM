@@ -57,8 +57,23 @@ func _run_validation() -> void:
 		character.call("set_activity","walk")
 		character.call("set_activity","idle")
 
+	var guides: Array = scene.get("guide_characters")
+	if guides.size() != 2:
+		_fail("Expected both 3D Mayar and Adam guides beside the NPC lineup")
+		return
+	for guide in guides:
+		var guide_model := guide.get("imported_model") as Node3D
+		if not is_instance_valid(guide_model):
+			_fail("Mayar/Adam guide failed to load its shared GLB")
+			return
+		var guide_skeleton := _find_skeleton(guide_model)
+		if guide_skeleton == null or guide_skeleton.get_bone_count() != 163:
+			_fail("Mayar/Adam guide must retain exactly 163 bones")
+			return
+		model_paths[str(guide.get("selected_model_path"))] = true
+
 	if model_paths.size() != 2:
-		_fail("NPCs must share exactly two approved bases (Adam and Mayar); found " + str(model_paths.keys()))
+		_fail("NPCs and guides must share exactly two approved bases (Adam and Mayar); found " + str(model_paths.keys()))
 		return
 	if gender_counts["male"] != 4 or gender_counts["female"] != 4:
 		_fail("Expected four male and four female NPC profiles")
@@ -70,7 +85,7 @@ func _run_validation() -> void:
 		_fail("Expected adult, elder and child age profiles")
 		return
 
-	print("SYSTEM NPC SHOWCASE PASS: 8 GLB NPCs; 2 shared bases; 163 bones each; 4 worlds; adult/elder/child profiles.")
+	print("SYSTEM NPC SHOWCASE PASS: 8 GLB NPCs + Mayar/Adam guides; 2 shared bases; 163 bones each; 4 worlds; adult/elder/child profiles.")
 	print("SYSTEM NPC SHOWCASE VALIDATION PASSED")
 	quit(0)
 
