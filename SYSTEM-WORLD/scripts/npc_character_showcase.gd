@@ -5,6 +5,7 @@ class_name SYSTEMNPCCharacterShowcase
 const NPC_MODEL_SCRIPT := preload("res://scripts/npc_character_model.gd")
 
 var characters: Array[Node3D] = []
+var guide_characters: Array[Node3D] = []
 var _turning := true
 
 const ROSTER: Array[Dictionary] = [
@@ -29,7 +30,8 @@ func _ready() -> void:
 	_build_environment()
 	_build_stage()
 	_build_roster()
-	print("SYSTEM NPC SHOWCASE READY: ", characters.size(), " Adam/Mayar-based NPCs")
+	_build_guides()
+	print("SYSTEM NPC SHOWCASE READY: ", characters.size(), " NPCs plus ", guide_characters.size(), " guides")
 
 func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
@@ -118,9 +120,29 @@ func _build_roster() -> void:
 		character.call("set_activity","idle")
 		characters.append(character)
 
+
+func _build_guides() -> void:
+	var guide_profiles := [
+		{"name":"ميار","gender":"female","age":32,"age_group":"adult","body_type":"athletic","height_type":"average","skin_tone":"olive","hair_style":"long","hair_color":"black","eye_color":"brown","face":"balanced","job":"hunter","world_id":"modern"},
+		{"name":"آدم","gender":"male","age":34,"age_group":"adult","body_type":"muscular","height_type":"tall","skin_tone":"olive","hair_style":"short","hair_color":"black","eye_color":"brown","face":"balanced","job":"power_tower","world_id":"modern"}
+	]
+	for index in range(guide_profiles.size()):
+		var profile: Dictionary = guide_profiles[index]
+		var guide := NPC_MODEL_SCRIPT.new() as Node3D
+		if guide == null:
+			push_error("SYSTEM NPC SHOWCASE: failed to create guide " + str(profile.get("name","")))
+			continue
+		guide.name = "Guide_" + str(profile.get("name",""))
+		add_child(guide)
+		guide.position = Vector3(-4.1 if index == 0 else 4.1,0.0,7.0)
+		guide.scale = Vector3.ONE * 0.82
+		guide.call("configure",profile,index)
+		guide.call("set_activity","idle")
+		guide_characters.append(guide)
+
 func _process(delta: float) -> void:
 	if _turning:
-		for character in characters:
+		for character in characters + guide_characters:
 			if is_instance_valid(character):
 				character.rotate_y(delta * 0.12)
 
@@ -133,4 +155,4 @@ func get_showcase_status() -> Dictionary:
 			female_count += 1
 		else:
 			male_count += 1
-	return {"npc_count":characters.size(),"male_count":male_count,"female_count":female_count,"world_count":WORLD_ROWS.size()}
+	return {"npc_count":characters.size(),"guide_count":guide_characters.size(),"male_count":male_count,"female_count":female_count,"world_count":WORLD_ROWS.size()}
