@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 fun SystemMiyarWelcomeCard(
     onExplainClick: () -> Unit,
     onTalkClick: () -> Unit,
+    selectedGuide: String = "both",
+    onGuideSelected: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val world = SystemWorldThemeRuntime.currentWorld ?: SystemWorldKind.MODERN_REALISTIC
@@ -67,12 +69,18 @@ fun SystemMiyarWelcomeCard(
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = onExplainClick,
+                            onClick = {
+                                onGuideSelected("miyar")
+                                onExplainClick()
+                            },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.Black)
                         ) { Text("شرح ميار", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         Button(
-                            onClick = onTalkClick,
+                            onClick = {
+                                onGuideSelected("adam")
+                                onTalkClick()
+                            },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF18364A), contentColor = accent)
                         ) { Text("شرح آدم", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
@@ -88,7 +96,16 @@ fun SystemMiyarWelcomeCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Column(Modifier.padding(12.dp)) {
-                Text("معرض الشخصيات ثلاثي الأبعاد", color = accent, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text(
+                    when (selectedGuide) {
+                        "miyar" -> "عرض ميار ثلاثي الأبعاد"
+                        "adam" -> "عرض آدم ثلاثي الأبعاد"
+                        else -> "معرض الشخصيات ثلاثي الأبعاد"
+                    },
+                    color = accent,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Black
+                )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     "8 شخصيات NPC من العوالم الأربعة، مع عرض ميار وآدم. نفس قاعدتي GLB المعتمدتين.",
@@ -100,7 +117,10 @@ fun SystemMiyarWelcomeCard(
                     modifier = Modifier.fillMaxWidth().height(310.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    SystemNPCShowcase3DPreview(modifier = Modifier.fillMaxSize())
+                    SystemNPCShowcase3DPreview(
+                        modifier = Modifier.fillMaxSize(),
+                        guideFocus = selectedGuide
+                    )
                 }
             }
         }
