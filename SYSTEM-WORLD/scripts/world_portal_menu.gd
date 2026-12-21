@@ -72,7 +72,6 @@ func _attach_spatial_interface() -> void:
 	shape_node.shape = shape
 	hit.add_child(shape_node)
 	_spatial_root.add_child(hit)
-	hit.input_event.connect(_on_portal_touch)
 
 	_info_panel = Node3D.new()
 	_info_panel.name = "WorldPortalInfoPanel3D"
@@ -107,10 +106,38 @@ func _make_panel_mesh(size: Vector3, color: Color) -> MeshInstance3D:
 	return mesh_instance
 
 
-func _on_portal_touch(_camera_node: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_toggle_info()
-	elif event is InputEventScreenTouch and event.pressed:
+func _input(event: InputEvent) -> void:
+	var pressed := false
+	var screen_position := Vector2.ZERO
+	if event is InputEventScreenTouch:
+		pressed = event.pressed
+		screen_position = event.position
+	elif event is InputEventMouseButton:
+		pressed = event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		screen_position = event.position
+	if not pressed or not is_instance_valid(_camera) or not is_instance_valid(_spatial_root):
+		return
+
+	# Route taps directly in screen space. This avoids depending on the
+	# viewport-wide physics_object_picking setting on Android.
+	var half_width := 0.41
+	var half_height := 0.115
+	var min_point := Vector2(INF, INF)
+	var max_point := Vector2(-INF, -INF)
+	for corner in [
+		Vector3(-half_width, -half_height, 0.0),
+		Vector3(half_width, -half_height, 0.0),
+		Vector3(-half_width, half_height, 0.0),
+		Vector3(half_width, half_height, 0.0)
+	]:
+		var world_point := _camera.to_global(_spatial_root.position + corner)
+		var projected := _camera.unproject_position(world_point)
+		min_point.x = minf(min_point.x, projected.x)
+		min_point.y = minf(min_point.y, projected.y)
+		max_point.x = maxf(max_point.x, projected.x)
+		max_point.y = maxf(max_point.y, projected.y)
+	var touch_rect := Rect2(min_point - Vector2(14.0, 14.0), max_point - min_point + Vector2(28.0, 28.0))
+	if touch_rect.has_point(screen_position):
 		_toggle_info()
 
 
