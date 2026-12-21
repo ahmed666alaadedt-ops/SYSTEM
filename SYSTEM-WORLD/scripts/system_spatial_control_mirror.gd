@@ -100,6 +100,8 @@ func _build_page() -> void:
 
 func _collect_controls(parent: Node, output: Array) -> void:
 	for child in parent.get_children():
+		if child == title_source or child == credits_source or child == status_source:
+			continue
 		if child is Control and not (child as Control).visible:
 			continue
 		if child is CheckBox or child is OptionButton or child is SpinBox or child is HSlider or child is LineEdit or child is Button or child is Label:
