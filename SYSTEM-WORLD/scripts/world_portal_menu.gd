@@ -124,12 +124,13 @@ func _input(event: InputEvent) -> void:
 	var half_height := 0.115
 	var min_point := Vector2(INF, INF)
 	var max_point := Vector2(-INF, -INF)
-	for corner in [
+	var corners: Array[Vector3] = [
 		Vector3(-half_width, -half_height, 0.0),
 		Vector3(half_width, -half_height, 0.0),
 		Vector3(-half_width, half_height, 0.0),
 		Vector3(half_width, half_height, 0.0)
-	]:
+	]
+	for corner in corners:
 		var world_point := _camera.to_global(_spatial_root.position + corner)
 		var projected := _camera.unproject_position(world_point)
 		min_point.x = minf(min_point.x, projected.x)
