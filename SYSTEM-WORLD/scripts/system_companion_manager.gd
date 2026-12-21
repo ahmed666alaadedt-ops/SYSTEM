@@ -8,59 +8,79 @@ class_name SYSTEMCompanionManager
 
 var player: CharacterBody3D
 var world_manager: Node
-var dialogue_label: Label
+var dialogue_label: Label3D
 var selected_assistant := "miyar"
+var _camera: Camera3D
 
 func setup(player_node: CharacterBody3D, manager: Node) -> void:
 	player = player_node
 	world_manager = manager
-	_create_assistant_interface()
+	call_deferred("_create_assistant_interface")
 	_show_welcome("miyar")
 
-
 func _create_assistant_interface() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "SYSTEMCompanionInterface"
-	layer.layer = 11
-	add_child(layer)
-	var root := Control.new()
-	root.name = "AssistantRoot"
-	root.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	root.position = Vector2(390.0, 14.0)
-	root.size = Vector2(430.0, 126.0)
-	layer.add_child(root)
-	var panel := PanelContainer.new()
-	panel.name = "AssistantPanel"
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(panel)
-	var column := VBoxContainer.new()
-	column.name = "AssistantColumn"
-	panel.add_child(column)
-	var buttons := HBoxContainer.new()
-	buttons.name = "AssistantButtons"
-	column.add_child(buttons)
-	var miyar_button := Button.new()
-	miyar_button.name = "MiyarAssistantButton"
-	miyar_button.text = "تحدث مع ميار"
-	miyar_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(miyar_button)
-	miyar_button.pressed.connect(func() -> void:
-		_show_welcome("miyar")
-	)
-	var adam_button := Button.new()
-	adam_button.name = "AdamAssistantButton"
-	adam_button.text = "تحدث مع آدم"
-	adam_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(adam_button)
-	adam_button.pressed.connect(func() -> void:
-		_show_welcome("adam")
-	)
-	dialogue_label = Label.new()
-	dialogue_label.name = "AssistantDialogue"
+	_camera = get_viewport().get_camera_3d()
+	if not is_instance_valid(_camera):
+		push_warning("SYSTEM: 3D assistant interface is waiting for the gameplay camera.")
+		return
+	var root := Node3D.new()
+	root.name = "SYSTEMAssistantSpatialInterface"
+	root.position = Vector3(0.0, 0.34, -1.55)
+	_camera.add_child(root)
+	_plate(root, Vector3(1.42, 0.32, 0.035), Color(0.025, 0.045, 0.075, 0.96))
+	_make_button(root, "تحدث مع ميار", Vector3(-0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("miyar"))
+	_make_button(root, "تحدث مع آدم", Vector3(0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("adam"))
+	dialogue_label = Label3D.new()
+	dialogue_label.name = "AssistantDialogue3D"
+	dialogue_label.position = Vector3(0.0, -0.075, -0.04)
+	dialogue_label.font_size = 12
+	dialogue_label.pixel_size = 0.0016
+	dialogue_label.modulate = Color(0.92, 0.94, 0.98)
+	dialogue_label.width = 1.32
 	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_label.custom_minimum_size = Vector2(0.0, 58.0)
-	column.add_child(dialogue_label)
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	root.add_child(dialogue_label)
+	_show_welcome(selected_assistant)
 
+func _plate(parent: Node3D, size: Vector3, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node.material_override = material
+	parent.add_child(node)
+
+func _make_button(parent: Node3D, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	button.position = at
+	button.input_ray_pickable = true
+	parent.add_child(button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	_plate(button, Vector3(size.x, size.y, 0.018), Color(0.10, 0.15, 0.22, 0.98))
+	var label := Label3D.new()
+	label.text = value
+	label.font_size = 13
+	label.pixel_size = 0.0018
+	label.position = Vector3(0, 0, -0.014)
+	label.modulate = Color(0.94, 0.95, 0.98)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_child(label)
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			action.call())
+	return button
 
 func _show_welcome(assistant_id: String) -> void:
 	selected_assistant = assistant_id
