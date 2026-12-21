@@ -73,7 +73,7 @@ func _run_validation() -> void:
 	var decline_button := invitation.find_child("DeclineHunterExamInvitation", true, false) as Area3D
 	if not _check(invitation_text != null and invitation_text.text.contains("هل تريد أن تصبح صياداً"), "The invitation does not ask the player to become a Hunter."):
 		return
-	if not _check(accept_button != null and decline_button != null and accept_button.get_node_or_null("CollisionShape3D") != null and decline_button.get_node_or_null("CollisionShape3D") != null, "The invitation does not provide explicit 3D accept and decline touch choices."):
+	if not _check(accept_button != null and decline_button != null and accept_button.get_node_or_null("TouchTarget3D") != null and decline_button.get_node_or_null("CollisionShape3D") != null, "The invitation does not provide explicit 3D accept and decline touch choices."):
 		return
 
 	main.call("_on_hunter_exam_invitation_declined")
