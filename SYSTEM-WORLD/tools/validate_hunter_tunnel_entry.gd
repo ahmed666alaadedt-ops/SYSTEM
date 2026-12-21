@@ -41,7 +41,7 @@ func _run_validation() -> void:
 	var arrival_callback := Callable(main, "_on_hunter_tower_arrival_body_entered")
 	if not _check(arrival.body_entered.is_connected(arrival_callback), "Hunter Tower arrival is not connected to the invitation handler."):
 		return
-	if not _check(main.find_child("HunterExamInvitationPanel", true, false) != null, "The Hunter invitation panel is missing."):
+	if not _check(main.find_child("HunterExamInvitationPanel3D", true, false) != null, "The Hunter invitation panel is missing."):
 		return
 	if not _check(str(tunnel.get_meta("system_hunter_exam_access", "")) == "hunter_tower_recruitment_and_guide_escort", "Tunnel access metadata still points to the obsolete restaurant secret entrance."):
 		return
@@ -65,15 +65,15 @@ func _run_validation() -> void:
 		return
 
 	main.call("_on_hunter_tower_arrival_body_entered", player)
-	var invitation := main.find_child("HunterExamInvitationPanel", true, false) as Control
+	var invitation := main.find_child("HunterExamInvitationPanel", true, false) as Node3D
 	if not _check(invitation != null and invitation.visible, "Entering the Hunter Tower did not display the invitation."):
 		return
-	var invitation_text := invitation.find_child("InvitationText", true, false) as Label
-	var accept_button := invitation.find_child("AcceptHunterExamInvitation", true, false) as Button
-	var decline_button := invitation.find_child("DeclineHunterExamInvitation", true, false) as Button
+	var invitation_text := invitation.find_child("InvitationText", true, false) as Label3D
+	var accept_button := invitation.find_child("AcceptHunterExamInvitation", true, false) as Area3D
+	var decline_button := invitation.find_child("DeclineHunterExamInvitation", true, false) as Area3D
 	if not _check(invitation_text != null and invitation_text.text.contains("هل تريد أن تصبح صياداً"), "The invitation does not ask the player to become a Hunter."):
 		return
-	if not _check(accept_button != null and decline_button != null, "The invitation does not provide explicit accept and decline choices."):
+	if not _check(accept_button != null and decline_button != null and accept_button.get_node_or_null("CollisionShape3D") != null and decline_button.get_node_or_null("CollisionShape3D") != null, "The invitation does not provide explicit 3D accept and decline touch choices."):
 		return
 
 	main.call("_on_hunter_exam_invitation_declined")
