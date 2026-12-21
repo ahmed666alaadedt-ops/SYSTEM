@@ -197,6 +197,7 @@ func _build_3d_preview() -> void:
 			wheel.material_override = rubber
 			model.add_child(wheel)
 	var preview_surface := MeshInstance3D.new()
+	preview_surface.name = "VehiclePreviewSurface3D"
 	var preview_plane := PlaneMesh.new()
 	preview_plane.size = Vector2(1.22, 0.40)
 	preview_surface.mesh = preview_plane
