@@ -89,7 +89,7 @@ func _run() -> void:
 		_fail("Dealership spatial controls or 3D text are missing")
 		return
 	for button in buttons:
-		if button.get_node_or_null("TouchTarget3D") == null:
+		if button.get_node_or_null("TouchTarget3D") == null or button.get_signal_connection_list("input_event").is_empty():
 			_fail("A dealership 3D button is missing its collision touch target")
 			return
 	var preview := panel.find_child("VehiclePreviewSurface3D", true, false) as MeshInstance3D
