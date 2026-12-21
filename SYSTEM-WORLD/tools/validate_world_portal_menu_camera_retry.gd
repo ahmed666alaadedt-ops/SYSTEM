@@ -38,7 +38,7 @@ func _run() -> void:
 		_fail("Portal interface is missing its spatial 3D title or information text.")
 		return
 	var touch_area := spatial_root.get_node_or_null("WorldPortalTouchArea3D") as Area3D
-	if touch_area == null or touch_area.get_node_or_null("CollisionShape3D") == null:
+	if touch_area == null or touch_area.get_node_or_null("TouchCollisionShape3D") == null or touch_area.get_node_or_null("TouchCollisionShape3D").shape == null:
 		_fail("Portal title is missing its physical 3D touch target.")
 		return
 	var info_panel := spatial_root.get_node_or_null("WorldPortalInfoPanel3D") as Node3D
