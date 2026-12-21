@@ -40,13 +40,13 @@ func _run() -> void:
 		_fail("The complete 3D mobile action-button set is missing")
 		return
 	var joystick := spatial_root.get_node_or_null("MovementJoystick3D") as Node3D
-	if joystick == null or joystick.get_node_or_null("JoystickTouchTarget3D") == null:
+	if joystick == null or joystick.get_node_or_null("JoystickTouchTarget3D") == null or joystick.get_node_or_null("JoystickTouchTarget3D").get_node_or_null("JoystickCollisionShape3D") == null:
 		_fail("The 3D movement joystick or its touch target is missing")
 		return
 	for key in buttons.keys():
 		var button: Node3D = buttons[key]
 		var target := button.find_child("TouchTarget3D", true, false) as Area3D
-		var collision := target.find_child("CollisionShape3D", true, false) as CollisionShape3D if target != null else null
+		var collision := target.find_child("TouchCollisionShape3D", true, false) as CollisionShape3D if target != null else null
 		if target == null or collision == null or collision.shape == null:
 			_fail("A 3D mobile action button has no valid collision touch target: " + str(key) + " (target=" + str(target != null) + ", collision=" + str(collision != null) + ")")
 			return
