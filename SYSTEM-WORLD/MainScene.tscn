@@ -20,7 +20,7 @@ script = ExtResource("3")
 [node name="SocialChat" type="Node3D" parent="."]
 script = ExtResource("4")
 
-[node name="ClanManager" type="CanvasLayer" parent="."]
+[node name="ClanManager" type="Node3D" parent="."]
 script = ExtResource("5")
 
 [node name="PlayerProgression" type="Node" parent="."]
