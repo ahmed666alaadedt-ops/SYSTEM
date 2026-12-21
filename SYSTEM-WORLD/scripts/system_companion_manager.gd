@@ -11,6 +11,7 @@ var world_manager: Node
 var dialogue_label: Label3D
 var selected_assistant := "miyar"
 var _camera: Camera3D
+var _assistant_root: Node3D
 
 func setup(player_node: CharacterBody3D, manager: Node) -> void:
 	player = player_node
@@ -18,15 +19,23 @@ func setup(player_node: CharacterBody3D, manager: Node) -> void:
 	call_deferred("_create_assistant_interface")
 	_show_welcome("miyar")
 
+func _process(_delta: float) -> void:
+	if is_instance_valid(_assistant_root) and is_instance_valid(_camera):
+		_assistant_root.global_transform = _camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.34, -1.55))
+
 func _create_assistant_interface() -> void:
 	_camera = get_viewport().get_camera_3d()
 	if not is_instance_valid(_camera):
 		push_warning("SYSTEM: 3D assistant interface is waiting for the gameplay camera.")
 		return
-	var root := Node3D.new()
-	root.name = "SYSTEMAssistantSpatialInterface"
-	root.position = Vector3(0.0, 0.34, -1.55)
-	_camera.add_child(root)
+	if is_instance_valid(_assistant_root):
+		return
+	_assistant_root = Node3D.new()
+	_assistant_root.name = "SYSTEMCompanionInterface"
+	_assistant_root.top_level = true
+	add_child(_assistant_root)
+	_assistant_root.global_transform = _camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.34, -1.55))
+	var root := _assistant_root
 	_plate(root, Vector3(1.42, 0.32, 0.035), Color(0.025, 0.045, 0.075, 0.96))
 	_make_button(root, "تحدث مع ميار", Vector3(-0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("miyar"))
 	_make_button(root, "تحدث مع آدم", Vector3(0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("adam"))
