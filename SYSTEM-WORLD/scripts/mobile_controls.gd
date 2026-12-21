@@ -57,10 +57,6 @@ func _build_spatial_controls() -> void:
 	get_viewport().size_changed.connect(_layout_controls)
 	_layout_controls()
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED and is_instance_valid(_camera):
-		_layout_controls()
-
 func _screen_to_camera_plane(screen_point: Vector2) -> Vector2:
 	var world_point := _camera.project_position(screen_point, CONTROL_DEPTH)
 	var local_point := _camera.to_local(world_point)
