@@ -45,15 +45,15 @@ func _build_spatial_controls() -> void:
 	_camera.add_child(_spatial_root)
 
 	_build_joystick()
-	_add_action_button("attack", "ATK", Vector2(0.88, 0.80), Color(0.82, 0.20, 0.16), _button_action)
-	_add_action_button("skill_one", "SKILL", Vector2(0.73, 0.66), Color(0.10, 0.48, 0.72), _button_action)
-	_add_action_button("skill_two", "SKILL", Vector2(0.89, 0.59), Color(0.40, 0.25, 0.72), _button_action)
-	_add_action_button("dodge", "DODGE", Vector2(0.72, 0.86), Color(0.12, 0.55, 0.43), _button_action)
-	_add_action_button("jump", "JUMP", Vector2(0.58, 0.83), Color(0.12, 0.42, 0.78), _button_action)
-	_add_action_button("interact", "USE", Vector2(0.58, 0.68), Color(0.72, 0.43, 0.12), _button_action)
-	_add_action_button("camera", "VIEW", Vector2(0.91, 0.14), Color(0.28, 0.38, 0.65), _button_action)
-	_add_action_button("flight_up", "UP", Vector2(0.81, 0.14), Color(0.08, 0.55, 0.72), _button_action)
-	_add_action_button("flight_down", "DOWN", Vector2(0.70, 0.14), Color(0.20, 0.30, 0.60), _button_action)
+	_add_action_button("attack", "ATK", Vector2(0.88, 0.80), Color(0.82, 0.20, 0.16))
+	_add_action_button("skill_one", "SKILL", Vector2(0.73, 0.66), Color(0.10, 0.48, 0.72))
+	_add_action_button("skill_two", "SKILL", Vector2(0.89, 0.59), Color(0.40, 0.25, 0.72))
+	_add_action_button("dodge", "DODGE", Vector2(0.72, 0.86), Color(0.12, 0.55, 0.43))
+	_add_action_button("jump", "JUMP", Vector2(0.58, 0.83), Color(0.12, 0.42, 0.78))
+	_add_action_button("interact", "USE", Vector2(0.58, 0.68), Color(0.72, 0.43, 0.12))
+	_add_action_button("camera", "VIEW", Vector2(0.91, 0.14), Color(0.28, 0.38, 0.65))
+	_add_action_button("flight_up", "UP", Vector2(0.81, 0.14), Color(0.08, 0.55, 0.72))
+	_add_action_button("flight_down", "DOWN", Vector2(0.70, 0.14), Color(0.20, 0.30, 0.60))
 	get_viewport().size_changed.connect(_layout_controls)
 	_layout_controls()
 
@@ -81,6 +81,7 @@ func _layout_controls() -> void:
 		var center := _screen_to_camera_plane(Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y))
 		var node: Node3D = _button_nodes[key]
 		node.position = Vector3(center.x, center.y, -CONTROL_DEPTH)
+		node.scale = Vector3.ONE * _ui_scale
 		_button_centers[key] = center
 		_button_radii[key] = BUTTON_RADIUS * _ui_scale
 	_joystick_node.scale = Vector3.ONE * _ui_scale
@@ -106,7 +107,7 @@ func _build_joystick() -> void:
 	target.add_child(shape_node)
 	_joystick_node.add_child(target)
 
-func _add_action_button(key: String, label: String, normalized: Vector2, tint: Color, _unused: Callable) -> void:
+func _add_action_button(key: String, label: String, normalized: Vector2, tint: Color) -> void:
 	var node := Node3D.new()
 	node.name = key.capitalize() + "Button3D"
 	_spatial_root.add_child(node)
