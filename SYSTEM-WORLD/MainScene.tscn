@@ -17,7 +17,7 @@ script = ExtResource("2")
 [node name="HunterGuildMenu" type="Node3D" parent="."]
 script = ExtResource("3")
 
-[node name="SocialChat" type="CanvasLayer" parent="."]
+[node name="SocialChat" type="Node3D" parent="."]
 script = ExtResource("4")
 
 [node name="ClanManager" type="CanvasLayer" parent="."]
@@ -26,5 +26,5 @@ script = ExtResource("5")
 [node name="PlayerProgression" type="Node" parent="."]
 script = ExtResource("7")
 
-[node name="AccountMenu" type="CanvasLayer" parent="."]
+[node name="AccountMenu" type="Node3D" parent="."]
 script = ExtResource("6")
