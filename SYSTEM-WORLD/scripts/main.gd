@@ -68,14 +68,14 @@ var power_tower_manager
 var tower_operations_manager
 var power_tower_score_event_counter := 0
 var player_combat_health: Node
-var inventory_panel: CanvasLayer
+var inventory_panel: Node3D
 
 var active_world_root: Node3D
 
 var player: CharacterBody3D
 var player_mesh: Node3D
 var player_appearance_profile: Dictionary = {}
-var player_character_creator: CanvasLayer
+var player_character_creator: Node3D
 var system_companion_manager: Node3D
 var camera: Camera3D
 var spring_arm: SpringArm3D
