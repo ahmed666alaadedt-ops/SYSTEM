@@ -45,9 +45,10 @@ func _run() -> void:
 		return
 	for key in buttons.keys():
 		var button: Node3D = buttons[key]
-		var target := button.get_node_or_null("TouchTarget3D") as Area3D
-		if target == null or target.get_node_or_null("CollisionShape3D") == null:
-			_fail("A 3D mobile action button has no collision touch target: " + str(key))
+		var target := button.find_child("TouchTarget3D", true, false) as Area3D
+		var collision := target.find_child("CollisionShape3D", true, false) as CollisionShape3D if target != null else null
+		if target == null or collision == null or collision.shape == null:
+			_fail("A 3D mobile action button has no valid collision touch target: " + str(key) + " (target=" + str(target != null) + ", collision=" + str(collision != null) + ")")
 			return
 		if button.find_children("*", "Label3D", true, false).is_empty():
 			_fail("A mobile action button is missing its 3D label: " + str(key))
