@@ -21,6 +21,7 @@ var emergency_landing_active := false
 var control_buttons: Dictionary = {}
 var _camera: Camera3D
 var _hud_built := false
+var _hud_camera_attached := false
 var pressed_controls: Dictionary = {}
 var pilot_active := false
 var player_physics_was_enabled := true
@@ -40,6 +41,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _hud_built:
 		_create_touch_hud()
+	_sync_hud_to_camera()
 	if not is_instance_valid(player):
 		var players := get_tree().get_nodes_in_group("system_player")
 		if not players.is_empty():
@@ -101,15 +103,19 @@ func _create_touch_hud() -> void:
 	if _hud_built:
 		return
 	_camera = get_viewport().get_camera_3d()
-	if not is_instance_valid(_camera):
-		return
 	hud = Node3D.new()
 	hud.name = "HunterHelicopterTouchHUD"
-	_camera.add_child(hud)
+	hud.top_level = true
+	add_child(hud)
+	if is_instance_valid(_camera):
+		hud.global_transform = _camera.global_transform
+	else:
+		hud.global_transform = global_transform
 	var status_position := _screen_to_hud_plane(Vector2(0.50, 0.08))
 	status_label = Label3D.new()
 	status_label.name = "HelicopterStatus3D"
 	status_label.position = Vector3(status_position.x, status_position.y, -1.55)
+	status_label.set_meta("hud_normalized_position", Vector2(0.50, 0.08))
 	status_label.font_size = 15
 	status_label.pixel_size = 0.0017
 	status_label.width = 1.45
@@ -135,20 +141,55 @@ func _create_touch_hud() -> void:
 	for key in control_buttons:
 		control_buttons[key].visible = false
 	_hud_built = true
+	_sync_hud_to_camera()
+
+
+func _sync_hud_to_camera() -> void:
+	if not _hud_built or not is_instance_valid(hud):
+		return
+	if not is_instance_valid(_camera):
+		_camera = get_viewport().get_camera_3d()
+	if is_instance_valid(_camera):
+		hud.global_transform = _camera.global_transform
+		if not _hud_camera_attached:
+			_layout_hud_controls()
+			_hud_camera_attached = true
+
+
+func _layout_hud_controls() -> void:
+	if not is_instance_valid(_camera):
+		return
+	if is_instance_valid(status_label):
+		var status_point := _screen_to_hud_plane(Vector2(0.50, 0.08))
+		status_label.position = Vector3(status_point.x, status_point.y, -1.55)
+	if is_instance_valid(interact_button):
+		var interact_point := _screen_to_hud_plane(Vector2(0.18, 0.20))
+		interact_button.position = Vector3(interact_point.x, interact_point.y, -1.55)
+	if is_instance_valid(emergency_landing_button):
+		var emergency_point := _screen_to_hud_plane(Vector2(0.18, 0.32))
+		emergency_landing_button.position = Vector3(emergency_point.x, emergency_point.y, -1.55)
+	for key in control_buttons:
+		var button: Area3D = control_buttons[key]
+		var normalized: Vector2 = button.get_meta("hud_normalized_position", Vector2(0.83, 0.67))
+		var point := _screen_to_hud_plane(normalized)
+		button.position = Vector3(point.x, point.y, -1.55)
 
 
 func _screen_to_hud_plane(normalized: Vector2) -> Vector2:
-	var viewport_size := get_viewport().get_visible_rect().size
-	var screen_point := Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y)
-	var world_point := _camera.project_position(screen_point, 1.55)
-	var local_point := _camera.to_local(world_point)
-	return Vector2(local_point.x, local_point.y)
+	if is_instance_valid(_camera):
+		var viewport_size := get_viewport().get_visible_rect().size
+		var screen_point := Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y)
+		var world_point := _camera.project_position(screen_point, 1.55)
+		var local_point := _camera.to_local(world_point)
+		return Vector2(local_point.x, local_point.y)
+	return Vector2((normalized.x - 0.5) * 2.3, (0.5 - normalized.y) * 1.35)
 
 
 func _make_helicopter_button(caption: String, normalized: Vector2, size: Vector2, action: Callable) -> Area3D:
 	var button := Area3D.new()
 	var point := _screen_to_hud_plane(normalized)
 	button.position = Vector3(point.x, point.y, -1.55)
+	button.set_meta("hud_normalized_position", normalized)
 	button.input_ray_pickable = true
 	button.input_capture_on_drag = true
 	hud.add_child(button)
@@ -198,6 +239,7 @@ func _add_hold_button(key: String, caption: String, normalized: Vector2) -> void
 	button.name = "Helicopter_" + key + "_3D"
 	var point := _screen_to_hud_plane(normalized)
 	button.position = Vector3(point.x, point.y, -1.55)
+	button.set_meta("hud_normalized_position", normalized)
 	button.input_ray_pickable = true
 	button.input_capture_on_drag = true
 	hud.add_child(button)
