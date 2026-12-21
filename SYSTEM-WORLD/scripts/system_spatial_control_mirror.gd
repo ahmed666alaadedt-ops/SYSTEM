@@ -214,7 +214,7 @@ func _add_button(value: String, center: Vector2, size: Vector2, action: Callable
 	collision.shape = shape
 	target.add_child(collision)
 	button_root.add_child(target)
-	_hits.append({"center": center, "size": size, "action": action if enabled else Callable()})
+	_hits.append({"center": center, "size": size, "action": action if enabled else Callable(), "label": value})
 
 func _screen_to_plane(screen_position: Vector2) -> Vector2:
 	var world_point := _camera.project_position(screen_position, CONTROL_DEPTH)
