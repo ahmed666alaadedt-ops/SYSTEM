@@ -995,7 +995,7 @@ func create_interaction_prompt() -> void:
 	invitation_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hunter_exam_invitation_panel.add_child(invitation_title)
 	var invitation_text := Label3D.new()
-	invitation_text.name = "InvitationText3D"
+	invitation_text.name = "InvitationText"
 	invitation_text.text = "هل تريد أن تصبح صياداً وتسجل في اختبار الصيادين؟"
 	invitation_text.position = Vector3(0.0, 0.08, -0.03)
 	invitation_text.font_size = 16
@@ -1005,8 +1005,10 @@ func create_interaction_prompt() -> void:
 	invitation_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	invitation_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hunter_exam_invitation_panel.add_child(invitation_text)
-	_make_spatial_prompt_button(hunter_exam_invitation_panel, "نعم، أريد أن أصبح صياداً", Vector3(-0.34, -0.25, -0.04), Vector2(0.78, 0.13), _on_hunter_exam_invitation_accepted)
-	_make_spatial_prompt_button(hunter_exam_invitation_panel, "ليس الآن", Vector3(0.48, -0.25, -0.04), Vector2(0.40, 0.13), _on_hunter_exam_invitation_declined)
+	var accept_invitation_button := _make_spatial_prompt_button(hunter_exam_invitation_panel, "نعم، أريد أن أصبح صياداً", Vector3(-0.34, -0.25, -0.04), Vector2(0.78, 0.13), _on_hunter_exam_invitation_accepted)
+	accept_invitation_button.name = "AcceptHunterExamInvitation"
+	var decline_invitation_button := _make_spatial_prompt_button(hunter_exam_invitation_panel, "ليس الآن", Vector3(0.48, -0.25, -0.04), Vector2(0.40, 0.13), _on_hunter_exam_invitation_declined)
+	decline_invitation_button.name = "DeclineHunterExamInvitation"
 	hunter_exam_invitation_panel.hide()
 
 
