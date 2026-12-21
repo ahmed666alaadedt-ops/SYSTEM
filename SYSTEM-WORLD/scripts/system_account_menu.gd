@@ -128,7 +128,7 @@ func _edit_name() -> void:
 	_name_input.text = player_name
 	_name_input.grab_focus()
 	_name_input.caret_column = _name_input.text.length()
-	OS.show_virtual_keyboard(_name_input.text)
+	DisplayServer.virtual_keyboard_show(_name_input.text)
 
 func _save_profile() -> void:
 	if not is_instance_valid(_name_input):
@@ -140,7 +140,7 @@ func _save_profile() -> void:
 		return
 	player_name = new_name
 	_name_input.release_focus()
-	OS.hide_virtual_keyboard()
+	DisplayServer.virtual_keyboard_hide()
 	profile_updated.emit(player_name)
 	if is_instance_valid(_status_label):
 		_status_label.text = "تم تحديث الاسم"
