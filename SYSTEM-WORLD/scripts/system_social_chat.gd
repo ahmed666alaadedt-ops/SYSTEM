@@ -129,7 +129,7 @@ func _focus_message() -> void:
 	if not is_instance_valid(_message_input):
 		return
 	_message_input.grab_focus()
-	OS.show_virtual_keyboard(_message_input.text)
+	DisplayServer.virtual_keyboard_show(_message_input.text)
 
 func _send_current_message() -> void:
 	if not is_instance_valid(_message_input):
@@ -141,7 +141,7 @@ func _send_current_message() -> void:
 	message_sent.emit(clean_message)
 	_message_input.clear()
 	_message_input.release_focus()
-	OS.hide_virtual_keyboard()
+	DisplayServer.virtual_keyboard_hide()
 	_refresh_labels()
 
 func _add_friend() -> void:
@@ -158,7 +158,7 @@ func _add_friend() -> void:
 	friend_added.emit(username)
 	_friend_input.clear()
 	_friend_input.release_focus()
-	OS.hide_virtual_keyboard()
+	DisplayServer.virtual_keyboard_hide()
 	_status_label.text = "تمت إضافة اللاعب إلى القائمة"
 	_show_friends()
 
