@@ -39,7 +39,7 @@ func _run_validation() -> void:
 	if miyar_button == null or adam_button == null or dialogue == null:
 		_fail("Miyar/Adam 3D touch controls or Label3D dialogue surface are missing")
 		return
-	if miyar_button.get_node_or_null("TouchTarget3D") == null or adam_button.get_node_or_null("TouchTarget3D") == null:
+	if miyar_button.get_node_or_null("CollisionShape3D") == null or adam_button.get_node_or_null("CollisionShape3D") == null:
 		_fail("Miyar/Adam spatial buttons are missing their 3D collision targets")
 		return
 	manager.call("_show_welcome", "miyar")
