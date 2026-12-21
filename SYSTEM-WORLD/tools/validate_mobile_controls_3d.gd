@@ -14,6 +14,7 @@ func _run() -> void:
 	camera.position = Vector3.ZERO
 	scene_root.add_child(camera)
 	camera.make_current()
+	await process_frame
 
 	var controls := MobileControlsScript.new() as Node3D
 	controls.name = "MobileControlsUnderTest"
@@ -22,8 +23,10 @@ func _run() -> void:
 	var movement_values: Array[Vector2] = []
 	controls.attack_pressed.connect(func(): attack_hits.append(1))
 	controls.movement_changed.connect(func(value: Vector2): movement_values.append(value))
-	await process_frame
-	await process_frame
+	for _attempt in range(8):
+		await process_frame
+		if controls.get_node_or_null("SYSTEMSpatialMobileControls") != null:
+			break
 
 	var spatial_root := controls.get_node_or_null("SYSTEMSpatialMobileControls") as Node3D
 	if spatial_root == null:
