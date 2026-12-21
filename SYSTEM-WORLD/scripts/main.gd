@@ -81,9 +81,9 @@ var camera: Camera3D
 var spring_arm: SpringArm3D
 var mobile_controls: Node
 
-var interaction_prompt_layer: CanvasLayer
-var interaction_prompt_label: Label
-var hunter_exam_invitation_panel: PanelContainer
+var interaction_prompt_layer: Node3D
+var interaction_prompt_label: Label3D
+var hunter_exam_invitation_panel: Node3D
 var hunter_exam_escort_active := false
 
 var mobile_direction := Vector2.ZERO
@@ -959,69 +959,96 @@ func create_interaction_manager() -> void:
 
 
 func create_interaction_prompt() -> void:
-	interaction_prompt_layer = CanvasLayer.new()
-	interaction_prompt_layer.name = "InteractionPromptLayer"
-	interaction_prompt_layer.layer = 9
-	add_child(interaction_prompt_layer)
+	var active_camera := get_viewport().get_camera_3d()
+	if not is_instance_valid(active_camera):
+		push_warning("SYSTEM: Spatial interaction prompts are waiting for the gameplay camera.")
+		return
 
-	interaction_prompt_label = Label.new()
-	interaction_prompt_label.name = "InteractionPrompt"
-	interaction_prompt_label.text = ""
+	interaction_prompt_layer = Node3D.new()
+	interaction_prompt_layer.name = "InteractionPromptSpatialRoot"
+	active_camera.add_child(interaction_prompt_layer)
+
+	interaction_prompt_label = Label3D.new()
+	interaction_prompt_label.name = "InteractionPrompt3D"
+	interaction_prompt_label.position = Vector3(0.0, 0.68, -1.55)
+	interaction_prompt_label.font_size = 20
+	interaction_prompt_label.pixel_size = 0.0018
+	interaction_prompt_label.modulate = Color(1.0, 0.85, 0.55)
 	interaction_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	interaction_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-	interaction_prompt_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	interaction_prompt_label.position = Vector2(-180, 85)
-	interaction_prompt_label.size = Vector2(360, 55)
-
-	interaction_prompt_label.add_theme_font_size_override("font_size", 22)
-	interaction_prompt_label.add_theme_color_override(
-		"font_color",
-		Color(1.0, 0.85, 0.55)
-	)
-
+	interaction_prompt_label.width = 1.55
+	interaction_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	interaction_prompt_layer.add_child(interaction_prompt_label)
 	interaction_prompt_label.hide()
 
-	hunter_exam_invitation_panel = PanelContainer.new()
-	hunter_exam_invitation_panel.name = "HunterExamInvitationPanel"
-	hunter_exam_invitation_panel.set_anchors_preset(Control.PRESET_CENTER)
-	hunter_exam_invitation_panel.position = Vector2(-230.0, -105.0)
-	hunter_exam_invitation_panel.size = Vector2(460.0, 210.0)
-	hunter_exam_invitation_panel.custom_minimum_size = Vector2(460.0, 210.0)
-	var invitation_layout := VBoxContainer.new()
-	invitation_layout.alignment = BoxContainer.ALIGNMENT_CENTER
-	hunter_exam_invitation_panel.add_child(invitation_layout)
-	var invitation_title := Label.new()
-	invitation_title.text = "دعوة نقابة الصيادين"
-	invitation_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	invitation_title.add_theme_font_size_override("font_size", 25)
-	invitation_layout.add_child(invitation_title)
-	var invitation_text := Label.new()
-	invitation_text.name = "InvitationText"
-	invitation_text.text = "هل تريد أن تصبح صياداً وتسجل في اختبار الصيادين؟"
-	invitation_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	invitation_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	invitation_text.custom_minimum_size = Vector2(420.0, 65.0)
-	invitation_text.add_theme_font_size_override("font_size", 21)
-	invitation_layout.add_child(invitation_text)
-	var invitation_buttons := HBoxContainer.new()
-	invitation_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	invitation_layout.add_child(invitation_buttons)
-	var accept_button := Button.new()
-	accept_button.name = "AcceptHunterExamInvitation"
-	accept_button.text = "نعم، أريد أن أصبح صياداً"
-	accept_button.custom_minimum_size = Vector2(220.0, 48.0)
-	accept_button.pressed.connect(_on_hunter_exam_invitation_accepted)
-	invitation_buttons.add_child(accept_button)
-	var decline_button := Button.new()
-	decline_button.name = "DeclineHunterExamInvitation"
-	decline_button.text = "ليس الآن"
-	decline_button.custom_minimum_size = Vector2(120.0, 48.0)
-	decline_button.pressed.connect(_on_hunter_exam_invitation_declined)
-	invitation_buttons.add_child(decline_button)
+	hunter_exam_invitation_panel = Node3D.new()
+	hunter_exam_invitation_panel.name = "HunterExamInvitationPanel3D"
+	hunter_exam_invitation_panel.position = Vector3(0.0, 0.0, -1.55)
 	interaction_prompt_layer.add_child(hunter_exam_invitation_panel)
+	_make_spatial_prompt_plate(hunter_exam_invitation_panel, Vector3(1.55, 0.82, 0.035), Color(0.025, 0.045, 0.075, 0.98))
+	var invitation_title := Label3D.new()
+	invitation_title.text = "دعوة نقابة الصيادين"
+	invitation_title.position = Vector3(0.0, 0.29, -0.025)
+	invitation_title.font_size = 22
+	invitation_title.pixel_size = 0.0018
+	invitation_title.modulate = Color(0.94, 0.78, 0.43)
+	invitation_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hunter_exam_invitation_panel.add_child(invitation_title)
+	var invitation_text := Label3D.new()
+	invitation_text.name = "InvitationText3D"
+	invitation_text.text = "هل تريد أن تصبح صياداً وتسجل في اختبار الصيادين؟"
+	invitation_text.position = Vector3(0.0, 0.08, -0.03)
+	invitation_text.font_size = 16
+	invitation_text.pixel_size = 0.0018
+	invitation_text.width = 1.38
+	invitation_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	invitation_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	invitation_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hunter_exam_invitation_panel.add_child(invitation_text)
+	_make_spatial_prompt_button(hunter_exam_invitation_panel, "نعم، أريد أن أصبح صياداً", Vector3(-0.34, -0.25, -0.04), Vector2(0.78, 0.13), _on_hunter_exam_invitation_accepted)
+	_make_spatial_prompt_button(hunter_exam_invitation_panel, "ليس الآن", Vector3(0.48, -0.25, -0.04), Vector2(0.40, 0.13), _on_hunter_exam_invitation_declined)
 	hunter_exam_invitation_panel.hide()
+
+
+func _make_spatial_prompt_plate(parent: Node3D, size: Vector3, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node.material_override = material
+	parent.add_child(node)
+
+
+func _make_spatial_prompt_button(parent: Node3D, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	button.position = at
+	button.input_ray_pickable = true
+	parent.add_child(button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	_make_spatial_prompt_plate(button, Vector3(size.x, size.y, 0.018), Color(0.10, 0.15, 0.22, 0.98))
+	var label := Label3D.new()
+	label.text = value
+	label.font_size = 13
+	label.pixel_size = 0.0016
+	label.position = Vector3(0.0, 0.0, -0.014)
+	label.modulate = Color(0.94, 0.95, 0.98)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_child(label)
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			action.call())
+	return button
 
 
 ## معرّف الخريطة النصي يطابق رقم العالم الحالي في WorldManager.
