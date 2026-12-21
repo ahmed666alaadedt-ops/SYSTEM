@@ -4,6 +4,7 @@ class_name SYSTEMBaghdadTowerOperationsManager
 const NPCCharacterModelScript = preload("res://scripts/npc_character_model.gd")
 const TowerOpponentScript = preload("res://scripts/system_tower_opponent.gd")
 const TowerFloorThemeBuilder = preload("res://scripts/system_baghdad_tower_floor_theme_builder.gd")
+const SpatialControlMirrorScript = preload("res://scripts/system_spatial_control_mirror.gd")
 const SAVE_PATH := "user://system_baghdad_tower_operations.cfg"
 const STOCK_SAVE_PATH := "user://system_tower_vendor_stock.cfg"
 const HOTEL_SAVE_PATH := "user://system_baghdad_hotel_bookings.cfg"
@@ -222,6 +223,7 @@ var active_ad_campaign_id := ""
 var active_ad_campaign_started_msec := 0
 var active_ad_campaign_expires_msec := 0
 var ui_layer: CanvasLayer
+var spatial_ui_mirror: Node
 var panel: PanelContainer
 var content: VBoxContainer
 var catalog_controls: VBoxContainer
@@ -1986,6 +1988,7 @@ func _build_ui() -> void:
 	ui_layer = CanvasLayer.new()
 	ui_layer.name = "BaghdadTowerOperationsUI"
 	ui_layer.layer = 35
+	ui_layer.visible = false # Retained as a hidden interaction/state model; all visible tower UI is spatial 3D.
 	add_child(ui_layer)
 	panel = PanelContainer.new()
 	panel.name = "TowerOperationsPanel"
@@ -2010,9 +2013,13 @@ func _build_ui() -> void:
 	content.add_child(status_label)
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(_hide_tower_panel)
 	content.add_child(close_button)
 	_resize_panel()
+	spatial_ui_mirror = SpatialControlMirrorScript.new()
+	spatial_ui_mirror.name = "SYSTEMSpatialTowerOperationsMirror"
+	add_child(spatial_ui_mirror)
+	spatial_ui_mirror.call("configure", panel, content, title_label, credits_label, status_label)
 
 
 func _get_responsive_panel_size(viewport_size: Vector2) -> Vector2:
@@ -2055,7 +2062,7 @@ func open_tower(tower_id: String) -> void:
 	status_label.text = "اختر الطابق من المصعد. الطوابق تُنشأ عند الوصول إليها، ولا تُفتح قبل استيفاء شروطها."
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	var floor_label := Label.new()
 	floor_label.text = "الطابق المطلوب"
@@ -2112,7 +2119,7 @@ func open_tower(tower_id: String) -> void:
 		nen_note.text = "الأكاسير والأسلحة والدروع والبدلات والمطاعم كلها في برج التسوق والتجارة؛ أما استعراض مهارات النِن فيكون هنا داخل جمعية الصيادين."
 		nen_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		content.add_child(nen_note)
-	panel.show()
+	_show_tower_panel()
 
 
 func _open_hunter_rank_board() -> void:
@@ -2126,7 +2133,7 @@ func _open_hunter_rank_board() -> void:
 	status_label.text = "الترقية تعتمد على المهمات الموثقة وإتقان النِن واستخدام المهارات؛ لا يمكن شراء الرتب أو تجاوز الاختبارات."
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	var scroll := ScrollContainer.new()
 	scroll.name = "HunterRankProgressScroll"
@@ -2168,7 +2175,7 @@ func _open_hunter_rank_board() -> void:
 	policy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	policy.text = "رتبة SSS استثنائية ونادرة جداً؛ لا يستطيع اللاعب منحها لنفسه، ويجب أن يصدر القرار من مجلس النقابة بعد اختبار خاص."
 	rows.add_child(policy)
-	panel.show()
+	_show_tower_panel()
 
 func _on_travel_button_pressed() -> void:
 	if floor_selector == null:
@@ -2268,7 +2275,7 @@ func open_power_tower_ticket_terminal() -> void:
 	status_label.text = "تذاكر افتراضية فقط | لا أموال حقيقية ولا سحب نقدي | اختر مقاتلاً واحداً من النزال"
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	var disclaimer := Label.new()
 	disclaimer.text = "تُخصم قيمة التذكرة من رصيد SYSTEM الافتراضي. إذا صح توقعك تشارك في مجمع التذاكر، وإذا لم يصح تخسر قيمة التذكرة. عند عدم وجود توقع صحيح تُعاد التذاكر للجميع."
@@ -2279,7 +2286,7 @@ func open_power_tower_ticket_terminal() -> void:
 		empty_label.text = "لا توجد نزالات مفتوحة للتوقع حالياً. ستظهر النزالات هنا بعد تسجيل المقاتلين وفتح التذاكر."
 		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		content.add_child(empty_label)
-		panel.show()
+		_show_tower_panel()
 		return
 	var match_selector := OptionButton.new()
 	match_selector.name = "PowerTowerTicketMatchSelector"
@@ -2329,7 +2336,7 @@ func open_power_tower_ticket_terminal() -> void:
 			status_label.text = "تعذر تثبيت التذكرة: " + str(result.get("reason", "UNKNOWN"))
 	)
 	content.add_child(submit_button)
-	panel.show()
+	_show_tower_panel()
 
 
 func _populate_power_tower_ticket_fighters(match_selector: OptionButton, fighter_selector: OptionButton) -> void:
@@ -2365,7 +2372,7 @@ func open_staff_service(staff_node: Node) -> void:
 	status_label.text = "خدمة الموظف: " + role
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	_add_catalog_controls(current_tower_id)
 	_add_crafting_controls(current_tower_id)
@@ -2378,7 +2385,7 @@ func open_staff_service(staff_node: Node) -> void:
 	elevator_button.text = "فتح دليل الطوابق والمصعد"
 	elevator_button.pressed.connect(func(): open_tower(current_tower_id))
 	content.add_child(elevator_button)
-	panel.show()
+	_show_tower_panel()
 
 func _add_catalog_controls(tower_id: String) -> void:
 	if is_instance_valid(catalog_controls):
@@ -2651,7 +2658,7 @@ func open_showcase_product_service(tower_id: String, floor_number: int, facility
 	content.add_child(preview)
 	content.move_child(preview, 1)
 	_set_status("تم فتح معاينة %s. زر الشراء يطبق الرتبة والمستوى والمخزون والرصيد قبل إتمام العملية." % product_name)
-	panel.show()
+	_show_tower_panel()
 	return true
 
 
@@ -3182,9 +3189,24 @@ func _complete_hotel_room_cleaning(room_id: String) -> void:
 func _item_resale_price(item_id: String) -> int:
 	return maxi(1, int(_get_current_price(item_id) / 2))
 
+func _show_tower_panel() -> void:
+	if not is_instance_valid(panel):
+		return
+	panel.show()
+	if is_instance_valid(spatial_ui_mirror):
+		spatial_ui_mirror.call_deferred("refresh")
+
+func _hide_tower_panel() -> void:
+	if is_instance_valid(panel):
+		panel.hide()
+	if is_instance_valid(spatial_ui_mirror):
+		spatial_ui_mirror.call_deferred("refresh")
+
 func _set_status(message: String) -> void:
 	if status_label != null:
 		status_label.text = message
+	if is_instance_valid(spatial_ui_mirror) and is_instance_valid(panel) and panel.visible:
+		spatial_ui_mirror.call_deferred("refresh")
 
 func _load_wallet() -> void:
 	var config := ConfigFile.new()
@@ -5152,9 +5174,9 @@ func open_museum_artifact_exhibit(target: Node) -> void:
 
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
-	panel.show()
+	_show_tower_panel()
 
 
 func _request_marketplace_operation(operation: String, payload: Dictionary) -> void:
@@ -5538,9 +5560,9 @@ func open_pool_service(target: Node) -> void:
 	content.add_child(action_button)
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
-	panel.show()
+	_show_tower_panel()
 
 
 func _use_pool_service(service_type: String, suite: Node3D = null) -> void:
@@ -5662,10 +5684,10 @@ func open_facility_service(tower_id: String, floor_number: int, facility_type: S
 	status_label.text = "الطابق %d — ابدأ النشاط ثم أكمل خطواته لتحصل على مكافأة." % floor_number
 	var close_button := Button.new()
 	close_button.text = "إغلاق النشاط"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	_add_facility_activity_controls(facility_type)
-	panel.show()
+	_show_tower_panel()
 
 
 func open_baghdad_progression_facility(tower_id: String, floor_number: int, facility_type: String) -> void:
@@ -5695,7 +5717,7 @@ func open_baghdad_progression_facility(tower_id: String, floor_number: int, faci
 	status_label.text = "الطابق %d — كل شراء أو تدريب يخضع لمتطلبات المستوى والرتبة والمخزون." % floor_number
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	if facility_type.begins_with("shopping_"):
 		var allowed_ids: Array = []
@@ -5774,7 +5796,7 @@ func open_baghdad_progression_facility(tower_id: String, floor_number: int, faci
 	else:
 		if not is_instance_valid(progression):
 			_set_status("نظام التقدم غير متاح.")
-			panel.show()
+			_show_tower_panel()
 			return
 		if facility_type == "hunter_weapon_mastery":
 			var family_names := {"sword":"السيف", "spear":"الرمح", "axe":"الفأس", "bow":"القوس", "shield":"الدرع", "modern_ranged":"السلاح بعيد المدى"}
@@ -5806,7 +5828,7 @@ func open_baghdad_progression_facility(tower_id: String, floor_number: int, faci
 			var learned_heading := Label.new()
 			learned_heading.text = "المهارات المتعلمة: " + ", ".join(learned)
 			content.add_child(learned_heading)
-	panel.show()
+	_show_tower_panel()
 
 
 func _calculate_arcade_mode_index(cabinet_mode: String) -> int:
@@ -7840,7 +7862,7 @@ func open_restaurant_table(table_node: Node) -> void:
 	credits_label.text = "رصيدك: %d رصيد SYSTEM" % credits
 	var close_button := Button.new()
 	close_button.text = "إغلاق"
-	close_button.pressed.connect(func(): panel.hide())
+	close_button.pressed.connect(func(): _hide_tower_panel())
 	content.add_child(close_button)
 	var seated_table_id := str(player.get_meta("system_restaurant_seated_table_id", "")) if is_instance_valid(player) else ""
 	if seated_table_id == current_restaurant_table_id:
@@ -7978,7 +8000,7 @@ func open_restaurant_table(table_node: Node) -> void:
 		place_button.disabled = draft.is_empty() or credits < draft_total or not player_seated_at_table
 		place_button.pressed.connect(_place_restaurant_order.bind(current_restaurant_table_id))
 		content.add_child(place_button)
-	panel.show()
+	_show_tower_panel()
 
 
 func _seat_player_at_restaurant(table_node: Node) -> void:
@@ -8811,7 +8833,7 @@ func _travel_to_floor(tower_id: String, floor_number: int) -> void:
 	active_floor_root.set_meta("system_tower_floor_number", floor_number)
 	if tower_id == "power_tower_baghdad":
 		active_power_objective_label = room.get_node_or_null("PowerTowerObjectiveLabel") as Label3D
-	panel.hide()
+	_hide_tower_panel()
 	player.set_meta("system_tower_elevator_active", true)
 	var target_position := tower.to_global(Vector3(0.0, room.position.y + 1.25, 0.0))
 	var tween := create_tween()
@@ -9044,7 +9066,7 @@ func return_to_lobby() -> void:
 		active_power_floor_data.clear()
 		active_power_objective_label = null
 	if not is_instance_valid(active_floor_root):
-		panel.hide()
+		_hide_tower_panel()
 		return
 	_release_player_restaurant_seat()
 	_release_power_tower_spectator_seat()
@@ -9057,7 +9079,7 @@ func return_to_lobby() -> void:
 	var first_floor_y := 9.0
 	var lobby_position := tower.to_global(Vector3(0.0, 1.4, float(config["radius"]) * 1.48 + 10.0))
 	player.set_meta("system_tower_elevator_active", true)
-	panel.hide()
+	_hide_tower_panel()
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_SINE)
 	tween.set_ease(Tween.EASE_IN_OUT)
