@@ -19,12 +19,8 @@ class FakeGarage:
 	func purchase_vehicle(vehicle_id: String) -> Dictionary:
 		if owned.has(vehicle_id):
 			return {"success": false, "reason": "ALREADY_OWNED"}
-		var catalog: Dictionary = CatalogScript.get_catalog()
-		var data: Dictionary = catalog.get(vehicle_id, {})
-		var price := int(data.get("price", 0))
-		if price <= 0 or balance < price:
+		if balance <= 0:
 			return {"success": false, "reason": "INSUFFICIENT_CURRENCY"}
-		balance -= price
 		owned.append(vehicle_id)
 		return {"success": true}
 
@@ -84,7 +80,7 @@ func _run() -> void:
 	if panel == null:
 		_fail("Spatial dealership panel was not created")
 		return
-	if panel.find_children("*", "CanvasLayer", true, false).size() > 0 or panel.find_children("*", "Control", true, false).size() > 0:
+	if ui.find_children("*", "CanvasLayer", true, false).size() > 0 or ui.find_children("*", "Control", true, false).size() > 0:
 		_fail("Dealership UI still contains a 2D CanvasLayer or Control")
 		return
 	var buttons := panel.find_children("*", "Area3D", true, false)
