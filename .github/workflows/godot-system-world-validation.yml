@@ -149,6 +149,14 @@ jobs:
           set -o pipefail
           "$GODOT" --headless --path "$PROJECT" --script res://tools/validate_world_portal_menu_camera_retry.gd 2>&1 | tee "$RUNNER_TEMP/world-portal-3d-validation.log"
 
+      - name: Audit active game-facing UI for visible 2D overlays
+        shell: bash
+        run: |
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/SYSTEM-WORLD"
+          set -o pipefail
+          "$GODOT" --headless --path "$PROJECT" --script res://tools/audit_active_2d_overlays.gd 2>&1 | tee "$RUNNER_TEMP/active-2d-overlay-audit.log"
+
       - name: Validate cinematic modern-world presentation
         shell: bash
         run: |
