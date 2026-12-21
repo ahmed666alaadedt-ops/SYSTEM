@@ -1,59 +1,100 @@
-extends CanvasLayer
+extends Node3D
 class_name WorldPortalMenu
 
-## This panel is informational only. World travel is performed by physical
-## star gates in Baghdad, never by selecting a destination from a menu.
+## Spatial 3D information panel. Travel remains restricted to physical star gates.
 
-var toggle_button: Button
-var portal_panel: PanelContainer
+var _camera: Camera3D
+var _info_panel: Node3D
+var _info_visible := false
 
 
 func _ready() -> void:
-	layer = 20
-	call_deferred("_build_interface")
+	call_deferred("_attach_spatial_interface")
 
 
-func _build_interface() -> void:
-	var root := Control.new()
-	root.name = "WorldPortalInterface"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(root)
+func _attach_spatial_interface() -> void:
+	_camera = get_viewport().get_camera_3d()
+	if not is_instance_valid(_camera):
+		var cameras := get_tree().get_nodes_in_group("player_camera")
+		for candidate in cameras:
+			if candidate is Camera3D:
+				_camera = candidate
+				break
+	if not is_instance_valid(_camera):
+			push_warning("SYSTEM: 3D world portal panel is waiting for the gameplay camera.")
+			return
 
-	toggle_button = Button.new()
-	toggle_button.name = "WorldsToggleButton"
-	toggle_button.text = "بوابات العوالم"
-	toggle_button.position = Vector2(20, 25)
-	toggle_button.custom_minimum_size = Vector2(190, 55)
-	toggle_button.add_theme_font_size_override("font_size", 20)
-	root.add_child(toggle_button)
-	toggle_button.pressed.connect(_toggle_panel)
+	var root := Node3D.new()
+	root.name = "WorldPortalSpatialInterface"
+	root.position = Vector3(0.0, -0.42, -1.65)
+	_camera.add_child(root)
 
-	portal_panel = PanelContainer.new()
-	portal_panel.name = "WorldPortalPanel"
-	portal_panel.position = Vector2(20, 90)
-	portal_panel.custom_minimum_size = Vector2(310, 190)
-	root.add_child(portal_panel)
+	var plate := _make_panel_mesh(Vector3(0.78, 0.19, 0.025), Color(0.035, 0.055, 0.09, 0.94))
+	plate.position = Vector3(0.0, 0.0, 0.0)
+	root.add_child(plate)
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
-	portal_panel.add_child(content)
-
-	var title := Label.new()
-	title.text = "مركز العبور بين العوالم"
+	var title := Label3D.new()
+	title.name = "WorldPortalTitle3D"
+	title.text = "بوابات العوالم"
+	title.font_size = 30
+	title.pixel_size = 0.0018
+	title.modulate = Color(0.92, 0.78, 0.42)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 21)
-	content.add_child(title)
+	title.position = Vector3(0.0, 0.0, -0.018)
+	root.add_child(title)
 
-	var message := Label.new()
-	message.text = "الانتقال بين العوالم يتم حصراً عبر البوابات النجمية في بغداد.\nاذهب إلى مركز بوابات بغداد واختر البوابة المناسبة.\nجزيرة الطمع تفتح خلال موسمها وبعد استكمال مفاتيح العوالم."
-	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.custom_minimum_size = Vector2(285, 105)
-	content.add_child(message)
+	var hit := Area3D.new()
+	hit.name = "WorldPortalTouchArea3D"
+	hit.input_ray_pickable = true
+	var shape_node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.82, 0.23, 0.12)
+	shape_node.shape = shape
+	hit.add_child(shape_node)
+	root.add_child(hit)
+	hit.input_event.connect(_on_portal_touch)
 
-	portal_panel.hide()
+	_info_panel = Node3D.new()
+	_info_panel.name = "WorldPortalInfoPanel3D"
+	_info_panel.position = Vector3(0.0, -0.34, -0.015)
+	root.add_child(_info_panel)
+	var info_plate := _make_panel_mesh(Vector3(1.32, 0.52, 0.025), Color(0.025, 0.035, 0.06, 0.97))
+	_info_panel.add_child(info_plate)
+
+	var info := Label3D.new()
+	info.name = "WorldPortalInfoText3D"
+	info.text = "مركز العبور بين العوالم\nالانتقال يتم حصراً عبر البوابات النجمية في بغداد.\nاذهب إلى مركز البوابات واختر البوابة المناسبة.\nجزيرة الطمع تفتح في موسمها وبعد إكمال المفاتيح."
+	info.font_size = 18
+	info.pixel_size = 0.0018
+	info.modulate = Color(0.91, 0.93, 0.98)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info.position = Vector3(0.0, 0.0, -0.02)
+	_info_panel.add_child(info)
+	_info_panel.visible = false
 
 
-func _toggle_panel() -> void:
-	if portal_panel != null:
-		portal_panel.visible = not portal_panel.visible
+func _make_panel_mesh(size: Vector3, color: Color) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh_instance.material_override = material
+	return mesh_instance
+
+
+func _on_portal_touch(_camera_node: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape_idx: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_toggle_info()
+	elif event is InputEventScreenTouch and event.pressed:
+		_toggle_info()
+
+
+func _toggle_info() -> void:
+	_info_visible = not _info_visible
+	if is_instance_valid(_info_panel):
+		_info_panel.visible = _info_visible
