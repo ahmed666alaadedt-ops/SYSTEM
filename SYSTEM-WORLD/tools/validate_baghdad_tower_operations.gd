@@ -2556,15 +2556,16 @@ func _run() -> void:
 	pilot_progression.set("active_elixir_effects", clean_effects)
 	pilot_progression.call("_refresh_nen_burst_button")
 	var nen_burst_result: Dictionary = combat_system.call("skill_one")
-	var nen_button: Button = pilot_progression.get("nen_burst_button") as Button
+	var nen_button: Area3D = pilot_progression.get("nen_burst_button") as Area3D
+	var nen_button_label: Label3D = nen_button.get_node_or_null("Label") as Label3D if nen_button != null else null
 	if not bool(nen_burst_result.get("success", false)):
 		_fail("Mobile Nen Burst skill activation failed: " + str(nen_burst_result))
 		return
 	if not pilot_progression.get("active_elixir_effects").has("nen_burst"):
 		_fail("Mobile Nen Burst did not apply its timed combat effect.")
 		return
-	if nen_button == null or not nen_button.visible:
-		_fail("Mobile Nen Burst did not expose its cooldown HUD button.")
+	if nen_button == null or not nen_button.visible or nen_button_label == null or not nen_button_label.text.contains("النِن"):
+		_fail("Mobile Nen Burst did not expose its spatial 3D cooldown control.")
 		return
 	await create_timer(0.85).timeout
 	var charged_result: Dictionary = combat_system.call("skill_two")
