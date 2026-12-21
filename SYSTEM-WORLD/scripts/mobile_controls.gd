@@ -214,7 +214,7 @@ func _update_joystick(screen_position: Vector2) -> void:
 	var point := _screen_to_camera_plane(screen_position)
 	var offset := (point - _joystick_center).limit_length(JOYSTICK_RADIUS * _ui_scale)
 	var normalized := offset / maxf(JOYSTICK_RADIUS * _ui_scale, 0.001)
-	_joystick_knob.position = Vector3(offset.x, offset.y, 0.045)
+	_joystick_knob.position = Vector3(offset.x / _ui_scale, offset.y / _ui_scale, 0.045)
 	movement_changed.emit(normalized)
 
 func _button_action(key: String) -> void:
