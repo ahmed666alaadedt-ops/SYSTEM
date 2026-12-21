@@ -38,13 +38,16 @@ func _attach_spatial_interface() -> void:
 				_camera = candidate
 				break
 	if not is_instance_valid(_camera):
+		if not _camera_wait_warning_emitted:
 			push_warning("SYSTEM: 3D world portal panel is waiting for the gameplay camera.")
-			return
+			_camera_wait_warning_emitted = true
+		return
+	_camera_wait_warning_emitted = false
 
-	var root := Node3D.new()
-	root.name = "WorldPortalSpatialInterface"
-	root.position = Vector3(0.0, -0.42, -1.65)
-	_camera.add_child(root)
+	_spatial_root = Node3D.new()
+	_spatial_root.name = "WorldPortalSpatialInterface"
+	_spatial_root.position = Vector3(0.0, -0.42, -1.65)
+	_camera.add_child(_spatial_root)
 
 	var plate := _make_panel_mesh(Vector3(0.78, 0.19, 0.025), Color(0.035, 0.055, 0.09, 0.94))
 	plate.position = Vector3(0.0, 0.0, 0.0)
