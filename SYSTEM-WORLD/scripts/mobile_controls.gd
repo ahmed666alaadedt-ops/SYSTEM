@@ -30,15 +30,31 @@ var _look_touch := -1
 var _flight_touch := -1
 var _flight_value := 0.0
 var _ui_scale := 1.0
+var _camera_wait_warning_emitted := false
 
 func _ready() -> void:
 	call_deferred("_build_spatial_controls")
 
+func _process(_delta: float) -> void:
+	# The gameplay camera can become current after this node enters the scene.
+	# Keep retrying until it exists instead of permanently losing the touch UI.
+	if not is_instance_valid(_spatial_root):
+		_build_spatial_controls()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_spatial_root):
+		_spatial_root.queue_free()
+
 func _build_spatial_controls() -> void:
+	if is_instance_valid(_spatial_root):
+		return
 	_camera = get_viewport().get_camera_3d()
 	if not is_instance_valid(_camera):
-		push_warning("SYSTEM: 3D mobile controls are waiting for the gameplay camera.")
+		if not _camera_wait_warning_emitted:
+			push_warning("SYSTEM: 3D mobile controls are waiting for the gameplay camera.")
+			_camera_wait_warning_emitted = true
 		return
+	_camera_wait_warning_emitted = false
 
 	_spatial_root = Node3D.new()
 	_spatial_root.name = "SYSTEMSpatialMobileControls"
