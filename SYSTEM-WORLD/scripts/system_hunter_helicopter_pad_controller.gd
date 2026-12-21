@@ -104,7 +104,7 @@ func _create_touch_hud() -> void:
 	if not is_instance_valid(_camera):
 		return
 	hud = Node3D.new()
-	hud.name = "HunterHelicopterSpatialHUD"
+	hud.name = "HunterHelicopterTouchHUD"
 	_camera.add_child(hud)
 	var status_position := _screen_to_hud_plane(Vector2(0.50, 0.08))
 	status_label = Label3D.new()
