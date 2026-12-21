@@ -220,6 +220,22 @@ func _run() -> void:
 		_fail("Operations manager did not resolve all six managed facilities (five Baghdad towers plus the independent Power Tower).")
 		return
 	operations.call("open_tower", "hunter_association_tower_baghdad")
+	await process_frame
+	var legacy_operations_layer := operations.get("ui_layer") as CanvasLayer
+	var spatial_operations_mirror := operations.get("spatial_ui_mirror") as Node
+	var spatial_operations_root := spatial_operations_mirror.call("get_spatial_root") as Node3D if spatial_operations_mirror != null else null
+	if legacy_operations_layer == null or legacy_operations_layer.visible:
+		_fail("Baghdad tower operations still exposes its legacy 2D CanvasLayer.")
+		return
+	if spatial_operations_root == null or spatial_operations_root.get_node_or_null("TowerOperationsPanelMesh3D") == null:
+		_fail("Baghdad tower operations did not create its visible spatial 3D panel.")
+		return
+	if spatial_operations_root.find_children("*", "Label3D", true, false).is_empty() or spatial_operations_root.find_children("*", "Area3D", true, false).is_empty():
+		_fail("Baghdad tower operations 3D panel is missing spatial text or touch buttons.")
+		return
+	if not spatial_operations_root.find_children("*", "Control", true, false).is_empty() or not spatial_operations_root.find_children("*", "CanvasLayer", true, false).is_empty():
+		_fail("Baghdad tower operations spatial display contains visible 2D UI nodes.")
+		return
 	if operations.find_child("HunterRankBoardButton", true, false) == null:
 		_fail("Hunter Association lobby menu is missing the hunter rank board entry.")
 		return
