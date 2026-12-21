@@ -65,7 +65,7 @@ func _run_validation() -> void:
 		return
 
 	main.call("_on_hunter_tower_arrival_body_entered", player)
-	var invitation := main.find_child("HunterExamInvitationPanel", true, false) as Node3D
+	var invitation := main.find_child("HunterExamInvitationPanel3D", true, false) as Node3D
 	if not _check(invitation != null and invitation.visible, "Entering the Hunter Tower did not display the invitation."):
 		return
 	var invitation_text := invitation.find_child("InvitationText", true, false) as Label3D
