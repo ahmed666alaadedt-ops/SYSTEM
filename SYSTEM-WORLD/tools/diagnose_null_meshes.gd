@@ -30,6 +30,10 @@ func _on_diagnostic_node_added(node: Node) -> void:
 		var multi_instance := node as MultiMeshInstance3D
 		if multi_instance.multimesh == null or multi_instance.multimesh.mesh == null:
 			print("SYSTEM TRANSIENT INVALID MULTIMESH ON TREE ADD: ", str(multi_instance.get_path()))
+		elif not multi_instance.multimesh.mesh.get_rid().is_valid():
+			print("SYSTEM TRANSIENT INVALID MULTIMESH RID ON TREE ADD: ", str(multi_instance.get_path()))
+		elif multi_instance.multimesh.mesh.get_surface_count() <= 0:
+			print("SYSTEM TRANSIENT ZERO-SURFACE MULTIMESH ON TREE ADD: ", str(multi_instance.get_path()))
 
 func _run_diagnostic() -> void:
 	var packed: PackedScene = load("res://MainScene.tscn")
