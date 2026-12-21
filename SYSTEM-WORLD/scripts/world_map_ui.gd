@@ -1,5 +1,5 @@
 
-extends CanvasLayer
+extends Node3D
 
 const WORLD_NAMES := {
 	0: "العالم الخيالي",
@@ -349,21 +349,24 @@ class MapDrawing extends Control:
 			draw_arc(incident_point, 9.0, 0.0, TAU, 20, Color(1.0, 0.42, 0.18), 1.5)
 
 
-var map_manager: Node
+var mvar map_manager: Node
 var world_manager: Node
 var player: CharacterBody3D
 
 var selected_world_id := 2
-
-var open_button: Button
-var blocker: ColorRect
-var map_panel: PanelContainer
+var open_button: Area3D
+var map_panel: Node3D
 var map_canvas: MapDrawing
-var location_list: VBoxContainer
-var statistics_label: Label
-var marker_button: Button
+var location_list: Node3D
+var statistics_label: Label3D
+var marker_button: Area3D
 var tab_buttons: Dictionary = {}
-
+var _camera: Camera3D
+var _spatial_root: Node3D
+var _map_viewport: SubViewport
+var _map_button_materials: Dictionary = {}
+var _marker_button_enabled := false
+var _interface_built := false
 
 func setup(
 	p_map_manager: Node,
@@ -373,218 +376,168 @@ func setup(
 	map_manager = p_map_manager
 	world_manager = p_world_manager
 	player = p_player
-
-	_build_interface()
-
-	if map_manager != null:
+	call_deferred("_build_interface")
+	if map_manager != null and map_manager.has_signal("map_updated"):
 		map_manager.connect("map_updated", _on_map_updated)
-
-	if world_manager != null:
+	if world_manager != null and world_manager.has_signal("world_changed"):
 		world_manager.connect("world_changed", _on_world_changed)
-
 	_sync_current_world()
-	_refresh_map()
 
-
-func _ready() -> void:
-	layer = 20
-
+func _process(_delta: float) -> void:
+	if not _interface_built:
+		_build_interface()
 
 func _build_interface() -> void:
-	open_button = Button.new()
-	open_button.name = "OpenWorldMapButton"
-	open_button.text = "الخريطة"
-	open_button.position = Vector2(22, 22)
-	open_button.custom_minimum_size = Vector2(125, 48)
-	open_button.add_theme_font_size_override("font_size", 19)
-	open_button.pressed.connect(_open_map)
-	add_child(open_button)
-
-	blocker = ColorRect.new()
-	blocker.name = "MapScreenBlocker"
-	blocker.color = Color(0.005, 0.012, 0.025, 0.82)
-	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
-	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	blocker.visible = false
-	add_child(blocker)
-
-	map_panel = PanelContainer.new()
-	map_panel.name = "WorldMapPanel"
-	map_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	map_panel.offset_left = 42
-	map_panel.offset_top = 35
-	map_panel.offset_right = -42
-	map_panel.offset_bottom = -35
-
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.045, 0.075, 0.98)
-	panel_style.border_color = Color(0.12, 0.55, 0.85)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(12)
-	panel_style.content_margin_left = 16
-	panel_style.content_margin_right = 16
-	panel_style.content_margin_top = 12
-	panel_style.content_margin_bottom = 12
-
-	map_panel.add_theme_stylebox_override("panel", panel_style)
+	if _interface_built:
+		return
+	_camera = get_viewport().get_camera_3d()
+	if not is_instance_valid(_camera):
+		return
+	_spatial_root = Node3D.new()
+	_spatial_root.name = "SYSTEMWorldMapSpatialInterface"
+	_camera.add_child(_spatial_root)
+	open_button = _make_map_button(_spatial_root, "الخريطة", Vector3(-0.70, 0.48, -1.55), Vector2(0.42, 0.13), _open_map)
+	map_panel = Node3D.new()
+	map_panel.name = "WorldMapSpatialPanel"
+	map_panel.position = Vector3(0.0, 0.0, -1.55)
+	_spatial_root.add_child(map_panel)
+	_map_plate(map_panel, Vector3(1.78, 1.42, 0.035), Color(0.025, 0.045, 0.075, 0.98))
+	_build_header(map_panel)
+	_build_world_tabs(map_panel)
+	_build_map_body(map_panel)
 	map_panel.visible = false
-	add_child(map_panel)
+	_interface_built = true
+	_refresh_map()
 
-	var main_column := VBoxContainer.new()
-	main_column.add_theme_constant_override("separation", 10)
-	map_panel.add_child(main_column)
+func _map_plate(parent: Node3D, size: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node.material_override = material
+	parent.add_child(node)
+	return node
 
-	_build_header(main_column)
-	_build_world_tabs(main_column)
-	_build_map_body(main_column)
+func _map_text(parent: Node3D, value: String, at: Vector3, font_size: int, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = value
+	label.position = at
+	label.font_size = font_size
+	label.pixel_size = 0.0016
+	label.modulate = color
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	return label
 
+func _make_map_button(parent: Node3D, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	button.position = at
+	button.input_ray_pickable = true
+	parent.add_child(button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	_map_plate(button, Vector3(size.x, size.y, 0.018), Color(0.10, 0.15, 0.22, 0.98))
+	var label := _map_text(button, value, Vector3(0, 0, -0.014), 11, Color(0.94, 0.95, 0.98))
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			action.call())
+	return button
 
-func _build_header(parent: VBoxContainer) -> void:
-	var header := HBoxContainer.new()
-	parent.add_child(header)
+func _build_header(parent: Node3D) -> void:
+	_map_text(parent, "SYSTEM  |  خريطة العالم", Vector3(0, 0.61, -0.025), 19, Color(0.45, 0.82, 1.0))
+	_make_map_button(parent, "إغلاق", Vector3(0.70, 0.61, -0.04), Vector2(0.28, 0.09), _close_map)
 
-	var title := Label.new()
-	title.text = "SYSTEM  |  خريطة العالم"
-	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override(
-		"font_color",
-		Color(0.45, 0.82, 1.0)
-	)
-	header.add_child(title)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
-
-	var close_button := Button.new()
-	close_button.text = "إغلاق"
-	close_button.custom_minimum_size = Vector2(90, 42)
-	close_button.pressed.connect(_close_map)
-	header.add_child(close_button)
-
-
-func _build_world_tabs(parent: VBoxContainer) -> void:
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	parent.add_child(tabs)
-
-	for world_id in [2, 1, 0, 3]:
-		var button := Button.new()
-		button.text = WORLD_NAMES[world_id]
-		button.custom_minimum_size = Vector2(135, 42)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.toggle_mode = true
-		button.pressed.connect(
-			_on_world_tab_pressed.bind(world_id)
-		)
-
+func _build_world_tabs(parent: Node3D) -> void:
+	var tab_ids := [2, 1, 0, 3]
+	var tab_x := [-0.60, -0.20, 0.20, 0.60]
+	for index in range(tab_ids.size()):
+		var world_id: int = tab_ids[index]
+		var button := _make_map_button(parent, str(WORLD_NAMES[world_id]), Vector3(tab_x[index], 0.45, -0.04), Vector2(0.36, 0.10), func(): _on_world_tab_pressed(world_id))
 		tab_buttons[world_id] = button
-		tabs.add_child(button)
 
-
-func _build_map_body(parent: VBoxContainer) -> void:
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 12)
-	parent.add_child(body)
-
+func _build_map_body(parent: Node3D) -> void:
+	_map_viewport = SubViewport.new()
+	_map_viewport.name = "WorldMapRenderViewport"
+	_map_viewport.size = Vector2i(1024, 640)
+	_map_viewport.transparent_bg = false
+	_map_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_map_viewport)
 	map_canvas = MapDrawing.new()
 	map_canvas.name = "WorldMapDrawing"
-	map_canvas.custom_minimum_size = Vector2(420, 300)
-	map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(map_canvas)
+	map_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_canvas.size = Vector2(1024, 640)
+	_map_viewport.add_child(map_canvas)
 
-	var side_panel := PanelContainer.new()
-	side_panel.custom_minimum_size = Vector2(270, 0)
-	body.add_child(side_panel)
+	var map_surface := MeshInstance3D.new()
+	map_surface.name = "WorldMap3DScreen"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.98, 0.78)
+	map_surface.mesh = quad
+	map_surface.position = Vector3(-0.34, -0.06, -0.05)
+	var map_material := StandardMaterial3D.new()
+	map_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	map_material.albedo_texture = _map_viewport.get_texture()
+	map_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	map_surface.material_override = map_material
+	parent.add_child(map_surface)
 
-	var side_column := VBoxContainer.new()
-	side_column.add_theme_constant_override("separation", 8)
-	side_panel.add_child(side_column)
-
-	var side_title := Label.new()
-	side_title.text = "المواقع المكتشفة"
-	side_title.add_theme_font_size_override("font_size", 18)
-	side_title.add_theme_color_override(
-		"font_color",
-		Color(0.55, 0.85, 1.0)
-	)
-	side_column.add_child(side_title)
-
-	statistics_label = Label.new()
-	statistics_label.add_theme_color_override(
-		"font_color",
-		Color(0.72, 0.82, 0.92)
-	)
-	side_column.add_child(statistics_label)
-
-	marker_button = Button.new()
-	marker_button.text = "＋ أضف علامة هنا"
-	marker_button.custom_minimum_size = Vector2(0, 42)
-	marker_button.pressed.connect(_add_player_marker)
-	side_column.add_child(marker_button)
-
-	var separator := HSeparator.new()
-	side_column.add_child(separator)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side_column.add_child(scroll)
-
-	location_list = VBoxContainer.new()
-	location_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	location_list.add_theme_constant_override("separation", 7)
-	scroll.add_child(location_list)
-
+	statistics_label = _map_text(parent, "", Vector3(0.57, 0.26, -0.04), 10, Color(0.72, 0.82, 0.92))
+	statistics_label.width = 0.48
+	statistics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_map_text(parent, "المواقع المكتشفة", Vector3(0.57, 0.43, -0.04), 12, Color(0.55, 0.85, 1.0))
+	marker_button = _make_map_button(parent, "＋ أضف علامة", Vector3(0.57, -0.42, -0.04), Vector2(0.50, 0.10), _add_player_marker)
+	location_list = Node3D.new()
+	location_list.name = "DiscoveredLocations3D"
+	location_list.position = Vector3(0.57, 0.10, -0.04)
+	parent.add_child(location_list)
 
 func _open_map() -> void:
 	_sync_current_world()
-	blocker.visible = true
-	map_panel.visible = true
-	open_button.visible = false
+	if is_instance_valid(map_panel):
+		map_panel.visible = true
+	if is_instance_valid(open_button):
+		open_button.visible = false
 	_refresh_map()
 
-
 func _close_map() -> void:
-	map_panel.visible = false
-	blocker.visible = false
-	open_button.visible = true
-
+	if is_instance_valid(map_panel):
+		map_panel.visible = false
+	if is_instance_valid(open_button):
+		open_button.visible = true
 
 func _sync_current_world() -> void:
 	if world_manager == null:
 		return
-
 	var active_id: Variant = world_manager.get("active_world")
-
 	if active_id != null:
 		selected_world_id = int(active_id)
-
 
 func _on_world_tab_pressed(world_id: int) -> void:
 	selected_world_id = world_id
 	_refresh_map()
 
-
 func _on_world_changed(world_id: int) -> void:
 	selected_world_id = world_id
 	_refresh_map()
-
 
 func _on_map_updated(world_id: String) -> void:
 	if world_id == str(selected_world_id):
 		_refresh_map()
 
-
 func _refresh_map() -> void:
-	if map_manager == null or map_canvas == null:
+	if map_manager == null or not is_instance_valid(map_canvas) or not is_instance_valid(statistics_label):
 		return
-
-	var snapshot: Dictionary = map_manager.call(
-		"get_map_snapshot",
-		str(selected_world_id)
-	)
+	var snapshot: Dictionary = map_manager.call("get_map_snapshot", str(selected_world_id))
 	map_canvas.world_overview = {}
 	if selected_world_id == 2 and world_manager != null and world_manager.has_method("get_world_root"):
 		var modern_root := world_manager.call("get_world_root", 2) as Node3D
@@ -592,126 +545,61 @@ func _refresh_map() -> void:
 			var region := modern_root.get_node_or_null("ModernWorldRegionManager")
 			if region != null and region.has_method("get_map_overview"):
 				map_canvas.world_overview = region.call("get_map_overview")
-
-	map_canvas.discovered_locations = snapshot.get(
-		"discovered_locations",
-		[]
-	)
-
-	map_canvas.personal_markers = snapshot.get(
-		"personal_markers",
-		[]
-	)
-
+	map_canvas.discovered_locations = snapshot.get("discovered_locations", [])
+	map_canvas.personal_markers = snapshot.get("personal_markers", [])
 	map_canvas.player_visible = false
-
 	if world_manager != null and player != null:
 		var active_id: Variant = world_manager.get("active_world")
-
 		if active_id != null and int(active_id) == selected_world_id:
 			map_canvas.player_position = player.global_position
 			map_canvas.player_visible = true
-
 	map_canvas.queue_redraw()
-
 	var regions: Array = snapshot.get("discovered_regions", [])
 	var locations: Array = snapshot.get("discovered_locations", [])
 	var markers: Array = snapshot.get("personal_markers", [])
-
-	statistics_label.text = (
-		"المناطق المكتشفة: %d\nالمواقع المكتشفة: %d\nعلاماتك الشخصية: %d"
-		% [regions.size(), locations.size(), markers.size()]
-	)
-
+	statistics_label.text = "المناطق المكتشفة: %d\nالمواقع المكتشفة: %d\nعلاماتك الشخصية: %d" % [regions.size(), locations.size(), markers.size()]
 	for child in location_list.get_children():
 		location_list.remove_child(child)
 		child.queue_free()
-
+	var row_index := 0
 	if locations.is_empty():
-		_add_list_label("لم تكتشف مواقع في هذا العالم بعد.")
+		_add_list_label("لم تكتشف مواقع في هذا العالم بعد.", row_index)
+		row_index += 1
 	else:
 		for item in locations:
 			if typeof(item) == TYPE_DICTIONARY:
-				_add_location_entry(item)
-
+				_add_location_entry(item, row_index)
+				row_index += 1
 	if not markers.is_empty():
-		_add_list_label("علاماتك الشخصية")
-
+		_add_list_label("علاماتك الشخصية", row_index)
+		row_index += 1
 		for marker in markers:
 			if typeof(marker) == TYPE_DICTIONARY:
-				var marker_name := str(
-					marker.get("label", "علامة شخصية")
-				)
-				_add_list_label("◆ " + marker_name)
+				_add_list_label("◆ " + str(marker.get("label", "علامة شخصية")), row_index)
+				row_index += 1
+	_marker_button_enabled = player != null and world_manager != null and int(world_manager.get("active_world")) == selected_world_id
+	if is_instance_valid(marker_button):
+		marker_button.input_ray_pickable = _marker_button_enabled
 
-	marker_button.disabled = (
-		player == null
-		or world_manager == null
-		or int(world_manager.get("active_world")) != selected_world_id
-	)
-
-
-func _add_location_entry(item: Dictionary) -> void:
+func _add_location_entry(item: Dictionary, row_index: int) -> void:
 	var location_name := str(item.get("name", "موقع"))
 	var location_type := int(item.get("type", 7))
+	var type_name := str(LOCATION_TYPES.get(location_type, "موقع"))
+	var status := " ✓" if bool(item.get("is_fast_travel_activated", false)) else ""
+	_add_list_label("● %s — %s%s" % [location_name, type_name, status], row_index)
 
-	var type_name := str(
-		LOCATION_TYPES.get(location_type, "موقع")
-	)
-
-	var status := ""
-
-	if bool(item.get("is_fast_travel_activated", false)):
-		status = "\n✓ نقطة سفر سريع مفعّلة"
-
-	var label := Label.new()
-	label.text = "● %s\n%s%s" % [
-		location_name,
-		type_name,
-		status
-	]
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	label.add_theme_color_override(
-		"font_color",
-		Color(0.78, 0.88, 1.0)
-	)
-
-	location_list.add_child(label)
-
-
-func _add_list_label(value: String) -> void:
-	var label := Label.new()
-	label.text = value
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	label.add_theme_color_override(
-		"font_color",
-		Color(0.62, 0.75, 0.88)
-	)
-	location_list.add_child(label)
-
+func _add_list_label(value: String, row_index: int) -> void:
+	var label := _map_text(location_list, value, Vector3(0, -float(row_index) * 0.11, 0), 9, Color(0.78, 0.88, 1.0))
+	label.width = 0.48
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _add_player_marker() -> void:
-	if map_manager == null or player == null:
+	if not _marker_button_enabled or map_manager == null or player == null or world_manager == null:
 		return
-
-	if world_manager == null:
-		return
-
 	var active_id: Variant = world_manager.get("active_world")
-
 	if active_id == null or int(active_id) != selected_world_id:
 		return
-
 	var marker_id := "personal_%s" % str(Time.get_ticks_msec())
-
-	var added: bool = map_manager.call(
-		"add_personal_marker",
-		str(selected_world_id),
-		marker_id,
-		"علامة شخصية",
-		player.global_position,
-		"علامة أضفتها من الخريطة"
-	)
-
+	var added: bool = map_manager.call("add_personal_marker", str(selected_world_id), marker_id, "علامة شخصية", player.global_position, "علامة أضفتها من الخريطة")
 	if added:
 		_refresh_map()
