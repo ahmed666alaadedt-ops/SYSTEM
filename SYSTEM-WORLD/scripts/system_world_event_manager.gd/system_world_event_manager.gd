@@ -82,6 +82,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _event_ui_built:
+		_create_event_ui()
 	if not attached:
 		_try_attach_to_worlds()
 		return
