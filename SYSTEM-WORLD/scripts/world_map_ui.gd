@@ -491,14 +491,14 @@ func _build_map_body(parent: Node3D) -> void:
 	map_surface.material_override = map_material
 	parent.add_child(map_surface)
 
-	statistics_label = _map_text(parent, "", Vector3(0.57, 0.26, -0.04), 10, Color(0.72, 0.82, 0.92))
+	statistics_label = _map_text(parent, "", Vector3(0.57, 0.14, -0.04), 10, Color(0.72, 0.82, 0.92))
 	statistics_label.width = 0.48
 	statistics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_map_text(parent, "المواقع المكتشفة", Vector3(0.57, 0.43, -0.04), 12, Color(0.55, 0.85, 1.0))
-	marker_button = _make_map_button(parent, "＋ أضف علامة", Vector3(0.57, -0.42, -0.04), Vector2(0.50, 0.10), _add_player_marker)
+	_map_text(parent, "المواقع المكتشفة", Vector3(0.57, 0.31, -0.04), 12, Color(0.55, 0.85, 1.0))
+	marker_button = _make_map_button(parent, "＋ أضف علامة", Vector3(0.57, -0.55, -0.04), Vector2(0.50, 0.10), _add_player_marker)
 	location_list = Node3D.new()
 	location_list.name = "DiscoveredLocations3D"
-	location_list.position = Vector3(0.57, 0.10, -0.04)
+	location_list.position = Vector3(0.57, 0.02, -0.04)
 	parent.add_child(location_list)
 
 func _open_map() -> void:
@@ -568,15 +568,14 @@ func _refresh_map() -> void:
 	else:
 		for item in locations:
 			if typeof(item) == TYPE_DICTIONARY:
+				if row_index >= 4:
+					_add_list_label("ومواقع أخرى...", row_index)
+					row_index += 1
+					break
 				_add_location_entry(item, row_index)
 				row_index += 1
-	if not markers.is_empty():
-		_add_list_label("علاماتك الشخصية", row_index)
-		row_index += 1
-		for marker in markers:
-			if typeof(marker) == TYPE_DICTIONARY:
-				_add_list_label("◆ " + str(marker.get("label", "علامة شخصية")), row_index)
-				row_index += 1
+	if not markers.is_empty() and row_index < 5:
+		_add_list_label("علاماتك: %d" % markers.size(), row_index)
 	_marker_button_enabled = player != null and world_manager != null and int(world_manager.get("active_world")) == selected_world_id
 	if is_instance_valid(marker_button):
 		marker_button.input_ray_pickable = _marker_button_enabled
