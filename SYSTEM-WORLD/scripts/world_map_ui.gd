@@ -349,7 +349,7 @@ class MapDrawing extends Control:
 			draw_arc(incident_point, 9.0, 0.0, TAU, 20, Color(1.0, 0.42, 0.18), 1.5)
 
 
-var mvar map_manager: Node
+var map_manager: Node
 var world_manager: Node
 var player: CharacterBody3D
 
