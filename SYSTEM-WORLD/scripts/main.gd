@@ -1031,6 +1031,7 @@ func _make_spatial_prompt_button(parent: Node3D, value: String, at: Vector3, siz
 	button.input_ray_pickable = true
 	parent.add_child(button)
 	var collision := CollisionShape3D.new()
+	collision.name = "TouchTarget3D"
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(size.x, size.y, 0.10)
 	collision.shape = shape
