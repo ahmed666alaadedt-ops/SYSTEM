@@ -462,7 +462,7 @@ func _build_world_tabs(parent: Node3D) -> void:
 	var tab_x := [-0.60, -0.20, 0.20, 0.60]
 	for index in range(tab_ids.size()):
 		var world_id: int = tab_ids[index]
-		var button := _make_map_button(parent, str(WORLD_NAMES[world_id]), Vector3(tab_x[index], 0.45, -0.04), Vector2(0.36, 0.10), func(): _on_world_tab_pressed(world_id))
+		var button := _make_map_button(parent, str(WORLD_NAMES[world_id]), Vector3(tab_x[index], 0.45, -0.04), Vector2(0.36, 0.10), _on_world_tab_pressed.bind(world_id))
 		tab_buttons[world_id] = button
 
 func _build_map_body(parent: Node3D) -> void:
