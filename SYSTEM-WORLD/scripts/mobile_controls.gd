@@ -113,6 +113,7 @@ func _build_joystick() -> void:
 	target.name = "JoystickTouchTarget3D"
 	target.input_ray_pickable = false
 	var shape_node := CollisionShape3D.new()
+	shape_node.name = "JoystickCollisionShape3D"
 	var shape := SphereShape3D.new()
 	shape.radius = JOYSTICK_RADIUS
 	shape_node.shape = shape
@@ -138,6 +139,7 @@ func _add_action_button(key: String, label: String, normalized: Vector2, tint: C
 	target.name = "TouchTarget3D"
 	target.input_ray_pickable = false
 	var collision := CollisionShape3D.new()
+	collision.name = "TouchCollisionShape3D"
 	var box := BoxShape3D.new()
 	box.size = Vector3(BUTTON_RADIUS * 2.4, BUTTON_RADIUS * 2.4, 0.10)
 	collision.shape = box
