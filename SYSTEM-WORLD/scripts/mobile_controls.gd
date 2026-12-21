@@ -22,6 +22,7 @@ var _joystick_node: Node3D
 var _joystick_knob: Node3D
 var _button_nodes: Dictionary = {}
 var _button_centers: Dictionary = {}
+var _button_layout: Dictionary = {}
 var _button_radii: Dictionary = {}
 var _joystick_center := Vector2.ZERO
 var _joystick_touch := -1
@@ -53,6 +54,7 @@ func _build_spatial_controls() -> void:
 	_add_action_button("camera", "VIEW", Vector2(0.91, 0.14), Color(0.28, 0.38, 0.65), _button_action)
 	_add_action_button("flight_up", "UP", Vector2(0.81, 0.14), Color(0.08, 0.55, 0.72), _button_action)
 	_add_action_button("flight_down", "DOWN", Vector2(0.70, 0.14), Color(0.20, 0.30, 0.60), _button_action)
+	get_viewport().size_changed.connect(_layout_controls)
 	_layout_controls()
 
 func _notification(what: int) -> void:
@@ -75,7 +77,7 @@ func _layout_controls() -> void:
 	_joystick_center = _screen_to_camera_plane(Vector2(viewport_size.x * 0.15, viewport_size.y * 0.80))
 	_joystick_node.position = Vector3(_joystick_center.x, _joystick_center.y, -CONTROL_DEPTH)
 	for key in _button_nodes.keys():
-		var normalized: Vector2 = _button_centers[key]
+		var normalized: Vector2 = _button_layout[key]
 		var center := _screen_to_camera_plane(Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y))
 		var node: Node3D = _button_nodes[key]
 		node.position = Vector3(center.x, center.y, -CONTROL_DEPTH)
@@ -129,7 +131,7 @@ func _add_action_button(key: String, label: String, normalized: Vector2, tint: C
 	target.add_child(collision)
 	node.add_child(target)
 	_button_nodes[key] = node
-	_button_centers[key] = normalized
+	_button_layout[key] = normalized
 	_button_radii[key] = BUTTON_RADIUS
 
 func _add_disc(parent: Node3D, radius: float, tint: Color, thickness: float) -> void:
