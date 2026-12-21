@@ -37,8 +37,8 @@ func _create_assistant_interface() -> void:
 	_assistant_root.global_transform = _camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.34, -1.55))
 	var root := _assistant_root
 	_plate(root, Vector3(1.42, 0.32, 0.035), Color(0.025, 0.045, 0.075, 0.96))
-	_make_button(root, "تحدث مع ميار", Vector3(-0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("miyar"))
-	_make_button(root, "تحدث مع آدم", Vector3(0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("adam"))
+	_make_button(root, "MiyarAssistantButton", "تحدث مع ميار", Vector3(-0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("miyar"))
+	_make_button(root, "AdamAssistantButton", "تحدث مع آدم", Vector3(0.34, 0.09, -0.035), Vector2(0.62, 0.12), func(): _show_welcome("adam"))
 	dialogue_label = Label3D.new()
 	dialogue_label.name = "AssistantDialogue3D"
 	dialogue_label.position = Vector3(0.0, -0.075, -0.04)
@@ -64,8 +64,9 @@ func _plate(parent: Node3D, size: Vector3, color: Color) -> void:
 	node.material_override = material
 	parent.add_child(node)
 
-func _make_button(parent: Node3D, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+func _make_button(parent: Node3D, node_name: String, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
 	var button := Area3D.new()
+	button.name = node_name
 	button.position = at
 	button.input_ray_pickable = true
 	parent.add_child(button)
