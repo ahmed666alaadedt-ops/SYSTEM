@@ -56,6 +56,7 @@ func _run() -> void:
 
 	portal_menu.queue_free()
 	await process_frame
+	await process_frame
 	if is_instance_valid(spatial_root):
 		_fail("Removing the portal menu left an orphaned camera-attached 3D interface.")
 		return
