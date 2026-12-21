@@ -48,8 +48,9 @@ func _run() -> void:
 
 	var touch := InputEventScreenTouch.new()
 	touch.index = 0
+	touch.position = camera.unproject_position(camera.to_global(spatial_root.position))
 	touch.pressed = true
-	portal_menu.call("_on_portal_touch", camera, touch, Vector3.ZERO, Vector3.FORWARD, 0)
+	portal_menu.call("_input", touch)
 	if not info_panel.visible:
 		_fail("A 3D portal touch did not reveal the world-travel information panel.")
 		return
