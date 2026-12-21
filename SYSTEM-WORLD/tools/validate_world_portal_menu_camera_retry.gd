@@ -37,9 +37,10 @@ func _run() -> void:
 	if spatial_root.find_children("*", "Label3D", true, false).is_empty():
 		_fail("Portal interface is missing its spatial 3D title or information text.")
 		return
-	var touch_area := spatial_root.get_node_or_null("WorldPortalTouchArea3D") as Area3D
-	if touch_area == null or touch_area.get_node_or_null("TouchCollisionShape3D") == null or touch_area.get_node_or_null("TouchCollisionShape3D").shape == null:
-		_fail("Portal title is missing its physical 3D touch target.")
+	var touch_area := spatial_root.find_child("WorldPortalTouchArea3D", true, false) as Area3D
+	var touch_shape := touch_area.find_child("TouchCollisionShape3D", true, false) as CollisionShape3D if touch_area != null else null
+	if touch_area == null or touch_shape == null or touch_shape.shape == null:
+		_fail("Portal title is missing its physical 3D touch target (area=%s, collision=%s)." % [str(touch_area != null), str(touch_shape != null)])
 		return
 	var info_panel := spatial_root.get_node_or_null("WorldPortalInfoPanel3D") as Node3D
 	if info_panel == null or info_panel.visible:
