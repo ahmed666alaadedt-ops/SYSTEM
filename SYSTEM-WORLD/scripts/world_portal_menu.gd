@@ -67,6 +67,7 @@ func _attach_spatial_interface() -> void:
 	hit.name = "WorldPortalTouchArea3D"
 	hit.input_ray_pickable = true
 	var shape_node := CollisionShape3D.new()
+	shape_node.name = "TouchCollisionShape3D"
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.82, 0.23, 0.12)
 	shape_node.shape = shape
