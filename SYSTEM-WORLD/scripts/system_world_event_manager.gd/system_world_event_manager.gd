@@ -63,21 +63,22 @@ var event_indices: Dictionary = {}
 var remaining_times: Dictionary = {}
 var attached := false
 
-var event_ui: CanvasLayer
-var event_panel: PanelContainer
-var event_title_label: Label
-var event_world_label: Label
-var event_description_label: Label
-var event_timer_label: Label
-var event_status_label: Label
+var event_ui: Node3D
+var event_panel: Node3D
+var event_title_label: Label3D
+var event_world_label: Label3D
+var event_description_label: Label3D
+var event_timer_label: Label3D
+var event_status_label: Label3D
 
 var displayed_event_world := -1
 var displayed_event_id := ""
+var _event_ui_built := false
 
 
 func _ready() -> void:
 	name = "SYSTEMWorldEvents"
-	_create_event_ui()
+	call_deferred("_create_event_ui")
 
 
 func _process(delta: float) -> void:
@@ -330,95 +331,77 @@ func on_event_interacted(world_id: int, event_id: String) -> void:
 # --------------------------------------------------
 
 func _create_event_ui() -> void:
-	event_ui = CanvasLayer.new()
-	event_ui.name = "SYSTEMEventInterface"
-	event_ui.layer = 20
-	add_child(event_ui)
-
-	event_panel = PanelContainer.new()
-	event_panel.name = "EventDiscoveryPanel"
-	event_panel.set_anchors_preset(Control.PRESET_CENTER)
-	event_panel.position = Vector2(-320, -155)
-	event_panel.size = Vector2(640, 310)
-	event_panel.custom_minimum_size = Vector2(560, 280)
-	event_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.045, 0.075, 0.97)
-	panel_style.border_color = Color(0.15, 0.72, 0.95, 0.95)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(14)
-	panel_style.content_margin_left = 24
-	panel_style.content_margin_right = 24
-	panel_style.content_margin_top = 20
-	panel_style.content_margin_bottom = 20
-	event_panel.add_theme_stylebox_override("panel", panel_style)
-
+	if _event_ui_built:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not is_instance_valid(camera):
+		return
+	event_ui = Node3D.new()
+	event_ui.name = "SYSTEMEventSpatialInterface"
+	event_ui.position = Vector3(0.0, 0.0, -1.55)
+	camera.add_child(event_ui)
+	event_panel = Node3D.new()
+	event_panel.name = "EventDiscoveryPanel3D"
 	event_ui.add_child(event_panel)
-
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
-	event_panel.add_child(layout)
-
-	event_status_label = Label.new()
-	event_status_label.text = "تم اكتشاف حدث جديد"
-	event_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	event_status_label.add_theme_font_size_override("font_size", 20)
-	event_status_label.add_theme_color_override(
-		"font_color", Color(0.25, 0.85, 1.0)
-	)
-	layout.add_child(event_status_label)
-
-	event_title_label = Label.new()
-	event_title_label.text = ""
-	event_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_plate(event_panel, Vector3(1.55, 1.12, 0.035), Color(0.025, 0.045, 0.075, 0.97))
+	event_status_label = _event_text(event_panel, "تم اكتشاف حدث جديد", Vector3(0, 0.43, -0.025), 15, Color(0.25, 0.85, 1.0))
+	event_title_label = _event_text(event_panel, "", Vector3(0, 0.25, -0.03), 21, Color(1.0, 0.82, 0.38))
+	event_title_label.width = 1.42
 	event_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	event_title_label.add_theme_font_size_override("font_size", 27)
-	event_title_label.add_theme_color_override(
-		"font_color", Color(1.0, 0.82, 0.38)
-	)
-	layout.add_child(event_title_label)
-
-	event_world_label = Label.new()
-	event_world_label.text = ""
-	event_world_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	event_world_label.add_theme_font_size_override("font_size", 17)
-	event_world_label.add_theme_color_override(
-		"font_color", Color(0.65, 0.82, 0.95)
-	)
-	layout.add_child(event_world_label)
-
-	event_description_label = Label.new()
-	event_description_label.text = ""
-	event_description_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	event_description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	event_world_label = _event_text(event_panel, "", Vector3(0, 0.06, -0.03), 13, Color(0.65, 0.82, 0.95))
+	event_description_label = _event_text(event_panel, "", Vector3(0, -0.16, -0.03), 13, Color(0.92, 0.94, 0.98))
+	event_description_label.width = 1.40
 	event_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	event_description_label.custom_minimum_size = Vector2(0, 55)
-	event_description_label.add_theme_font_size_override("font_size", 18)
-	event_description_label.add_theme_color_override(
-		"font_color", Color(0.92, 0.94, 0.98)
-	)
-	layout.add_child(event_description_label)
-
-	event_timer_label = Label.new()
-	event_timer_label.text = ""
-	event_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	event_timer_label.add_theme_font_size_override("font_size", 16)
-	event_timer_label.add_theme_color_override(
-		"font_color", Color(0.35, 0.9, 0.75)
-	)
-	layout.add_child(event_timer_label)
-
-	var close_button := Button.new()
-	close_button.name = "CloseEventButton"
-	close_button.text = "متابعة الاستكشاف"
-	close_button.custom_minimum_size = Vector2(220, 44)
-	close_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_button.add_theme_font_size_override("font_size", 18)
-	close_button.pressed.connect(_close_event_popup)
-	layout.add_child(close_button)
-
+	event_timer_label = _event_text(event_panel, "", Vector3(0, -0.38, -0.03), 13, Color(0.35, 0.9, 0.75))
+	_event_button(event_panel, "متابعة الاستكشاف", Vector3(0, -0.52, -0.04), Vector2(0.70, 0.11), _close_event_popup)
 	event_panel.hide()
+	_event_ui_built = true
+
+
+func _event_plate(parent: Node3D, size: Vector3, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node.material_override = material
+	parent.add_child(node)
+
+
+func _event_text(parent: Node3D, value: String, at: Vector3, font_size: int, color: Color) -> Label3D:
+	var label := Label3D.new()
+	label.text = value
+	label.position = at
+	label.font_size = font_size
+	label.pixel_size = 0.0018
+	label.modulate = color
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	return label
+
+
+func _event_button(parent: Node3D, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	button.position = at
+	button.input_ray_pickable = true
+	parent.add_child(button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	_event_plate(button, Vector3(size.x, size.y, 0.018), Color(0.10, 0.15, 0.22, 0.98))
+	var label := _event_text(button, value, Vector3(0, 0, -0.014), 13, Color(0.94, 0.95, 0.98))
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			action.call())
+	return button
 
 
 func _show_event_popup(world_id: int, data: Dictionary) -> void:
