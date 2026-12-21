@@ -201,6 +201,7 @@ func _build_3d_preview() -> void:
 	var preview_plane := PlaneMesh.new()
 	preview_plane.size = Vector2(1.22, 0.40)
 	preview_surface.mesh = preview_plane
+	preview_surface.rotation.x = PI * 0.5
 	preview_surface.position = Vector3(0.0, 0.27, -0.12)
 	var preview_material := StandardMaterial3D.new()
 	preview_material.albedo_texture = _preview_viewport.get_texture()
