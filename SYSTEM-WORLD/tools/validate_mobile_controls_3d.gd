@@ -25,10 +25,10 @@ func _run() -> void:
 	controls.movement_changed.connect(func(value: Vector2): movement_values.append(value))
 	for _attempt in range(8):
 		await process_frame
-		if controls.get_node_or_null("SYSTEMSpatialMobileControls") != null:
+		if camera.get_node_or_null("SYSTEMSpatialMobileControls") != null:
 			break
 
-	var spatial_root := controls.get_node_or_null("SYSTEMSpatialMobileControls") as Node3D
+	var spatial_root := camera.get_node_or_null("SYSTEMSpatialMobileControls") as Node3D
 	if spatial_root == null:
 		_fail("The spatial mobile-control root was not created")
 		return
