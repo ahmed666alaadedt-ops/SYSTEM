@@ -22,8 +22,8 @@ android {
             abiFilters += "arm64-v8a"
         }
 
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1-preview"
     }
 
     // Godot AARs can be added after exporting the canonical project.
@@ -33,12 +33,31 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            // Install the verification build beside the existing SYSTEM app.
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-side-by-side"
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "true")
+        }
+        release {
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "false")
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+googleServices {
+    // The isolated preview package is intentionally guest-only and has no
+    // separate Firebase Android app registration yet.
+    missingGoogleServicesStrategy = "WARN"
 }
 
 kotlin {
