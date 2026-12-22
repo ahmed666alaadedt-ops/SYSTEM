@@ -96,6 +96,15 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error" "$RUNNER_TEMP/null-mesh-diagnostic.log"; then exit 1; fi
           exit "$godot_status"
 
+      - name: Upload null-mesh diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SYSTEM-WORLD-null-mesh-diagnostic
+          path: ${{ runner.temp }}/null-mesh-diagnostic.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Launch main scene headlessly
         shell: bash
         run: |
