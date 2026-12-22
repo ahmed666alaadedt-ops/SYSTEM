@@ -1,5 +1,6 @@
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
     id("com.android.application")
@@ -57,7 +58,7 @@ android {
 googleServices {
     // The isolated preview package is intentionally guest-only and has no
     // separate Firebase Android app registration yet.
-    missingGoogleServicesStrategy = "WARN"
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
 kotlin {
