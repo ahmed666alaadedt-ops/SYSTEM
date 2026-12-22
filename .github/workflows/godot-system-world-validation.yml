@@ -4,14 +4,16 @@ on:
   pull_request:
     paths:
       - "SYSTEM-WORLD/**"
-      - ".github/workflows/godot-system-world-validation.yml"
+      - "app/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
       - feature/baghdad-five-plus-power-tower-20261122
     paths:
       - "SYSTEM-WORLD/**"
-      - ".github/workflows/godot-system-world-validation.yml"
+      - "app/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 concurrency:
