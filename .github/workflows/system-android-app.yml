@@ -90,7 +90,14 @@ jobs:
           test -s app/src/main/res/drawable-nodpi/system_launcher_icon_3d.png
           test -s app/src/main/res/drawable-nodpi/system_home_background.png
           grep -q 'SystemStartupGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
-          grep -q 'SystemMiyarGuideGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
+          grep -q 'SystemAccountGate' app/src/main/java/com/system/irtqaa/MainActivity.kt
+          grep -q 'SystemGodotLaunchGate(account.userId)' app/src/main/java/com/system/irtqaa/MainActivity.kt
+          grep -q 'SystemGodotActivity' app/src/main/java/com/system/irtqaa/SystemGodotLaunchGate.kt
+          grep -q 'SystemGodotFragment' app/src/main/java/com/system/irtqaa/SystemGodotFragment.kt
+          if grep -q 'SystemMiyarGuideGate {' app/src/main/java/com/system/irtqaa/MainActivity.kt; then
+            echo "::error::Legacy 2D Miyar guide must not block the 3D world launch."
+            exit 1
+          fi
           grep -q 'system_launcher_icon_3d' app/src/main/res/mipmap-anydpi-v26/ic_system.xml
           grep -q 'R.raw.system_intro' app/src/main/java/com/system/irtqaa/SystemStartup.kt
 
