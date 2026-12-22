@@ -12,12 +12,11 @@ import androidx.compose.runtime.remember
 fun SystemAccountGate(
     content: @Composable (SystemFirebaseAccount) -> Unit
 ) {
-    val repository = remember {
-        FirebaseSystemAccountRepository()
-    }
-
+    // Side-by-side preview stays isolated from the production Firebase app.
+    // It uses a local guest identity until a dedicated Firebase app is registered.
     val firebaseUser = remember {
-        repository.currentUser()
+        if (BuildConfig.IS_PREVIEW_BUILD) null
+        else FirebaseSystemAccountRepository().currentUser()
     }
 
     val account = remember(firebaseUser) {
