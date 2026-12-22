@@ -5,7 +5,8 @@ on:
     paths:
       - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD/tools/**"
-      - ".github/workflows/canonical-godot-android.yml"
+      - "app/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
@@ -13,7 +14,8 @@ on:
     paths:
       - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD/tools/**"
-      - ".github/workflows/canonical-godot-android.yml"
+      - "app/**"
+      - ".github/workflows/**"
   workflow_dispatch:
   workflow_run:
     workflows:
