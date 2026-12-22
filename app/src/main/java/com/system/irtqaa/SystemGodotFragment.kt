@@ -23,7 +23,10 @@ class SystemGodotFragment : GodotFragment() {
     }
 
     override fun getHostPlugins(godot: Godot): Set<GodotPlugin> {
-        return setOf(SystemAndroidHostPlugin(godot))
+        // The side-by-side package is a guest-only runtime; keep production
+        // Firebase/marketplace transport attached only to the primary package.
+        return if (BuildConfig.IS_PREVIEW_BUILD) emptySet()
+        else setOf(SystemAndroidHostPlugin(godot))
     }
 
     companion object {
