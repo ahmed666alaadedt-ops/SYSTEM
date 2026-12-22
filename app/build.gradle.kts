@@ -16,6 +16,12 @@ android {
         applicationId = "com.system.irtqaa"
         minSdk = 26
         targetSdk = 35
+
+        // The acceptance device is HONOR 50 (arm64); keep the single test APK lean.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+
         versionCode = 1
         versionName = "1.0"
     }
