@@ -476,10 +476,15 @@ func _sanitize_empty_mesh_instances(root: Node) -> void:
 			if not replace_mesh:
 				var mesh_rid: RID = mesh_node.mesh.get_rid()
 				replace_mesh = not mesh_rid.is_valid()
+				# A valid resource/RID can still be an empty ArrayMesh with no
+				# surfaces. The dummy renderer reports mesh_get_surface_count(null)
+				# for these imported placeholders during NPC scene teardown. Replace
+				# them before the GLB enters the tree, just like null/invalid meshes.
+				if not replace_mesh:
+					replace_mesh = mesh_node.mesh.get_surface_count() <= 0
 			if replace_mesh:
-				# An empty ArrayMesh has no rendering surfaces/RID in Godot 4.3's
-				# dummy backend. Use a real one-surface placeholder, kept invisible,
-				# so the renderer never receives a null mesh handle during NPC setup.
+				# Use a real one-surface placeholder, kept invisible, so the renderer
+				# never receives a null or zero-surface mesh handle during NPC setup.
 				var safe_placeholder := BoxMesh.new()
 				safe_placeholder.size = Vector3(0.001, 0.001, 0.001)
 				mesh_node.mesh = safe_placeholder
