@@ -164,6 +164,15 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n1)"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          PACKAGE_NAME="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
+          test "$PACKAGE_NAME" = "com.system.irtqaa.preview"
+          echo "Verified Android package: $PACKAGE_NAME"
+          "$APKSIGNER" verify --print-certs "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
         # Artifact upload is kept as a separate step for a clear CI result.
