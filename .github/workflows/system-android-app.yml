@@ -131,6 +131,30 @@ jobs:
           ls -lh "$PACK"
           sha256sum "$PACK"
 
+      - name: Configure owner-managed stable Android debug signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SYSTEM_ANDROID_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${KEYSTORE_BASE64}" && -n "${STORE_PASSWORD}" && -n "${KEY_ALIAS}" && -n "${KEY_PASSWORD}" ]]; then
+            KEYSTORE="$RUNNER_TEMP/system-android-debug.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            test -s "$KEYSTORE"
+            {
+              echo "SYSTEM_ANDROID_DEBUG_KEYSTORE=$KEYSTORE"
+              echo "SYSTEM_ANDROID_DEBUG_STORE_PASSWORD=$STORE_PASSWORD"
+              echo "SYSTEM_ANDROID_DEBUG_KEY_ALIAS=$KEY_ALIAS"
+              echo "SYSTEM_ANDROID_DEBUG_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Stable owner-managed Android signing key configured."
+          else
+            echo "::warning::Stable Android signing secrets are not configured. This APK uses an ephemeral CI debug key and will not update-install over APKs signed by another CI run."
+          fi
+
       - name: Build native SYSTEM Android application
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
