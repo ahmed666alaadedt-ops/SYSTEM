@@ -46,6 +46,19 @@ class MainActivity : FragmentActivity() {
 fun SystemApp(account: SystemFirebaseAccount) {
     val context = LocalContext.current.applicationContext
     val userId = account.userId
+    val openModernWorld = {
+        val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+            context,
+            SystemGodotActivity::class.java,
+            SystemGodotRuntimeContract.WorldRequest(
+                worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                accountUid = userId
+            )
+        )
+        context.startActivity(
+            worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
     // The fixed 260dp desktop sidebar squeezed the entire home screen on phones.
     // Use compact, horizontally scrollable navigation on portrait/narrow devices.
     val isWideLayout = LocalConfiguration.current.screenWidthDp >= 700
@@ -97,10 +110,6 @@ fun SystemApp(account: SystemFirebaseAccount) {
 
     var selectedWorld by remember {
         mutableStateOf("")
-    }
-
-    var miyarDialog by remember {
-        mutableStateOf<String?>(null)
     }
 
     val completedCount = tasks.count { it.isCompleted }
@@ -339,18 +348,8 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                                 "$selectedWorldLabel: ادخل إلى بغداد ثلاثية الأبعاد أولاً، ثم استخدم البوابة النجمية المخصصة داخل العالم.",
                                                 android.widget.Toast.LENGTH_LONG
                                             ).show()
-                                            val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
-                                                context,
-                                                SystemGodotActivity::class.java,
-                                                SystemGodotRuntimeContract.WorldRequest(
-                                                    worldId = SystemGodotRuntimeContract.WorldId.MODERN,
-                                                    accountUid = userId
-                                                )
-                                            )
                                             showWorldSelection = false
-                                            context.startActivity(
-                                                worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            )
+                                            openModernWorld()
                                         }
                                     )
                                 } else if (selectedWorld == "mythology") {
@@ -399,12 +398,8 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         SystemMiyarWelcomeCard(
-                                            onExplainClick = {
-                                                miyarDialog = "explain"
-                                            },
-                                            onTalkClick = {
-                                                miyarDialog = "adam_explain"
-                                            }
+                                            onExplainClick = { openModernWorld() },
+                                            onTalkClick = { openModernWorld() }
                                         )
 
                                         Spacer(Modifier.height(18.dp))
@@ -630,61 +625,7 @@ fun SystemApp(account: SystemFirebaseAccount) {
                     }
                 }
 
-                if (miyarDialog != null) {
-                    val dialogTitle = when (miyarDialog) {
-                        "explain" -> "مرحباً، أنا ميار"
-                        "adam_explain" -> "مرحباً، أنا آدم"
-                        else -> "التحدث مع ميار"
-                    }
 
-                    val dialogMessage = when (miyarDialog) {
-                        "explain" -> "أنا ميار، قائدة نقابة الصيادين. أرافقك في التسجيل، واختبارات الصيادين، وشرح الرتب، واختيار المهام، ومتابعة الإنجازات والمكافآت. أزرار العالم تفتح التجربة ثلاثية الأبعاد؛ أما المحادثة الحرة والصوتية فما زالت قيد التطوير."
-                        "adam_explain" -> "أنا آدم، قائد برج القوة المستقل ذي 200 طابق. أشرح نظام الطوابق والتحديات، ومتطلبات الانتقال، والرتب من F إلى SSS، وجوائز الانتصار. أزرار العالم تفتح التجربة ثلاثية الأبعاد؛ أما المحادثة الحرة والصوتية فما زالت قيد التطوير."
-                        else -> "اختر أحد المرشدين لعرض اختصاصه، ثم افتح العالم ثلاثي الأبعاد."
-                    }
-
-                    AlertDialog(
-                        onDismissRequest = {
-                            miyarDialog = null
-                        },
-                        title = {
-                            Text(
-                                dialogTitle,
-                                color = gold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        text = {
-                            Text(dialogMessage, color = Color.White)
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
-                                        context,
-                                        SystemGodotActivity::class.java,
-                                        SystemGodotRuntimeContract.WorldRequest(
-                                            worldId = SystemGodotRuntimeContract.WorldId.MODERN,
-                                            accountUid = userId
-                                        )
-                                    )
-                                    miyarDialog = null
-                                    context.startActivity(
-                                        worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                            ) {
-                                Text("دخول العالم ثلاثي الأبعاد", color = cyan)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { miyarDialog = null }) {
-                                Text("إغلاق", color = Color.LightGray)
-                            }
-                        },
-                        containerColor = Color(0xFF131D30)
-                    )
-                }
             }
         }
     }
