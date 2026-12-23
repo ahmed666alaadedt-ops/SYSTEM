@@ -1,189 +1,227 @@
 extends Node3D
 class_name SYSTEMCompanionManager
 
-## Responsive, UI-only assistant hub.
-## Miyar and Adam explain their own systems from the interface. They never
-## spawn as player followers or attach themselves to the playable character.
+## Fully 3D, camera-facing guide hub.
+## Mayar and Adam are independent guide previews; neither follows the player.
+const CHARACTER_MODEL_SCRIPT = preload("res://scripts/npc_character_model.gd")
+
+const PANEL_WIDTH := 2.0
+const PANEL_HEIGHT := 1.08
+const CAMERA_OFFSET := Vector3(0.72, 0.48, -2.4)
 
 var player: CharacterBody3D
 var world_manager: Node
-var dialogue_label: Label
-var detail_label: Label
 var selected_assistant := "miyar"
-var assistant_panel: PanelContainer
-var assistant_root: Control
-var assistant_content: VBoxContainer
-var minimized := false
-var miyar_button: Button
-var adam_button: Button
+var _camera: Camera3D
+var _assistant_root: Node3D
+var _dialogue_label: Label3D
+var _miyar_model: Node3D
+var _adam_model: Node3D
+var _miyar_button: Area3D
+var _adam_button: Area3D
+var _primary_button: Area3D
+var _secondary_button: Area3D
+var _models_initialized := false
 
 
 func setup(player_node: CharacterBody3D, manager: Node) -> void:
 	player = player_node
 	world_manager = manager
-	_create_assistant_interface()
-	_show_welcome("miyar")
+	call_deferred("_create_assistant_interface")
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_assistant_root):
+		if not is_instance_valid(_camera):
+			_camera = get_viewport().get_camera_3d()
+		if is_instance_valid(_camera):
+			_create_assistant_interface()
+		return
+	if not is_instance_valid(_camera):
+		_camera = get_viewport().get_camera_3d()
+	if is_instance_valid(_camera):
+		_assistant_root.global_transform = _camera.global_transform * Transform3D(Basis.IDENTITY, CAMERA_OFFSET)
 
 
 func _create_assistant_interface() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "SYSTEMCompanionInterface"
-	layer.layer = 11
-	add_child(layer)
+	if is_instance_valid(_assistant_root):
+		return
+	_camera = get_viewport().get_camera_3d()
+	if not is_instance_valid(_camera):
+		push_warning("SYSTEM 3D guides: waiting for the gameplay camera.")
+		return
 
-	assistant_root = Control.new()
-	assistant_root.name = "AssistantRoot"
-	assistant_root.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	var viewport_size := get_viewport().get_visible_rect().size
-	var panel_width := clampf(viewport_size.x - 24.0, 276.0, 390.0)
-	assistant_root.position = Vector2(-panel_width - 12.0, 12.0)
-	assistant_root.size = Vector2(panel_width, 300.0)
-	assistant_root.custom_minimum_size = Vector2(panel_width, 226.0)
-	assistant_root.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	layer.add_child(assistant_root)
+	_assistant_root = Node3D.new()
+	_assistant_root.name = "SYSTEM3DGuideHub"
+	_assistant_root.top_level = true
+	add_child(_assistant_root)
+	_assistant_root.global_transform = _camera.global_transform * Transform3D(Basis.IDENTITY, CAMERA_OFFSET)
 
-	assistant_panel = PanelContainer.new()
-	assistant_panel.name = "AssistantPanel"
-	assistant_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	assistant_root.add_child(assistant_panel)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.035, 0.045, 0.075, 0.96)
-	panel_style.border_color = Color(0.72, 0.55, 0.24, 0.95)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(12)
-	panel_style.content_margin_left = 12.0
-	panel_style.content_margin_right = 12.0
-	panel_style.content_margin_top = 9.0
-	panel_style.content_margin_bottom = 10.0
-	assistant_panel.add_theme_stylebox_override("panel", panel_style)
+	_plate(_assistant_root, Vector3(PANEL_WIDTH, PANEL_HEIGHT, 0.035), Color(0.018, 0.032, 0.055, 0.94), Vector3(0, 0, 0.02))
 
-	assistant_content = VBoxContainer.new()
-	assistant_content.name = "AssistantColumn"
-	assistant_content.add_theme_constant_override("separation", 8)
-	assistant_panel.add_child(assistant_content)
+	var heading := Label3D.new()
+	heading.name = "SYSTEMGuideHeading3D"
+	heading.text = "SYSTEM  •  المرشدون"
+	heading.position = Vector3(0, 0.475, -0.025)
+	heading.font_size = 15
+	heading.pixel_size = 0.0017
+	heading.modulate = Color(0.94, 0.77, 0.43)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_assistant_root.add_child(heading)
 
-	var header := HBoxContainer.new()
-	header.name = "AssistantHeader"
-	assistant_content.add_child(header)
-	var heading := Label.new()
-	heading.text = "SYSTEM  |  المساعدون"
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_theme_color_override("font_color", Color(0.94, 0.79, 0.48))
-	heading.add_theme_font_size_override("font_size", 17)
-	header.add_child(heading)
-	var collapse_button := Button.new()
-	collapse_button.name = "AssistantCollapseButton"
-	collapse_button.text = "تصغير"
-	collapse_button.custom_minimum_size = Vector2(64, 38)
-	collapse_button.pressed.connect(_toggle_minimized)
-	header.add_child(collapse_button)
+	_miyar_model = _create_guide_model({
+		"name": "ميار",
+		"character_id": "mayar",
+		"gender": "female",
+		"age": 32,
+		"age_group": "adult",
+		"job": "hunter",
+		"world_id": "modern",
+		"body_type": "athletic",
+		"height_type": "average",
+		"hair_style": "long",
+		"hair_color": "black",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "balanced"
+	}, Vector3(-0.53, 0.055, -0.085), "MayarGuide3D", 1)
+	_adam_model = _create_guide_model({
+		"name": "آدم",
+		"character_id": "adam",
+		"gender": "male",
+		"age": 34,
+		"age_group": "adult",
+		"job": "power_tower",
+		"world_id": "modern",
+		"body_type": "muscular",
+		"height_type": "tall",
+		"hair_style": "short",
+		"hair_color": "black",
+		"facial_hair": "short_beard",
+		"skin_tone": "olive",
+		"eye_color": "brown",
+		"face_shape": "balanced"
+	}, Vector3(0.53, 0.055, -0.085), "AdamGuide3D", 0)
 
-	var buttons := HBoxContainer.new()
-	buttons.name = "AssistantButtons"
-	assistant_content.add_child(buttons)
-	miyar_button = Button.new()
-	miyar_button.name = "MiyarAssistantButton"
-	miyar_button.text = "ميار  |  نقابة الصيادين"
-	miyar_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	miyar_button.custom_minimum_size = Vector2(0, 44)
-	buttons.add_child(miyar_button)
-	miyar_button.pressed.connect(func() -> void:
-		_show_welcome("miyar")
-	)
-	adam_button = Button.new()
-	adam_button.name = "AdamAssistantButton"
-	adam_button.text = "آدم  |  برج القوة"
-	adam_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	adam_button.custom_minimum_size = Vector2(0, 44)
-	buttons.add_child(adam_button)
-	adam_button.pressed.connect(func() -> void:
-		_show_welcome("adam")
-	)
+	_miyar_button = _make_button(_assistant_root, "MiyarAssistantButton", "ميار  |  نقابة الصيادين", Vector3(-0.51, -0.145, -0.09), Vector2(0.92, 0.14), func(): _show_welcome("miyar"))
+	_adam_button = _make_button(_assistant_root, "AdamAssistantButton", "آدم  |  برج القوة", Vector3(0.51, -0.145, -0.09), Vector2(0.92, 0.14), func(): _show_welcome("adam"))
+	_primary_button = _make_button(_assistant_root, "AssistantPrimaryAction", "شرح النظام", Vector3(-0.51, -0.325, -0.09), Vector2(0.92, 0.13), func(): _show_topic("primary"))
+	_secondary_button = _make_button(_assistant_root, "AssistantSecondaryAction", "المهام والمكافآت", Vector3(0.51, -0.325, -0.09), Vector2(0.92, 0.13), func(): _show_topic("secondary"))
 
-	detail_label = Label.new()
-	detail_label.name = "AssistantRole"
-	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail_label.add_theme_color_override("font_color", Color(0.88, 0.82, 0.68))
-	assistant_content.add_child(detail_label)
+	_dialogue_label = Label3D.new()
+	_dialogue_label.name = "AssistantDialogue3D"
+	_dialogue_label.position = Vector3(0, -0.465, -0.10)
+	_dialogue_label.font_size = 10
+	_dialogue_label.pixel_size = 0.0016
+	_dialogue_label.modulate = Color(0.92, 0.94, 0.98)
+	_dialogue_label.width = 1.82
+	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_assistant_root.add_child(_dialogue_label)
 
-	dialogue_label = Label.new()
-	dialogue_label.name = "AssistantDialogue"
-	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_label.custom_minimum_size = Vector2(0.0, 66.0)
-	dialogue_label.add_theme_color_override("font_color", Color(0.96, 0.96, 0.96))
-	assistant_content.add_child(dialogue_label)
+	_models_initialized = is_instance_valid(_miyar_model) and is_instance_valid(_adam_model)
+	_show_welcome(selected_assistant)
+	print("SYSTEM 3D guides: Mayar and Adam preview nodes created. Both remain UI-only guides.")
 
-	var quick_actions := HBoxContainer.new()
-	quick_actions.name = "AssistantQuickActions"
-	assistant_content.add_child(quick_actions)
-	var primary_action := Button.new()
-	primary_action.name = "AssistantPrimaryAction"
-	primary_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	primary_action.custom_minimum_size = Vector2(0, 42)
-	quick_actions.add_child(primary_action)
-	var secondary_action := Button.new()
-	secondary_action.name = "AssistantSecondaryAction"
-	secondary_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	secondary_action.custom_minimum_size = Vector2(0, 42)
-	quick_actions.add_child(secondary_action)
-	primary_action.pressed.connect(func() -> void:
-		_show_topic("primary")
-	)
-	secondary_action.pressed.connect(func() -> void:
-		_show_topic("secondary")
-	)
+
+func _create_guide_model(profile: Dictionary, at: Vector3, node_name: String, palette_index: int) -> Node3D:
+	var character := CHARACTER_MODEL_SCRIPT.new() as Node3D
+	if character == null:
+		push_error("SYSTEM 3D guides: character model could not be created: " + node_name)
+		return null
+	character.name = node_name
+	character.position = at
+	character.scale = Vector3.ONE * 0.22
+	_assistant_root.add_child(character)
+	character.call("configure", profile, palette_index)
+	if character.has_method("set_activity"):
+		character.call("set_activity", "present")
+	if character.has_method("get_character_status"):
+		var status: Dictionary = character.call("get_character_status")
+		print("SYSTEM 3D guide status [", node_name, "]: ", status)
+		if int(status.get("bone_count", 0)) != 163 or not bool(status.get("rig_validation_passed", false)):
+			push_warning("SYSTEM 3D guide is visible only if its imported 163-bone source loads successfully: " + node_name)
+	return character
+
+
+func _plate(parent: Node3D, size: Vector3, color: Color, at: Vector3) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.35
+	node.material_override = material
+	parent.add_child(node)
+
+
+func _make_button(parent: Node3D, node_name: String, value: String, at: Vector3, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	button.name = node_name
+	button.position = at
+	button.input_ray_pickable = true
+	parent.add_child(button)
+	var collision := CollisionShape3D.new()
+	collision.name = "TouchTarget3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	_plate(button, Vector3(size.x, size.y, 0.018), Color(0.10, 0.15, 0.22, 0.98), Vector3.ZERO)
+	var label := Label3D.new()
+	label.text = value
+	label.font_size = 11
+	label.pixel_size = 0.0017
+	label.position = Vector3(0, 0, -0.014)
+	label.modulate = Color(0.95, 0.94, 0.88)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_child(label)
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call()
+		elif event is InputEventScreenTouch and event.pressed:
+			action.call())
+	return button
 
 
 func _show_welcome(assistant_id: String) -> void:
 	selected_assistant = assistant_id
-	if not is_instance_valid(dialogue_label):
+	if not is_instance_valid(_dialogue_label):
 		return
-	var primary := assistant_content.find_child("AssistantPrimaryAction", true, false) as Button
-	var secondary := assistant_content.find_child("AssistantSecondaryAction", true, false) as Button
 	if assistant_id == "miyar":
-		detail_label.text = "قائدة نقابة الصيادين  •  استقبال الصيادين والمهام والمكافآت"
-		dialogue_label.text = "ميار: أهلاً بك. أنا دليلتك في نقابة الصيادين. أشرح لك التسجيل والرتب والمهام والجوائز، وأرشدك إلى بداية الاختبار."
-		if is_instance_valid(primary):
-			primary.text = "شرح النقابة"
-		if is_instance_valid(secondary):
-			secondary.text = "الاختبار والمهام"
-		_set_selected_button(miyar_button, adam_button)
+		_dialogue_label.text = "ميار: أهلاً بك. أنا قائدة نقابة الصيادين؛ أشرح التسجيل والرتب والاختبارات والمهام."
+		_set_button_text(_primary_button, "شرح النقابة")
+		_set_button_text(_secondary_button, "الاختبار والمهام")
 	else:
-		detail_label.text = "قائد برج القوة  •  الطوابق والتحديات والرتب والجوائز"
-		dialogue_label.text = "آدم: أهلاً بك. أشرح لك برج القوة المستقل ذي 200 طابق، ونظام الرتب والتحديات ومكافآت الانتصار."
-		if is_instance_valid(primary):
-			primary.text = "شرح البرج"
-		if is_instance_valid(secondary):
-			secondary.text = "الرتب والمكافآت"
-		_set_selected_button(adam_button, miyar_button)
+		_dialogue_label.text = "آدم: أهلاً بك. أنا قائد برج القوة؛ أشرح الطوابق والتحديات والرتب ومكافآت الانتصار."
+		_set_button_text(_primary_button, "شرح البرج")
+		_set_button_text(_secondary_button, "الرتب والمكافآت")
 
 
 func _show_topic(topic: String) -> void:
+	if not is_instance_valid(_dialogue_label):
+		return
 	if selected_assistant == "miyar":
 		if topic == "primary":
-			dialogue_label.text = "ميار: نقابة الصيادين تستقبل طلبات الانضمام، وتعرض الرتب والتوجيهات والمهام. ابدأ من ردهة النقابة واتبع تعليمات التسجيل."
+			_dialogue_label.text = "ميار: نقابة الصيادين تستقبل طلبات الانضمام وتعرض الرتب والتوجيهات والمهام. ابدأ من ردهة النقابة."
 		else:
-			dialogue_label.text = "ميار: اختبار الصيادين يقودك عبر نفق المنافسة المتصل. راجع تجهيزاتك وتعليمات المرشد قبل بدء التحدي."
+			_dialogue_label.text = "ميار: راجع تجهيزاتك وتعليمات المرشد قبل دخول اختبار الصيادين ومراحل نفق المنافسة."
 	else:
 		if topic == "primary":
-			dialogue_label.text = "آدم: برج القوة منشأة مستقلة عن أبراج بغداد، ويتكون من 200 طابق وساحات تحدٍّ ومرافق للمشاركين."
+			_dialogue_label.text = "آدم: برج القوة منشأة مستقلة من 200 طابق، تضم ساحات تحدٍّ ومرافق للمشاركين."
 		else:
-			dialogue_label.text = "آدم: تبدأ الرتب من F وتتدرج حتى SSS. راجع شروط الطابق ومكافآته قبل دخول التحدي."
+			_dialogue_label.text = "آدم: تبدأ الرتب من F وتتدرج حتى SSS. راجع شروط الطابق ومكافآته قبل التحدي."
 
 
-func _set_selected_button(active: Button, inactive: Button) -> void:
-	if is_instance_valid(active):
-		active.disabled = true
-	if is_instance_valid(inactive):
-		inactive.disabled = false
-
-
-func _toggle_minimized() -> void:
-	minimized = not minimized
-	if is_instance_valid(assistant_content):
-		for child in assistant_content.get_children():
-			if child.name != "AssistantHeader":
-				child.visible = not minimized
-	var collapse := assistant_root.find_child("AssistantCollapseButton", true, false) as Button
-	if is_instance_valid(collapse):
-		collapse.text = "فتح" if minimized else "تصغير"
+func _set_button_text(button: Area3D, value: String) -> void:
+	if not is_instance_valid(button):
+		return
+	var label := button.get_node_or_null("Label3D") as Label3D
+	if is_instance_valid(label):
+		label.text = value
