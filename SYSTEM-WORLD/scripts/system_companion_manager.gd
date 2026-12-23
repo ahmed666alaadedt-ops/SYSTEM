@@ -137,6 +137,9 @@ func _create_guide_model(profile: Dictionary, at: Vector3, node_name: String, pa
 	character.scale = Vector3.ONE * 0.22
 	_assistant_root.add_child(character)
 	character.call("configure", profile, palette_index)
+	# configure() assigns a generic NPC node name; restore the stable guide
+	# identifiers used by the 3D UI and runtime validator after configuration.
+	character.name = node_name
 	if character.has_method("set_activity"):
 		character.call("set_activity", "present")
 	if character.has_method("get_character_status"):
