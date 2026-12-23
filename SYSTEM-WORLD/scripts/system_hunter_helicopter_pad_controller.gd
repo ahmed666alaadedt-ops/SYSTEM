@@ -13,12 +13,15 @@ var aircraft: Node3D
 var aircraft_body: MeshInstance3D
 var main_rotor: Node3D
 var tail_rotor: Node3D
-var hud: CanvasLayer
-var status_label: Label
-var interact_button: Button
-var emergency_landing_button: Button
+var hud: Node3D
+var status_label: Label3D
+var interact_button: Area3D
+var emergency_landing_button: Area3D
 var emergency_landing_active := false
 var control_buttons: Dictionary = {}
+var _camera: Camera3D
+var _hud_built := false
+var _hud_camera_attached := false
 var pressed_controls: Dictionary = {}
 var pilot_active := false
 var player_physics_was_enabled := true
@@ -36,6 +39,9 @@ func _ready() -> void:
 	_create_touch_hud()
 
 func _process(delta: float) -> void:
+	if not _hud_built:
+		_create_touch_hud()
+	_sync_hud_to_camera()
 	if not is_instance_valid(player):
 		var players := get_tree().get_nodes_in_group("system_player")
 		if not players.is_empty():
@@ -94,48 +100,181 @@ func _create_parked_helicopter() -> void:
 	aircraft.set_meta("system_owner_tower_id", "hunter_association_tower_baghdad")
 
 func _create_touch_hud() -> void:
-	hud = CanvasLayer.new()
+	if _hud_built:
+		return
+	_camera = get_viewport().get_camera_3d()
+	hud = Node3D.new()
 	hud.name = "HunterHelicopterTouchHUD"
+	hud.top_level = true
 	add_child(hud)
-	status_label = Label.new()
-	status_label.position = Vector2(18.0, 18.0)
-	status_label.add_theme_font_size_override("font_size", 18)
+	if is_instance_valid(_camera):
+		hud.global_transform = _camera.global_transform
+	else:
+		hud.global_transform = global_transform
+	var status_position := _screen_to_hud_plane(Vector2(0.50, 0.08))
+	status_label = Label3D.new()
+	status_label.name = "HelicopterStatus3D"
+	status_label.position = Vector3(status_position.x, status_position.y, -1.55)
+	status_label.set_meta("hud_normalized_position", Vector2(0.50, 0.08))
+	status_label.font_size = 15
+	status_label.pixel_size = 0.0017
+	status_label.width = 1.45
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.modulate = Color(0.94, 0.90, 0.72)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.text = "Hunter Association — Helicopter Pad"
 	hud.add_child(status_label)
-	interact_button = Button.new()
-	interact_button.text = "Enter Helicopter"
-	interact_button.position = Vector2(18.0, 58.0)
-	interact_button.size = Vector2(210.0, 54.0)
+
+	interact_button = _make_helicopter_button("Enter Helicopter", Vector2(0.18, 0.20), Vector2(0.58, 0.12), _toggle_pilot)
+	interact_button.name = "EnterHelicopter3D"
 	interact_button.visible = false
-	interact_button.pressed.connect(_toggle_pilot)
-	hud.add_child(interact_button)
-	emergency_landing_button = Button.new()
-	emergency_landing_button.text = "Emergency Landing"
-	emergency_landing_button.position = Vector2(18.0, 120.0)
-	emergency_landing_button.size = Vector2(210.0, 54.0)
+	emergency_landing_button = _make_helicopter_button("Emergency Landing", Vector2(0.18, 0.32), Vector2(0.58, 0.12), _begin_emergency_landing)
+	emergency_landing_button.name = "EmergencyLanding3D"
 	emergency_landing_button.visible = false
-	emergency_landing_button.pressed.connect(_begin_emergency_landing)
-	hud.add_child(emergency_landing_button)
-	_add_hold_button("forward", "Forward", Vector2(-220.0, -150.0), Vector2(100.0, 54.0))
-	_add_hold_button("back", "Back", Vector2(-220.0, -88.0), Vector2(100.0, 54.0))
-	_add_hold_button("left", "Left", Vector2(-326.0, -88.0), Vector2(100.0, 54.0))
-	_add_hold_button("right", "Right", Vector2(-114.0, -88.0), Vector2(100.0, 54.0))
-	_add_hold_button("up", "Ascend", Vector2(-326.0, -150.0), Vector2(100.0, 54.0))
-	_add_hold_button("down", "Descend", Vector2(-114.0, -150.0), Vector2(100.0, 54.0))
+
+	_add_hold_button("forward", "Forward", Vector2(0.83, 0.67))
+	_add_hold_button("back", "Back", Vector2(0.83, 0.84))
+	_add_hold_button("left", "Left", Vector2(0.72, 0.84))
+	_add_hold_button("right", "Right", Vector2(0.94, 0.84))
+	_add_hold_button("up", "Ascend", Vector2(0.72, 0.67))
+	_add_hold_button("down", "Descend", Vector2(0.94, 0.67))
 	for key in control_buttons:
 		control_buttons[key].visible = false
+	_hud_built = true
+	_sync_hud_to_camera()
 
-func _add_hold_button(key: String, caption: String, offset: Vector2, size: Vector2) -> void:
-	var button := Button.new()
-	button.name = "Heli_" + key
-	button.text = caption
-	button.size = size
-	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	button.position = offset
-	button.button_down.connect(func() -> void: _set_control(key, true))
-	button.button_up.connect(func() -> void: _set_control(key, false))
+
+func _sync_hud_to_camera() -> void:
+	if not _hud_built or not is_instance_valid(hud):
+		return
+	if not is_instance_valid(_camera):
+		_camera = get_viewport().get_camera_3d()
+	if is_instance_valid(_camera):
+		hud.global_transform = _camera.global_transform
+		if not _hud_camera_attached:
+			_layout_hud_controls()
+			_hud_camera_attached = true
+
+
+func _layout_hud_controls() -> void:
+	if not is_instance_valid(_camera):
+		return
+	if is_instance_valid(status_label):
+		var status_point := _screen_to_hud_plane(Vector2(0.50, 0.08))
+		status_label.position = Vector3(status_point.x, status_point.y, -1.55)
+	if is_instance_valid(interact_button):
+		var interact_point := _screen_to_hud_plane(Vector2(0.18, 0.20))
+		interact_button.position = Vector3(interact_point.x, interact_point.y, -1.55)
+	if is_instance_valid(emergency_landing_button):
+		var emergency_point := _screen_to_hud_plane(Vector2(0.18, 0.32))
+		emergency_landing_button.position = Vector3(emergency_point.x, emergency_point.y, -1.55)
+	for key in control_buttons:
+		var button: Area3D = control_buttons[key]
+		var normalized: Vector2 = button.get_meta("hud_normalized_position", Vector2(0.83, 0.67))
+		var point := _screen_to_hud_plane(normalized)
+		button.position = Vector3(point.x, point.y, -1.55)
+
+
+func _screen_to_hud_plane(normalized: Vector2) -> Vector2:
+	if is_instance_valid(_camera):
+		var viewport_size := get_viewport().get_visible_rect().size
+		var screen_point := Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y)
+		var world_point := _camera.project_position(screen_point, 1.55)
+		var local_point := _camera.to_local(world_point)
+		return Vector2(local_point.x, local_point.y)
+	return Vector2((normalized.x - 0.5) * 2.3, (0.5 - normalized.y) * 1.35)
+
+
+func _make_helicopter_button(caption: String, normalized: Vector2, size: Vector2, action: Callable) -> Area3D:
+	var button := Area3D.new()
+	var point := _screen_to_hud_plane(normalized)
+	button.position = Vector3(point.x, point.y, -1.55)
+	button.set_meta("hud_normalized_position", normalized)
+	button.input_ray_pickable = true
+	button.input_capture_on_drag = true
 	hud.add_child(button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(size.x, size.y, 0.018)
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.08, 0.16, 0.24, 0.94)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	visual.material_override = material
+	button.add_child(visual)
+	var label := Label3D.new()
+	label.name = "Text"
+	label.text = caption
+	label.font_size = 12
+	label.pixel_size = 0.0016
+	label.position = Vector3(0, 0, -0.014)
+	label.modulate = Color(0.94, 0.96, 0.99)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_child(label)
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventScreenTouch and event.pressed:
+			action.call()
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			action.call())
+	return button
+
+
+func _set_helicopter_button_text(button: Area3D, value: String) -> void:
+	if not is_instance_valid(button):
+		return
+	var label := button.get_node_or_null("Text") as Label3D
+	if label != null:
+		label.text = value
+
+
+func _add_hold_button(key: String, caption: String, normalized: Vector2) -> void:
+	var button := Area3D.new()
+	button.name = "Helicopter_" + key + "_3D"
+	var point := _screen_to_hud_plane(normalized)
+	button.position = Vector3(point.x, point.y, -1.55)
+	button.set_meta("hud_normalized_position", normalized)
+	button.input_ray_pickable = true
+	button.input_capture_on_drag = true
+	hud.add_child(button)
+	var size := Vector2(0.20, 0.12)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x, size.y, 0.10)
+	collision.shape = shape
+	button.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(size.x, size.y, 0.018)
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.10, 0.20, 0.30, 0.88)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	visual.material_override = material
+	button.add_child(visual)
+	var label := Label3D.new()
+	label.text = caption
+	label.font_size = 11
+	label.pixel_size = 0.0015
+	label.position = Vector3(0, 0, -0.014)
+	label.modulate = Color.WHITE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	button.add_child(label)
+	button.input_event.connect(func(_cam: Node, event: InputEvent, _pos: Vector3, _normal: Vector3, _idx: int):
+		if event is InputEventScreenTouch:
+			_set_control(key, event.pressed)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			_set_control(key, event.pressed))
 	control_buttons[key] = button
+
 
 func _set_control(key: String, active: bool) -> void:
 	pressed_controls[key] = active
@@ -150,9 +289,9 @@ func _update_proximity() -> void:
 	var distance := player.global_position.distance_to(interaction_anchor)
 	interact_button.visible = distance <= APPROACH_DISTANCE
 	if interact_button.visible:
-		interact_button.text = "Enter Helicopter" if landed else "Helicopter unavailable"
+		_set_helicopter_button_text(interact_button, "Enter Helicopter" if landed else "Helicopter unavailable")
 		if not _can_pilot():
-			interact_button.text = "Senior Association Staff / S-Rank+ Hunter Required"
+			_set_helicopter_button_text(interact_button, "Senior Staff / S-Rank+ Required")
 	status_label.text = "Hunter Association — Helicopter Pad" if distance <= APPROACH_DISTANCE else ""
 
 func _toggle_pilot() -> void:
@@ -177,7 +316,7 @@ func _enter_aircraft() -> void:
 	player.set_meta("system_helicopter_piloting", true)
 	player.visible = false
 	player.set_physics_process(false)
-	interact_button.text = "Exit Helicopter"
+	_set_helicopter_button_text(interact_button, "Exit Helicopter")
 	interact_button.visible = true
 	emergency_landing_button.visible = true
 	for key in control_buttons:
@@ -203,7 +342,7 @@ func _exit_aircraft() -> void:
 	_save_parked_state()
 	for key in control_buttons:
 		control_buttons[key].visible = false
-	interact_button.text = "Enter Helicopter"
+	_set_helicopter_button_text(interact_button, "Enter Helicopter")
 	status_label.text = "Helicopter parked at Hunter Association"
 
 func _begin_emergency_landing() -> void:

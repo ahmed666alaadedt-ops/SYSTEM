@@ -1,5 +1,4 @@
-
-extends CanvasLayer
+extends Node3D
 class_name MobileControls
 
 signal movement_changed(direction: Vector2)
@@ -8,609 +7,243 @@ signal look_changed(delta: Vector2)
 signal camera_toggle_pressed
 signal interact_pressed
 signal flight_vertical_changed(value: float)
-
-# Combat input signals — ready for the combat system connection.
 signal attack_pressed
 signal skill_one_pressed
 signal skill_two_pressed
 signal dodge_pressed
 
-
-class TouchOverlay extends Control:
-
-	signal movement_changed(direction: Vector2)
-	signal jump_pressed
-	signal look_changed(delta: Vector2)
-	signal camera_toggle_pressed
-	signal interact_pressed
-	signal flight_vertical_changed(value: float)
-
-	signal attack_pressed
-	signal skill_one_pressed
-	signal skill_two_pressed
-	signal dodge_pressed
-
-	var joystick_touch := -1
-	var joystick_direction := Vector2.ZERO
-	var joystick_center := Vector2.ZERO
-	var joystick_radius := 70.0
-
-	var jump_center := Vector2.ZERO
-	var jump_radius := 40.0
-
-	var attack_center := Vector2.ZERO
-	var attack_radius := 52.0
-
-	var skill_one_center := Vector2.ZERO
-	var skill_two_center := Vector2.ZERO
-	var skill_radius := 43.0
-
-	var dodge_center := Vector2.ZERO
-	var dodge_radius := 40.0
-
-	var interact_center := Vector2.ZERO
-	var interact_radius := 38.0
-
-	var view_center := Vector2.ZERO
-	var view_radius := 37.0
-
-	var flight_up_center := Vector2.ZERO
-	var flight_down_center := Vector2.ZERO
-	var flight_button_radius := 32.0
-
-	var flight_touch := -1
-	var flight_value := 0.0
-	var look_touch := -1
-
-	var ui_scale := 1.0
-
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_update_layout()
-
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			_update_layout()
-			queue_redraw()
-
-
-	func _update_layout() -> void:
-		if size.x <= 0.0 or size.y <= 0.0:
-			return
-
-		# Responsive scale for different landscape screens.
-		ui_scale = clampf(
-			minf(size.x / 1280.0, size.y / 720.0),
-			0.72,
-			1.15
-		)
-
-		# LEFT SIDE: movement joystick.
-		joystick_radius = 70.0 * ui_scale
-		joystick_center = Vector2(
-			115.0 * ui_scale,
-			size.y - 125.0 * ui_scale
-		)
-
-		# RIGHT SIDE: combat controls.
-		attack_radius = 52.0 * ui_scale
-		attack_center = Vector2(
-			size.x - 105.0 * ui_scale,
-			size.y - 120.0 * ui_scale
-		)
-
-		skill_radius = 43.0 * ui_scale
-		skill_one_center = Vector2(
-			size.x - 230.0 * ui_scale,
-			size.y - 205.0 * ui_scale
-		)
-		skill_two_center = Vector2(
-			size.x - 115.0 * ui_scale,
-			size.y - 285.0 * ui_scale
-		)
-
-		dodge_radius = 40.0 * ui_scale
-		dodge_center = Vector2(
-			size.x - 245.0 * ui_scale,
-			size.y - 95.0 * ui_scale
-		)
-
-		jump_radius = 40.0 * ui_scale
-		jump_center = Vector2(
-			size.x - 365.0 * ui_scale,
-			size.y - 100.0 * ui_scale
-		)
-
-		interact_radius = 38.0 * ui_scale
-		interact_center = Vector2(
-			size.x - 365.0 * ui_scale,
-			size.y - 205.0 * ui_scale
-		)
-
-		# CAMERA AND FLIGHT CONTROLS.
-		view_radius = 37.0 * ui_scale
-		view_center = Vector2(
-			size.x - 105.0 * ui_scale,
-			90.0 * ui_scale
-		)
-
-		flight_button_radius = 32.0 * ui_scale
-		flight_up_center = Vector2(
-			size.x - 215.0 * ui_scale,
-			90.0 * ui_scale
-		)
-		flight_down_center = Vector2(
-			size.x - 300.0 * ui_scale,
-			90.0 * ui_scale
-		)
-
-
-	func _draw() -> void:
-		# Movement joystick.
-		_draw_action_button(
-			joystick_center,
-			joystick_radius,
-			Color(0.20, 0.45, 0.75),
-			"",
-			"joystick"
-		)
-
-		draw_circle(
-			joystick_center + joystick_direction * 32.0 * ui_scale,
-			27.0 * ui_scale,
-			Color(0.35, 0.75, 1.0, 0.85)
-		)
-
-		# Main attack.
-		_draw_action_button(
-			attack_center,
-			attack_radius,
-			Color(0.85, 0.25, 0.18),
-			"ATK",
-			"sword"
-		)
-
-		# Combat skills.
-		_draw_action_button(
-			skill_one_center,
-			skill_radius,
-			Color(0.15, 0.65, 0.85),
-			"SKILL",
-			"burst"
-		)
-
-		_draw_action_button(
-			skill_two_center,
-			skill_radius,
-			Color(0.48, 0.30, 0.85),
-			"SKILL",
-			"magic"
-		)
-
-		# Dodge and jump.
-		_draw_action_button(
-			dodge_center,
-			dodge_radius,
-			Color(0.18, 0.65, 0.55),
-			"DODGE",
-			"dodge"
-		)
-
-		_draw_action_button(
-			jump_center,
-			jump_radius,
-			Color(0.20, 0.55, 0.90),
-			"JUMP",
-			"jump"
-		)
-
-		# Interaction.
-		_draw_action_button(
-			interact_center,
-			interact_radius,
-			Color(0.80, 0.52, 0.16),
-			"USE",
-			"interact"
-		)
-
-		# Camera view.
-		_draw_action_button(
-			view_center,
-			view_radius,
-			Color(0.35, 0.45, 0.72),
-			"VIEW",
-			"camera"
-		)
-
-		# Flight controls.
-		_draw_action_button(
-			flight_up_center,
-			flight_button_radius,
-			Color(0.10, 0.65, 0.85),
-			"UP",
-			"up"
-		)
-
-		_draw_action_button(
-			flight_down_center,
-			flight_button_radius,
-			Color(0.25, 0.38, 0.70),
-			"DOWN",
-			"down"
-		)
-
-
-	func _draw_action_button(
-		center: Vector2,
-		radius: float,
-		tint: Color,
-		label: String,
-		icon_type: String
-	) -> void:
-		draw_circle(
-			center,
-			radius,
-			Color(tint.r, tint.g, tint.b, 0.38)
-		)
-
-		draw_arc(
-			center,
-			radius,
-			0.0,
-			TAU,
-			48,
-			Color(0.65, 0.88, 1.0, 0.9),
-			2.0 * ui_scale,
-			true
-		)
-
-		var icon_center := center - Vector2(
-			0,
-			8.0 * ui_scale if not label.is_empty() else 0
-		)
-
-		_draw_icon(icon_center, radius, icon_type)
-
-		if not label.is_empty():
-			draw_string(
-				ThemeDB.fallback_font,
-				center + Vector2(-radius * 0.55, radius * 0.62),
-				label,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				radius * 1.1,
-				int(11.0 * ui_scale),
-				Color.WHITE
-			)
-
-
-	func _draw_icon(
-		center: Vector2,
-		radius: float,
-		icon_type: String
-	) -> void:
-		var s := radius / 50.0
-		var white := Color(1.0, 1.0, 1.0, 0.96)
-		var width := 3.0 * ui_scale
-
-		match icon_type:
-
-			"sword":
-				draw_line(
-					center + Vector2(-17, 15) * s,
-					center + Vector2(16, -18) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(-13, -17) * s,
-					center + Vector2(17, 14) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(-21, 10) * s,
-					center + Vector2(-9, 22) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(9, 10) * s,
-					center + Vector2(21, -2) * s,
-					white,
-					width,
-					true
-				)
-
-			"burst", "magic":
-				for i in range(8):
-					var angle := TAU * float(i) / 8.0
-					var direction := Vector2(
-						cos(angle),
-						sin(angle)
-					)
-					draw_line(
-						center + direction * 5.0 * s,
-						center + direction * 23.0 * s,
-						white,
-						width,
-						true
-					)
-				draw_circle(center, 5.0 * s, white)
-
-			"dodge":
-				draw_line(
-					center + Vector2(-20, 0) * s,
-					center + Vector2(16, 0) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(5, -12) * s,
-					center + Vector2(18, 0) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(5, 12) * s,
-					center + Vector2(18, 0) * s,
-					white,
-					width,
-					true
-				)
-
-			"jump", "up":
-				draw_line(
-					center + Vector2(0, 19) * s,
-					center + Vector2(0, -18) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(-13, -5) * s,
-					center + Vector2(0, -19) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(13, -5) * s,
-					center + Vector2(0, -19) * s,
-					white,
-					width,
-					true
-				)
-
-			"down":
-				draw_line(
-					center + Vector2(0, -18) * s,
-					center + Vector2(0, 19) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(-13, 5) * s,
-					center + Vector2(0, 19) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(13, 5) * s,
-					center + Vector2(0, 19) * s,
-					white,
-					width,
-					true
-				)
-
-			"camera":
-				draw_arc(
-					center,
-					13.0 * s,
-					0,
-					TAU,
-					32,
-					white,
-					width,
-					true
-				)
-				draw_circle(
-					center,
-					5.0 * s,
-					white
-				)
-
-			"interact":
-				draw_arc(
-					center,
-					15.0 * s,
-					0,
-					TAU,
-					32,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(-10, 0) * s,
-					center + Vector2(10, 0) * s,
-					white,
-					width,
-					true
-				)
-				draw_line(
-					center + Vector2(0, -10) * s,
-					center + Vector2(0, 10) * s,
-					white,
-					width,
-					true
-				)
-
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventScreenTouch:
-			if event.pressed:
-				_handle_touch_pressed(event)
-			else:
-				_handle_touch_released(event)
-
-		elif event is InputEventScreenDrag:
-			if event.index == joystick_touch:
-				_update_joystick(event.position)
-
-			elif event.index == look_touch:
-				look_changed.emit(event.relative)
-
-
-	func _handle_touch_pressed(event: InputEventScreenTouch) -> void:
-		var p := event.position
-
-		if p.distance_to(view_center) <= view_radius * 1.45:
-			camera_toggle_pressed.emit()
-			return
-
-		if p.distance_to(interact_center) <= interact_radius * 1.45:
-			interact_pressed.emit()
-			return
-
-		if p.distance_to(flight_up_center) <= flight_button_radius * 1.45:
-			if flight_touch == -1:
-				flight_touch = event.index
-				flight_value = 1.0
-				flight_vertical_changed.emit(flight_value)
-			return
-
-		if p.distance_to(flight_down_center) <= flight_button_radius * 1.45:
-			if flight_touch == -1:
-				flight_touch = event.index
-				flight_value = -1.0
-				flight_vertical_changed.emit(flight_value)
-			return
-
-		if p.distance_to(attack_center) <= attack_radius * 1.4:
-			attack_pressed.emit()
-			return
-
-		if p.distance_to(skill_one_center) <= skill_radius * 1.4:
-			skill_one_pressed.emit()
-			return
-
-		if p.distance_to(skill_two_center) <= skill_radius * 1.4:
-			skill_two_pressed.emit()
-			return
-
-		if p.distance_to(dodge_center) <= dodge_radius * 1.4:
-			dodge_pressed.emit()
-			return
-
-		if p.distance_to(jump_center) <= jump_radius * 1.4:
-			jump_pressed.emit()
-			return
-
-		if p.distance_to(joystick_center) <= joystick_radius * 1.8:
-			if joystick_touch == -1:
-				joystick_touch = event.index
-				_update_joystick(p)
-			return
-
-		# Remaining right-side touch area controls camera look.
-		if p.x > size.x * 0.42 and look_touch == -1:
-			look_touch = event.index
-
-
-	func _handle_touch_released(event: InputEventScreenTouch) -> void:
-		if event.index == joystick_touch:
-			joystick_touch = -1
-			joystick_direction = Vector2.ZERO
-			movement_changed.emit(Vector2.ZERO)
-			queue_redraw()
-
-		if event.index == look_touch:
-			look_touch = -1
-
-		if event.index == flight_touch:
-			flight_touch = -1
-			flight_value = 0.0
-			flight_vertical_changed.emit(0.0)
-
-
-	func _update_joystick(position: Vector2) -> void:
-		var offset := position - joystick_center
-
-		joystick_direction = (
-			offset.limit_length(joystick_radius) / joystick_radius
-		)
-
-		movement_changed.emit(joystick_direction)
-		queue_redraw()
-
-
-var screen_control: TouchOverlay
-
+const CONTROL_DEPTH := 1.55
+const JOYSTICK_RADIUS := 0.245
+const BUTTON_RADIUS := 0.105
+
+var _camera: Camera3D
+var _spatial_root: Node3D
+var _joystick_node: Node3D
+var _joystick_knob: Node3D
+var _button_nodes: Dictionary = {}
+var _button_centers: Dictionary = {}
+var _button_layout: Dictionary = {}
+var _button_radii: Dictionary = {}
+var _joystick_center := Vector2.ZERO
+var _joystick_touch := -1
+var _look_touch := -1
+var _flight_touch := -1
+var _flight_value := 0.0
+var _ui_scale := 1.0
+var _camera_wait_warning_emitted := false
 
 func _ready() -> void:
-	layer = 10
+	call_deferred("_build_spatial_controls")
 
-	screen_control = TouchOverlay.new()
-	add_child(screen_control)
+func _process(_delta: float) -> void:
+	# The gameplay camera can become current after this node enters the scene.
+	# Keep retrying until it exists instead of permanently losing the touch UI.
+	if not is_instance_valid(_spatial_root):
+		_build_spatial_controls()
 
-	screen_control.movement_changed.connect(_on_movement_changed)
-	screen_control.jump_pressed.connect(_on_jump_pressed)
-	screen_control.look_changed.connect(_on_look_changed)
-	screen_control.camera_toggle_pressed.connect(_on_camera_toggle_pressed)
-	screen_control.interact_pressed.connect(_on_interact_pressed)
-	screen_control.flight_vertical_changed.connect(_on_flight_vertical_changed)
+func _exit_tree() -> void:
+	if is_instance_valid(_spatial_root):
+		_spatial_root.queue_free()
 
-	screen_control.attack_pressed.connect(_on_attack_pressed)
-	screen_control.skill_one_pressed.connect(_on_skill_one_pressed)
-	screen_control.skill_two_pressed.connect(_on_skill_two_pressed)
-	screen_control.dodge_pressed.connect(_on_dodge_pressed)
+func _build_spatial_controls() -> void:
+	if is_instance_valid(_spatial_root):
+		return
+	_camera = get_viewport().get_camera_3d()
+	if not is_instance_valid(_camera):
+		if not _camera_wait_warning_emitted:
+			push_warning("SYSTEM: 3D mobile controls are waiting for the gameplay camera.")
+			_camera_wait_warning_emitted = true
+		return
+	_camera_wait_warning_emitted = false
 
+	_spatial_root = Node3D.new()
+	_spatial_root.name = "SYSTEMSpatialMobileControls"
+	_camera.add_child(_spatial_root)
 
-func _on_movement_changed(direction: Vector2) -> void:
-	movement_changed.emit(direction)
+	_build_joystick()
+	_add_action_button("attack", "ATK", Vector2(0.88, 0.80), Color(0.82, 0.20, 0.16))
+	_add_action_button("skill_one", "SKILL", Vector2(0.73, 0.66), Color(0.10, 0.48, 0.72))
+	_add_action_button("skill_two", "SKILL", Vector2(0.89, 0.59), Color(0.40, 0.25, 0.72))
+	_add_action_button("dodge", "DODGE", Vector2(0.72, 0.86), Color(0.12, 0.55, 0.43))
+	_add_action_button("jump", "JUMP", Vector2(0.58, 0.83), Color(0.12, 0.42, 0.78))
+	_add_action_button("interact", "USE", Vector2(0.58, 0.68), Color(0.72, 0.43, 0.12))
+	_add_action_button("camera", "VIEW", Vector2(0.91, 0.14), Color(0.28, 0.38, 0.65))
+	_add_action_button("flight_up", "UP", Vector2(0.81, 0.14), Color(0.08, 0.55, 0.72))
+	_add_action_button("flight_down", "DOWN", Vector2(0.70, 0.14), Color(0.20, 0.30, 0.60))
+	get_viewport().size_changed.connect(_layout_controls)
+	_layout_controls()
 
+func _screen_to_camera_plane(screen_point: Vector2) -> Vector2:
+	var world_point := _camera.project_position(screen_point, CONTROL_DEPTH)
+	var local_point := _camera.to_local(world_point)
+	return Vector2(local_point.x, local_point.y)
 
-func _on_jump_pressed() -> void:
-	jump_pressed.emit()
+func _layout_controls() -> void:
+	if not is_instance_valid(_camera) or not is_instance_valid(_spatial_root):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	_ui_scale = clampf(minf(viewport_size.x / 1280.0, viewport_size.y / 720.0), 0.72, 1.15)
+	_spatial_root.position = Vector3.ZERO
+	_joystick_center = _screen_to_camera_plane(Vector2(viewport_size.x * 0.15, viewport_size.y * 0.80))
+	_joystick_node.position = Vector3(_joystick_center.x, _joystick_center.y, -CONTROL_DEPTH)
+	for key in _button_nodes.keys():
+		var normalized: Vector2 = _button_layout[key]
+		var center := _screen_to_camera_plane(Vector2(viewport_size.x * normalized.x, viewport_size.y * normalized.y))
+		var node: Node3D = _button_nodes[key]
+		node.position = Vector3(center.x, center.y, -CONTROL_DEPTH)
+		node.scale = Vector3.ONE * _ui_scale
+		_button_centers[key] = center
+		_button_radii[key] = BUTTON_RADIUS * _ui_scale
+	_joystick_node.scale = Vector3.ONE * _ui_scale
 
+func _build_joystick() -> void:
+	_joystick_node = Node3D.new()
+	_joystick_node.name = "MovementJoystick3D"
+	_spatial_root.add_child(_joystick_node)
+	_add_disc(_joystick_node, JOYSTICK_RADIUS, Color(0.12, 0.30, 0.52, 0.48), 0.035)
+	_add_ring(_joystick_node, JOYSTICK_RADIUS, Color(0.55, 0.78, 1.0, 0.95))
+	_joystick_knob = Node3D.new()
+	_joystick_knob.name = "JoystickKnob3D"
+	_joystick_node.add_child(_joystick_knob)
+	_add_disc(_joystick_knob, JOYSTICK_RADIUS * 0.38, Color(0.30, 0.68, 0.98, 0.92), 0.045)
+	_add_ring(_joystick_knob, JOYSTICK_RADIUS * 0.38, Color(0.82, 0.94, 1.0, 1.0))
+	var target := Area3D.new()
+	target.name = "JoystickTouchTarget3D"
+	target.input_ray_pickable = false
+	var shape_node := CollisionShape3D.new()
+	shape_node.name = "JoystickCollisionShape3D"
+	var shape := SphereShape3D.new()
+	shape.radius = JOYSTICK_RADIUS
+	shape_node.shape = shape
+	target.add_child(shape_node)
+	_joystick_node.add_child(target)
 
-func _on_look_changed(delta: Vector2) -> void:
-	look_changed.emit(delta)
+func _add_action_button(key: String, label: String, normalized: Vector2, tint: Color) -> void:
+	var node := Node3D.new()
+	node.name = key.capitalize() + "Button3D"
+	_spatial_root.add_child(node)
+	_add_disc(node, BUTTON_RADIUS, Color(tint.r, tint.g, tint.b, 0.78), 0.035)
+	_add_ring(node, BUTTON_RADIUS, Color(0.72, 0.88, 1.0, 0.95))
+	var text := Label3D.new()
+	text.text = label
+	text.font_size = 12
+	text.pixel_size = 0.0016
+	text.modulate = Color.WHITE
+	text.position = Vector3(0, 0, 0.035)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	node.add_child(text)
+	var target := Area3D.new()
+	target.name = "TouchTarget3D"
+	target.input_ray_pickable = false
+	var collision := CollisionShape3D.new()
+	collision.name = "TouchCollisionShape3D"
+	var box := BoxShape3D.new()
+	box.size = Vector3(BUTTON_RADIUS * 2.4, BUTTON_RADIUS * 2.4, 0.10)
+	collision.shape = box
+	target.add_child(collision)
+	node.add_child(target)
+	_button_nodes[key] = node
+	_button_layout[key] = normalized
+	_button_radii[key] = BUTTON_RADIUS
 
+func _add_disc(parent: Node3D, radius: float, tint: Color, thickness: float) -> void:
+	var mesh_node := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = thickness
+	mesh.radial_segments = 40
+	mesh_node.mesh = mesh
+	mesh_node.rotation.x = PI * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh_node.material_override = material
+	parent.add_child(mesh_node)
 
-func _on_camera_toggle_pressed() -> void:
-	camera_toggle_pressed.emit()
+func _add_ring(parent: Node3D, radius: float, tint: Color) -> void:
+	var mesh_node := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = radius * 0.88
+	mesh.outer_radius = radius
+	mesh_node.mesh = mesh
+	mesh_node.rotation.x = PI * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh_node.material_override = material
+	parent.add_child(mesh_node)
 
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_camera) or not is_instance_valid(_spatial_root):
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_handle_touch_pressed(event)
+		else:
+			_handle_touch_released(event)
+	elif event is InputEventScreenDrag:
+		if event.index == _joystick_touch:
+			_update_joystick(event.position)
+		elif event.index == _look_touch:
+			look_changed.emit(event.relative)
 
-func _on_interact_pressed() -> void:
-	interact_pressed.emit()
+func _handle_touch_pressed(event: InputEventScreenTouch) -> void:
+	var point := _screen_to_camera_plane(event.position)
+	if point.distance_to(_joystick_center) <= JOYSTICK_RADIUS * _ui_scale * 1.35 and _joystick_touch == -1:
+		_joystick_touch = event.index
+		_update_joystick(event.position)
+		return
+	for key in _button_nodes.keys():
+		var center: Vector2 = _button_centers[key]
+		var radius := float(_button_radii[key]) * 1.45
+		if point.distance_to(center) <= radius:
+			_button_action(str(key))
+			if key == "flight_up" or key == "flight_down":
+				_flight_touch = event.index
+				_flight_value = 1.0 if key == "flight_up" else -1.0
+				flight_vertical_changed.emit(_flight_value)
+			return
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	if event.position.x > viewport_width * 0.43 and _look_touch == -1:
+		_look_touch = event.index
 
+func _handle_touch_released(event: InputEventScreenTouch) -> void:
+	if event.index == _joystick_touch:
+		_joystick_touch = -1
+		_joystick_knob.position = Vector3.ZERO
+		movement_changed.emit(Vector2.ZERO)
+	if event.index == _look_touch:
+		_look_touch = -1
+	if event.index == _flight_touch:
+		_flight_touch = -1
+		_flight_value = 0.0
+		flight_vertical_changed.emit(0.0)
 
-func _on_flight_vertical_changed(value: float) -> void:
-	flight_vertical_changed.emit(value)
+func _update_joystick(screen_position: Vector2) -> void:
+	var point := _screen_to_camera_plane(screen_position)
+	var offset := (point - _joystick_center).limit_length(JOYSTICK_RADIUS * _ui_scale)
+	var normalized := offset / maxf(JOYSTICK_RADIUS * _ui_scale, 0.001)
+	_joystick_knob.position = Vector3(offset.x / _ui_scale, offset.y / _ui_scale, 0.045)
+	movement_changed.emit(normalized)
 
-
-func _on_attack_pressed() -> void:
-	attack_pressed.emit()
-
-
-func _on_skill_one_pressed() -> void:
-	skill_one_pressed.emit()
-
-
-func _on_skill_two_pressed() -> void:
-	skill_two_pressed.emit()
-
-
-func _on_dodge_pressed() -> void:
-	dodge_pressed.emit()
+func _button_action(key: String) -> void:
+	match key:
+		"attack":
+			attack_pressed.emit()
+		"skill_one":
+			skill_one_pressed.emit()
+		"skill_two":
+			skill_two_pressed.emit()
+		"dodge":
+			dodge_pressed.emit()
+		"jump":
+			jump_pressed.emit()
+		"interact":
+			interact_pressed.emit()
+		"camera":
+			camera_toggle_pressed.emit()

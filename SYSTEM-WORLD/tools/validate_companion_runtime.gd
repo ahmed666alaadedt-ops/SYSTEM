@@ -29,21 +29,24 @@ func _run_validation() -> void:
 	if manager.get_node_or_null("SYSTEM_Miyar") != null or manager.get_node_or_null("SYSTEM_Adam") != null:
 		_fail("A Miyar/Adam follower model was mounted under the assistant manager")
 		return
-	var layer := manager.get_node_or_null("SYSTEMCompanionInterface") as CanvasLayer
-	if layer == null:
-		_fail("The interface-only assistant panel is missing")
+	var panel := manager.get_node_or_null("SYSTEMCompanionInterface") as Node3D
+	if panel == null:
+		_fail("The spatial 3D interface-only assistant panel is missing")
 		return
-	var miyar_button := layer.find_child("MiyarAssistantButton", true, false) as Button
-	var adam_button := layer.find_child("AdamAssistantButton", true, false) as Button
-	var dialogue := layer.find_child("AssistantDialogue", true, false) as Label
+	var miyar_button := panel.find_child("MiyarAssistantButton", true, false) as Area3D
+	var adam_button := panel.find_child("AdamAssistantButton", true, false) as Area3D
+	var dialogue := panel.find_child("AssistantDialogue3D", true, false) as Label3D
 	if miyar_button == null or adam_button == null or dialogue == null:
-		_fail("Miyar/Adam assistant controls or dialogue surface are missing")
+		_fail("Miyar/Adam 3D touch controls or Label3D dialogue surface are missing")
 		return
-	miyar_button.pressed.emit()
+	if miyar_button.get_node_or_null("TouchTarget3D") == null or adam_button.get_node_or_null("TouchTarget3D") == null:
+		_fail("Miyar/Adam spatial buttons are missing their 3D collision targets")
+		return
+	manager.call("_show_welcome", "miyar")
 	if str(manager.get("selected_assistant")) != "miyar" or not dialogue.text.begins_with("ميار:"):
 		_fail("Miyar interface selection did not open her SYSTEM explanation")
 		return
-	adam_button.pressed.emit()
+	manager.call("_show_welcome", "adam")
 	if str(manager.get("selected_assistant")) != "adam" or not dialogue.text.begins_with("آدم:"):
 		_fail("Adam interface selection did not open his SYSTEM explanation")
 		return

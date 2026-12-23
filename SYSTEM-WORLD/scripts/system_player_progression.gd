@@ -108,7 +108,10 @@ var nen_unlocked := false
 var nen_control_rank := 0
 var nen_burst_cooldown_remaining := 0.0
 var nen_button_refresh_clock := 0.0
-var nen_burst_button: Button
+var nen_burst_button: Area3D
+var _nen_burst_label: Label3D
+var _nen_burst_material: StandardMaterial3D
+var _nen_button_disabled := true
 var current_system_energy := MAX_SYSTEM_ENERGY
 var learned_system_skills: Array[String] = []
 var authorized_system_skills: Array[String] = []
@@ -167,50 +170,96 @@ func _process(delta: float) -> void:
 
 
 func _create_nen_burst_button() -> void:
-	var canvas := CanvasLayer.new()
-	canvas.name = "NenAbilityHUD"
-	canvas.layer = 30
-	var hud := Control.new()
-	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	canvas.add_child(hud)
-	nen_burst_button = Button.new()
-	nen_burst_button.name = "NenBurstButton"
-	nen_burst_button.anchor_left = 0.83
-	nen_burst_button.anchor_top = 0.82
-	nen_burst_button.anchor_right = 0.98
-	nen_burst_button.anchor_bottom = 0.96
-	nen_burst_button.offset_left = 0.0
-	nen_burst_button.offset_top = 0.0
-	nen_burst_button.offset_right = 0.0
-	nen_burst_button.offset_bottom = 0.0
-	nen_burst_button.text = "نِن"
-	nen_burst_button.pressed.connect(activate_nen_burst)
-	hud.add_child(nen_burst_button)
-	add_child(canvas)
+	call_deferred("_build_nen_burst_spatial_button")
+
+
+func _build_nen_burst_spatial_button() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not is_instance_valid(camera):
+		push_warning("SYSTEM: 3D Nen button is waiting for the gameplay camera.")
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var screen_position := Vector2(viewport_size.x * 0.50, viewport_size.y * 0.94)
+	var world_position := camera.project_position(screen_position, 1.55)
+	var local_position := camera.to_local(world_position)
+	nen_burst_button = Area3D.new()
+	nen_burst_button.name = "NenBurstButton3D"
+	nen_burst_button.position = Vector3(local_position.x, local_position.y, -1.55)
+	nen_burst_button.input_ray_pickable = true
+	camera.add_child(nen_burst_button)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.32, 0.16, 0.10)
+	collision.shape = shape
+	nen_burst_button.add_child(collision)
+	var visual := MeshInstance3D.new()
+	visual.name = "Visual"
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.15
+	mesh.bottom_radius = 0.15
+	mesh.height = 0.035
+	mesh.radial_segments = 40
+	visual.mesh = mesh
+	visual.rotation.x = PI * 0.5
+	_nen_burst_material = StandardMaterial3D.new()
+	_nen_burst_material.albedo_color = Color(0.16, 0.42, 0.62, 0.92)
+	_nen_burst_material.emission_enabled = true
+	_nen_burst_material.emission = Color(0.08, 0.38, 0.72)
+	_nen_burst_material.emission_energy_multiplier = 0.7
+	_nen_burst_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	visual.material_override = _nen_burst_material
+	nen_burst_button.add_child(visual)
+	_nen_burst_label = Label3D.new()
+	_nen_burst_label.name = "Label"
+	_nen_burst_label.text = "نِن"
+	_nen_burst_label.font_size = 16
+	_nen_burst_label.pixel_size = 0.0018
+	_nen_burst_label.position = Vector3(0, 0, 0.035)
+	_nen_burst_label.modulate = Color.WHITE
+	_nen_burst_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nen_burst_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nen_burst_button.add_child(_nen_burst_label)
+	nen_burst_button.input_event.connect(_on_nen_burst_button_input)
 	_refresh_nen_burst_button()
 
 
+func _on_nen_burst_button_input(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape_index: int) -> void:
+	if _nen_button_disabled:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		activate_nen_burst()
+	elif event is InputEventScreenTouch and event.pressed:
+		activate_nen_burst()
+
+
 func _refresh_nen_burst_button() -> void:
-	if not is_instance_valid(nen_burst_button):
+	if not is_instance_valid(nen_burst_button) or not is_instance_valid(_nen_burst_label):
 		return
 	nen_burst_button.visible = nen_unlocked
 	if not nen_unlocked:
 		return
 	if nen_control_rank < 4:
-		nen_burst_button.text = "النِن — رتبة %d/4" % nen_control_rank
-		nen_burst_button.disabled = true
+		_nen_burst_label.text = "النِن — رتبة %d/4" % nen_control_rank
+		_set_nen_button_disabled(true)
 		return
 	var active_effect: Dictionary = active_elixir_effects.get("nen_burst", {})
 	var active_remaining := float(active_effect.get("remaining_seconds", 0.0))
 	if active_remaining > 0.0:
-		nen_burst_button.text = "النِن فعال %dث" % int(ceil(active_remaining))
-		nen_burst_button.disabled = true
+		_nen_burst_label.text = "النِن فعال %dث" % int(ceil(active_remaining))
+		_set_nen_button_disabled(true)
 	elif nen_burst_cooldown_remaining > 0.0:
-		nen_burst_button.text = "النِن %dث" % int(ceil(nen_burst_cooldown_remaining))
-		nen_burst_button.disabled = true
+		_nen_burst_label.text = "النِن %dث" % int(ceil(nen_burst_cooldown_remaining))
+		_set_nen_button_disabled(true)
 	else:
-		nen_burst_button.text = "تفعيل النِن"
-		nen_burst_button.disabled = false
+		_nen_burst_label.text = "تفعيل النِن"
+		_set_nen_button_disabled(false)
+
+
+func _set_nen_button_disabled(disabled: bool) -> void:
+	_nen_button_disabled = disabled
+	if is_instance_valid(_nen_burst_material):
+		_nen_burst_material.albedo_color = Color(0.16, 0.22, 0.28, 0.78) if disabled else Color(0.16, 0.52, 0.78, 0.96)
+		_nen_burst_material.emission = Color(0.04, 0.08, 0.12) if disabled else Color(0.08, 0.48, 0.95)
 
 
 func activate_nen_burst() -> Dictionary:

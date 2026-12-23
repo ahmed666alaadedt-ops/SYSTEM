@@ -5,7 +5,8 @@ on:
     paths:
       - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD/tools/**"
-      - ".github/workflows/canonical-godot-android.yml"
+      - "app/**"
+      - ".github/workflows/**"
   push:
     branches:
       - main
@@ -13,7 +14,8 @@ on:
     paths:
       - "SYSTEM-WORLD/**"
       - "SYSTEM-WORLD/tools/**"
-      - ".github/workflows/canonical-godot-android.yml"
+      - "app/**"
+      - ".github/workflows/**"
   workflow_dispatch:
   workflow_run:
     workflows:
@@ -176,20 +178,46 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Create temporary Android debug signing key
+      - name: Configure stable owner-managed Android debug signing key
         shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.SYSTEM_ANDROID_DEBUG_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SYSTEM_ANDROID_DEBUG_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/system-world-debug.keystore" \
-            -storetype JKS \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=SYSTEM WORLD,C=US"
-          echo "GODOT_DEBUG_KEYSTORE=$RUNNER_TEMP/system-world-debug.keystore" >> "$GITHUB_ENV"
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/system-world-debug.keystore"
+          if [[ -n "${KEYSTORE_BASE64}" && -n "${STORE_PASSWORD}" && -n "${KEY_ALIAS}" && -n "${KEY_PASSWORD}" ]]; then
+            if [[ "$STORE_PASSWORD" != "$KEY_PASSWORD" ]]; then
+              echo "::error::Godot Android export requires the keystore and key passwords to match. Use the same password for both secrets."
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            test -s "$KEYSTORE"
+            echo "Stable owner-managed Android signing key configured; package identity and APK signature are verified before upload."
+          else
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storetype JKS \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=SYSTEM WORLD,C=US"
+            echo "::warning::Stable Android signing secrets are not configured. This standalone APK uses an ephemeral CI debug key and will not update-install over APKs signed by another CI run."
+            STORE_PASSWORD="android"
+            KEY_ALIAS="androiddebugkey"
+            KEY_PASSWORD="android"
+          fi
+          {
+            echo "GODOT_DEBUG_KEYSTORE=$KEYSTORE"
+            echo "GODOT_DEBUG_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "GODOT_DEBUG_KEY_ALIAS=$KEY_ALIAS"
+            echo "GODOT_DEBUG_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Configure temporary Android export signing
         shell: bash
@@ -205,8 +233,8 @@ jobs:
           text = preset.read_text(encoding="utf-8")
           values = {
               'keystore/debug=""': f'keystore/debug="{key}"',
-              'keystore/debug_user=""': 'keystore/debug_user="androiddebugkey"',
-              'keystore/debug_password=""': 'keystore/debug_password="android"',
+              'keystore/debug_user=""': f'keystore/debug_user="{os.environ["GODOT_DEBUG_KEY_ALIAS"]}"',
+              'keystore/debug_password=""': f'keystore/debug_password="{os.environ["GODOT_DEBUG_KEY_PASSWORD"]}"',
           }
           for old, new in values.items():
               if old not in text:
@@ -322,9 +350,19 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" \
             "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          test -s "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          ls -lh "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          sha256sum "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+          APK="$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n1)"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          PACKAGE_NAME="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
+          test "$PACKAGE_NAME" = "com.system.world"
+          echo "Verified standalone Godot package: $PACKAGE_NAME"
+          "$APKSIGNER" verify --print-certs "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
       - name: Upload canonical Godot APK
         uses: actions/upload-artifact@v4

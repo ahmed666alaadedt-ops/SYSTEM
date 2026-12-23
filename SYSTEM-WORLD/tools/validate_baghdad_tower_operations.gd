@@ -220,6 +220,22 @@ func _run() -> void:
 		_fail("Operations manager did not resolve all six managed facilities (five Baghdad towers plus the independent Power Tower).")
 		return
 	operations.call("open_tower", "hunter_association_tower_baghdad")
+	await process_frame
+	var legacy_operations_layer := operations.get("ui_layer") as CanvasLayer
+	var spatial_operations_mirror := operations.get("spatial_ui_mirror") as Node
+	var spatial_operations_root := spatial_operations_mirror.call("get_spatial_root") as Node3D if spatial_operations_mirror != null else null
+	if legacy_operations_layer == null or legacy_operations_layer.visible:
+		_fail("Baghdad tower operations still exposes its legacy 2D CanvasLayer.")
+		return
+	if spatial_operations_root == null or spatial_operations_root.get_node_or_null("TowerOperationsPanelMesh3D") == null:
+		_fail("Baghdad tower operations did not create its visible spatial 3D panel.")
+		return
+	if spatial_operations_root.find_children("*", "Label3D", true, false).is_empty() or spatial_operations_root.find_children("*", "Area3D", true, false).is_empty():
+		_fail("Baghdad tower operations 3D panel is missing spatial text or touch buttons.")
+		return
+	if not spatial_operations_root.find_children("*", "Control", true, false).is_empty() or not spatial_operations_root.find_children("*", "CanvasLayer", true, false).is_empty():
+		_fail("Baghdad tower operations spatial display contains visible 2D UI nodes.")
+		return
 	if operations.find_child("HunterRankBoardButton", true, false) == null:
 		_fail("Hunter Association lobby menu is missing the hunter rank board entry.")
 		return
@@ -2556,15 +2572,16 @@ func _run() -> void:
 	pilot_progression.set("active_elixir_effects", clean_effects)
 	pilot_progression.call("_refresh_nen_burst_button")
 	var nen_burst_result: Dictionary = combat_system.call("skill_one")
-	var nen_button: Button = pilot_progression.get("nen_burst_button") as Button
+	var nen_button: Area3D = pilot_progression.get("nen_burst_button") as Area3D
+	var nen_button_label: Label3D = nen_button.get_node_or_null("Label") as Label3D if nen_button != null else null
 	if not bool(nen_burst_result.get("success", false)):
 		_fail("Mobile Nen Burst skill activation failed: " + str(nen_burst_result))
 		return
 	if not pilot_progression.get("active_elixir_effects").has("nen_burst"):
 		_fail("Mobile Nen Burst did not apply its timed combat effect.")
 		return
-	if nen_button == null or not nen_button.visible:
-		_fail("Mobile Nen Burst did not expose its cooldown HUD button.")
+	if nen_button == null or not nen_button.visible or nen_button_label == null or not nen_button_label.text.contains("النِن"):
+		_fail("Mobile Nen Burst did not expose its spatial 3D cooldown control.")
 		return
 	await create_timer(0.85).timeout
 	var charged_result: Dictionary = combat_system.call("skill_two")

@@ -32,9 +32,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             SystemStartupGate {
                 SystemAccountGate { account ->
-                    SystemMiyarGuideGate {
-                        SystemApp(account)
-                    }
+                    // SystemMiyarGuideGate remains in the project as legacy UI;
+                    // the 3D Miyar/Adam guide now lives inside the Godot world.
+                    SystemGodotLaunchGate(account.userId)
                 }
             }
         }

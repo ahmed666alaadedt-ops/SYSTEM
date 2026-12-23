@@ -1,5 +1,6 @@
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
     id("com.android.application")
@@ -16,8 +17,14 @@ android {
         applicationId = "com.system.irtqaa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+
+        // The acceptance device is HONOR 50 (arm64); keep the single test APK lean.
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+
+        versionCode = 2
+        versionName = "1.1-preview"
     }
 
     // Godot AARs can be added after exporting the canonical project.
@@ -27,11 +34,55 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    signingConfigs {
+        create("systemCiDebug") {
+            val keystorePath = System.getenv("SYSTEM_ANDROID_DEBUG_KEYSTORE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SYSTEM_ANDROID_DEBUG_STORE_PASSWORD")
+                keyAlias = System.getenv("SYSTEM_ANDROID_DEBUG_KEY_ALIAS")
+                keyPassword = System.getenv("SYSTEM_ANDROID_DEBUG_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Install the verification build beside the existing SYSTEM app.
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-side-by-side"
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "true")
+            // Use the same owner-controlled CI key for every preview build when configured.
+            if (!System.getenv("SYSTEM_ANDROID_DEBUG_KEYSTORE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("systemCiDebug")
+            }
+        }
+        release {
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "false")
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+googleServices {
+    // The isolated preview package is intentionally guest-only and has no
+    // separate Firebase Android app registration yet.
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
+}
+
+// The side-by-side debug preview uses the guest-only account path. It has a
+// distinct application ID and intentionally has no Firebase Android client.
+// Keep Firebase enabled for the normal release variant.
+tasks.configureEach {
+    if (name == "processDebugGoogleServices") {
+        enabled = false
     }
 }
 
