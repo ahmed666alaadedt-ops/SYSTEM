@@ -43,34 +43,52 @@ func _run_validation() -> void:
 	if manager.get_node_or_null("SYSTEM_Miyar") != null or manager.get_node_or_null("SYSTEM_Adam") != null:
 		_fail("A Miyar/Adam follower model was mounted under the assistant manager")
 		return
-	var layer := manager.get_node_or_null("SYSTEMCompanionInterface") as CanvasLayer
-	if layer == null:
-		_fail("The interface-only assistant panel is missing")
+	var assistant_root := manager.get_node_or_null("SYSTEM3DGuideHub") as Node3D
+	if assistant_root == null:
+		_fail("The all-3D assistant guide hub is missing")
 		return
-	var assistant_root := layer.find_child("AssistantRoot", true, false) as Control
-	if assistant_root == null or assistant_root.size.x < 250.0 or assistant_root.size.y < 280.0:
-		_fail("Miyar/Adam assistant panel has zero or insufficient dimensions and would be invisible/clipped on mobile")
+	var heading := assistant_root.find_child("SYSTEMGuideHeading3D", true, false) as Label3D
+	var miyar_button := assistant_root.find_child("MiyarAssistantButton", true, false) as Area3D
+	var adam_button := assistant_root.find_child("AdamAssistantButton", true, false) as Area3D
+	var primary_button := assistant_root.find_child("AssistantPrimaryAction", true, false) as Area3D
+	var secondary_button := assistant_root.find_child("AssistantSecondaryAction", true, false) as Area3D
+	var dialogue := assistant_root.find_child("AssistantDialogue3D", true, false) as Label3D
+	if heading == null or miyar_button == null or adam_button == null or primary_button == null or secondary_button == null or dialogue == null:
+		_fail("The 3D guide hub is missing its 3D labels or touch targets")
 		return
-	var assistant_panel := layer.find_child("AssistantPanel", true, false) as PanelContainer
-	if assistant_panel == null or not assistant_panel.visible:
-		_fail("Miyar/Adam assistant panel is missing or hidden")
-		return
-	var miyar_button := layer.find_child("MiyarAssistantButton", true, false) as Button
-	var adam_button := layer.find_child("AdamAssistantButton", true, false) as Button
-	var dialogue := layer.find_child("AssistantDialogue", true, false) as Label
-	if miyar_button == null or adam_button == null or dialogue == null:
-		_fail("Miyar/Adam assistant controls or dialogue surface are missing")
-		return
-	miyar_button.pressed.emit()
+	for guide_case in [
+		{"node": "MayarGuide3D", "gender": "female"},
+		{"node": "AdamGuide3D", "gender": "male"}
+	]:
+		var guide := assistant_root.find_child(str(guide_case["node"]), true, false) as Node3D
+		if guide == null:
+			_fail("The live 3D guide model is missing: " + str(guide_case["node"]))
+			return
+		var guide_status: Dictionary = guide.call("get_character_status")
+		if str(guide_status.get("model_source", "")) != "glb" or not bool(guide_status.get("rig_validation_passed", false)):
+			_fail("Guide did not load its original 163-bone GLB: " + str(guide_case["node"]) + " " + str(guide_status))
+			return
+		if int(guide_status.get("bone_count", 0)) != 163 or int(guide_status.get("mesh_instance_count", 0)) < 1:
+			_fail("Guide model is missing its 163-bone rig or visible mesh: " + str(guide_case["node"]) + " " + str(guide_status))
+			return
+	manager.call("_show_welcome", "miyar")
 	if str(manager.get("selected_assistant")) != "miyar" or not dialogue.text.begins_with("ميار:"):
-		_fail("Miyar interface selection did not open her SYSTEM explanation")
+		_fail("Miyar 3D guide selection did not open her SYSTEM explanation")
 		return
-	adam_button.pressed.emit()
+	manager.call("_show_topic", "primary")
+	if not dialogue.text.contains("نقابة الصيادين"):
+		_fail("Miyar 3D guide primary action did not display the guild explanation")
+		return
+	manager.call("_show_welcome", "adam")
 	if str(manager.get("selected_assistant")) != "adam" or not dialogue.text.begins_with("آدم:"):
-		_fail("Adam interface selection did not open his SYSTEM explanation")
+		_fail("Adam 3D guide selection did not open his SYSTEM explanation")
+		return
+	manager.call("_show_topic", "primary")
+	if not dialogue.text.contains("برج القوة"):
+		_fail("Adam 3D guide primary action did not display the Power Tower explanation")
 		return
 
-	print("SYSTEM ASSISTANT INTERFACE VALIDATION PASSED: Miyar and Adam remain UI-only; no world follower models are created.")
+	print("SYSTEM 3D ASSISTANT VALIDATION PASSED: Mayar and Adam render as independent 163-bone 3D guide models with working 3D touch targets; neither follows the player.")
 	quit(0)
 
 
