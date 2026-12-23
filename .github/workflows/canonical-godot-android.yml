@@ -195,7 +195,7 @@ jobs:
             fi
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
             test -s "$KEYSTORE"
-            echo "Stable owner-managed Android signing key configured."
+            echo "Stable owner-managed Android signing key configured; package identity and APK signature are verified before upload."
           else
             keytool -genkeypair -v \
               -keystore "$KEYSTORE" \
