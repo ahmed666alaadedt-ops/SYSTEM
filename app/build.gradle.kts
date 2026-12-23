@@ -37,12 +37,28 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("systemCiDebug") {
+            val keystorePath = System.getenv("SYSTEM_ANDROID_DEBUG_KEYSTORE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SYSTEM_ANDROID_DEBUG_STORE_PASSWORD")
+                keyAlias = System.getenv("SYSTEM_ANDROID_DEBUG_KEY_ALIAS")
+                keyPassword = System.getenv("SYSTEM_ANDROID_DEBUG_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Install the verification build beside the existing SYSTEM app.
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-side-by-side"
             buildConfigField("boolean", "IS_PREVIEW_BUILD", "true")
+            // Use the same owner-controlled CI key for every preview build when configured.
+            if (!System.getenv("SYSTEM_ANDROID_DEBUG_KEYSTORE").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("systemCiDebug")
+            }
         }
         release {
             buildConfigField("boolean", "IS_PREVIEW_BUILD", "false")
