@@ -59,6 +59,10 @@ func _run_validation() -> void:
 	if not get_viewport().physics_object_picking:
 		_fail("Viewport physics-object picking is disabled; 3D guide touch targets cannot receive taps")
 		return
+	for touch_target in [miyar_button, adam_button, primary_button, secondary_button]:
+		if touch_target.get_signal_connection_list("input_event").is_empty():
+			_fail("A 3D guide touch target has no input-event callback: " + touch_target.name)
+			return
 	for guide_case in [
 		{"node": "MayarGuide3D", "gender": "female"},
 		{"node": "AdamGuide3D", "gender": "male"}
