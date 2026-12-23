@@ -150,7 +150,7 @@ jobs:
               echo "SYSTEM_ANDROID_DEBUG_KEY_ALIAS=$KEY_ALIAS"
               echo "SYSTEM_ANDROID_DEBUG_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
-            echo "Stable owner-managed Android signing key configured."
+            echo "Stable owner-managed Android signing key configured; package identity and APK signature are verified before upload."
           else
             echo "::warning::Stable Android signing secrets are not configured. This APK uses an ephemeral CI debug key and will not update-install over APKs signed by another CI run."
           fi
