@@ -20,6 +20,32 @@ func _run_validation() -> void:
 	await process_frame
 	await process_frame
 
+	var portal_menu := scene.get_node_or_null("WorldPortalMenu")
+	if not portal_menu is Node3D or not portal_menu.has_method("_input"):
+		_fail("World portal menu is not a spatial 3D interface")
+		return
+	var portal_interface := scene.find_child("WorldPortalSpatialInterface", true, false) as Node3D
+	if portal_interface == null:
+		_fail("Spatial 3D world portal interface did not attach to the gameplay camera")
+		return
+	var portal_touch := portal_interface.find_child("WorldPortalTouchArea3D", true, false) as Area3D
+	if portal_touch == null or not portal_touch.input_ray_pickable:
+		_fail("World portal 3D touch target is missing or not pickable")
+		return
+
+	var guild_menu := scene.get_node_or_null("HunterGuildMenu")
+	if not guild_menu is Node3D:
+		_fail("Hunter Guild menu is still mounted as a 2D CanvasLayer")
+		return
+	var guild_interface := scene.find_child("HunterGuildSpatialInterface", true, false) as Node3D
+	if guild_interface == null:
+		_fail("Hunter Guild spatial kiosk did not attach to the gameplay camera")
+		return
+	var guild_launcher := guild_interface.find_child("HunterGuildLauncher3D", true, false) as Area3D
+	if guild_launcher == null or guild_launcher.get_signal_connection_list("input_event").is_empty():
+		_fail("Hunter Guild 3D launcher has no working touch-event connection")
+		return
+
 	var adam_ok: bool = await _validate_adam_163_rig()
 	if not adam_ok:
 		return
