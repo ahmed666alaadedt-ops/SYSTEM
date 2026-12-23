@@ -61,6 +61,15 @@ googleServices {
     missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
+// The side-by-side debug preview uses the guest-only account path. It has a
+// distinct application ID and intentionally has no Firebase Android client.
+// Keep Firebase enabled for the normal release variant.
+tasks.configureEach {
+    if (name == "processDebugGoogleServices") {
+        enabled = false
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
