@@ -189,6 +189,10 @@ jobs:
           set -euo pipefail
           KEYSTORE="$RUNNER_TEMP/system-world-debug.keystore"
           if [[ -n "${KEYSTORE_BASE64}" && -n "${STORE_PASSWORD}" && -n "${KEY_ALIAS}" && -n "${KEY_PASSWORD}" ]]; then
+            if [[ "$STORE_PASSWORD" != "$KEY_PASSWORD" ]]; then
+              echo "::error::Godot Android export requires the keystore and key passwords to match. Use the same password for both secrets."
+              exit 1
+            fi
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
             test -s "$KEYSTORE"
             echo "Stable owner-managed Android signing key configured."
@@ -346,9 +350,19 @@ jobs:
           "$GODOT" --headless --path "$PROJECT" \
             --export-debug "SYSTEM WORLD Android" \
             "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          test -s "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          ls -lh "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
-          sha256sum "$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+          APK="$RUNNER_TEMP/system-world-export/SYSTEM-WORLD-debug.apk"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          AAPT="$(find "$SDK_ROOT/build-tools" -type f -name aapt | sort -V | tail -n1)"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n1)"
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          PACKAGE_NAME="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n1)"
+          test "$PACKAGE_NAME" = "com.system.world"
+          echo "Verified standalone Godot package: $PACKAGE_NAME"
+          "$APKSIGNER" verify --print-certs "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
       - name: Upload canonical Godot APK
         uses: actions/upload-artifact@v4
