@@ -20,7 +20,7 @@ var combat_intensity := 0.0
 
 var category_buses := {
 	"music": "Music",
-	"combat": "Music",
+	"combat": "SFX",
 	"effects": "SFX",
 	"animals": "SFX",
 	"monsters": "SFX",

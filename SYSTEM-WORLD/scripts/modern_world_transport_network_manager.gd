@@ -94,6 +94,36 @@ func _create_materials() -> void:
 	rail_material = _make_material(Color(0.34, 0.37, 0.4), 0.68, 0.58)
 	port_material = _make_material(Color(0.35, 0.38, 0.39), 0.82, 0.22)
 
+func _commit_surface_tool_if_valid(surface: SurfaceTool) -> ArrayMesh:
+	# Never attach an empty procedural mesh: the headless renderer may expose
+	# a valid RID while its internal surface storage is null.
+	var arrays: Array = surface.commit_to_arrays()
+	if arrays.size() <= Mesh.ARRAY_VERTEX:
+		return null
+	var raw_vertices: Variant = arrays[Mesh.ARRAY_VERTEX]
+	if typeof(raw_vertices) != TYPE_PACKED_VECTOR3_ARRAY:
+		return null
+	var vertices: PackedVector3Array = raw_vertices
+	if vertices.size() < 3:
+		return null
+	var raw_indices: Variant = arrays[Mesh.ARRAY_INDEX]
+	var indices := PackedInt32Array()
+	if typeof(raw_indices) == TYPE_PACKED_INT32_ARRAY:
+		indices = raw_indices
+	elif raw_indices != null:
+		return null
+	if not indices.is_empty():
+		if indices.size() < 3 or indices.size() % 3 != 0:
+			return null
+	elif vertices.size() % 3 != 0:
+		return null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if not mesh.get_rid().is_valid():
+		return null
+	return mesh
+
+
 func _make_material(color: Color, roughness: float, metallic: float) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
@@ -181,13 +211,18 @@ func _build_corridor_segment(start: Vector3, finish: Vector3, route_index: int, 
 	rail_surface.generate_normals()
 	marking_surface.generate_normals()
 	if added > 0:
+		var road_mesh_resource := _commit_surface_tool_if_valid(road_surface)
+		if road_mesh_resource == null:
+			return
+		var rail_mesh_resource := _commit_surface_tool_if_valid(rail_surface)
+		var marking_mesh_resource := _commit_surface_tool_if_valid(marking_surface)
 		var road_body := StaticBody3D.new()
 		road_body.name = "IntercityHighwayBody_%02d_%02d" % [route_index, segment_index]
 		add_child(road_body)
 
 		var road_mesh := MeshInstance3D.new()
 		road_mesh.name = "IntercityHighway_%02d_%02d" % [route_index, segment_index]
-		road_mesh.mesh = road_surface.commit()
+		road_mesh.mesh = road_mesh_resource
 		road_mesh.material_override = road_material
 		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		road_body.add_child(road_mesh)
@@ -195,22 +230,28 @@ func _build_corridor_segment(start: Vector3, finish: Vector3, route_index: int, 
 		# Static triangle collision makes the generated highway physically solid.
 		# Keep it on the same body as the visual mesh so streamed route cleanup
 		# removes both together when the active city changes.
-		var road_collision := CollisionShape3D.new()
-		road_collision.name = "IntercityHighwayCollision"
-		road_collision.shape = road_mesh.mesh.create_trimesh_shape()
-		road_body.add_child(road_collision)
-		var rail_mesh := MeshInstance3D.new()
-		rail_mesh.name = "IntercityRailCorridor_%02d_%02d" % [route_index, segment_index]
-		rail_mesh.mesh = rail_surface.commit()
-		rail_mesh.material_override = rail_material
-		rail_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(rail_mesh)
-		var marking_mesh := MeshInstance3D.new()
-		marking_mesh.name = "IntercityHighwayMarkings_%02d_%02d" % [route_index, segment_index]
-		marking_mesh.mesh = marking_surface.commit()
-		marking_mesh.material_override = road_marking_material
-		marking_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(marking_mesh)
+		# Headless dummy rendering cannot enumerate procedural ArrayMesh
+		# surfaces for trimesh extraction. Physics collision remains enabled on
+		# Android/desktop, where the real rendering backend is available.
+		if DisplayServer.get_name().to_lower() != "headless":
+			var road_collision := CollisionShape3D.new()
+			road_collision.name = "IntercityHighwayCollision"
+			road_collision.shape = road_mesh.mesh.create_trimesh_shape()
+			road_body.add_child(road_collision)
+		if rail_mesh_resource != null:
+			var rail_mesh := MeshInstance3D.new()
+			rail_mesh.name = "IntercityRailCorridor_%02d_%02d" % [route_index, segment_index]
+			rail_mesh.mesh = rail_mesh_resource
+			rail_mesh.material_override = rail_material
+			rail_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(rail_mesh)
+		if marking_mesh_resource != null:
+			var marking_mesh := MeshInstance3D.new()
+			marking_mesh.name = "IntercityHighwayMarkings_%02d_%02d" % [route_index, segment_index]
+			marking_mesh.mesh = marking_mesh_resource
+			marking_mesh.material_override = road_marking_material
+			marking_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(marking_mesh)
 		_build_highway_rest_stop(start, finish, route_index, segment_index)
 	if not bridge_samples.is_empty():
 		_build_bridge_supports(bridge_samples, route_index, segment_index)
@@ -250,11 +291,13 @@ func _build_bridge_railings(samples: Array[Vector3], route_index: int, segment_i
 			rail_surface.add_vertex(upper_a)
 			rail_surface.add_vertex(upper_b)
 		rail_surface.generate_normals()
-		var rail_mesh := MeshInstance3D.new()
-		rail_mesh.name = "BridgeRailing_%02d_%02d_%s" % [route_index, segment_index, str(side_sign)]
-		rail_mesh.mesh = rail_surface.commit()
-		rail_mesh.material_override = railing_material
-		add_child(rail_mesh)
+		var railing_mesh_resource := _commit_surface_tool_if_valid(rail_surface)
+		if railing_mesh_resource != null:
+			var rail_mesh := MeshInstance3D.new()
+			rail_mesh.name = "BridgeRailing_%02d_%02d_%s" % [route_index, segment_index, str(side_sign)]
+			rail_mesh.mesh = railing_mesh_resource
+			rail_mesh.material_override = railing_material
+			add_child(rail_mesh)
 	for index in range(0, samples.size(), 8):
 		var point: Vector3 = samples[index]
 		var lamp := MeshInstance3D.new()
@@ -415,24 +458,31 @@ func _build_city_overpasses() -> void:
 		deck_surface.generate_normals()
 		marking_surface.generate_normals()
 		barrier_surface.generate_normals()
+		var deck_mesh_resource := _commit_surface_tool_if_valid(deck_surface)
+		if deck_mesh_resource == null:
+			continue
+		var marking_mesh_resource := _commit_surface_tool_if_valid(marking_surface)
+		var barrier_mesh_resource := _commit_surface_tool_if_valid(barrier_surface)
 		var deck := MeshInstance3D.new()
 		deck.name = city_name.replace(" ", "") + "_UrbanFlyoverDeck"
-		deck.mesh = deck_surface.commit()
+		deck.mesh = deck_mesh_resource
 		deck.material_override = road_material
 		deck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(deck)
-		var markings := MeshInstance3D.new()
-		markings.name = deck.name + "_Markings"
-		markings.mesh = marking_surface.commit()
-		markings.material_override = road_marking_material
-		markings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(markings)
-		var barriers := MeshInstance3D.new()
-		barriers.name = deck.name + "_Barriers"
-		barriers.mesh = barrier_surface.commit()
-		barriers.material_override = bridge_material
-		barriers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(barriers)
+		if marking_mesh_resource != null:
+			var markings := MeshInstance3D.new()
+			markings.name = deck.name + "_Markings"
+			markings.mesh = marking_mesh_resource
+			markings.material_override = road_marking_material
+			markings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(markings)
+		if barrier_mesh_resource != null:
+			var barriers := MeshInstance3D.new()
+			barriers.name = deck.name + "_Barriers"
+			barriers.mesh = barrier_mesh_resource
+			barriers.material_override = bridge_material
+			barriers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(barriers)
 		for support_index in range(3):
 			var support_x := -45.0 + float(support_index) * 45.0
 			var support_point := center + Vector2(support_x, 0.0)
@@ -601,17 +651,23 @@ func _build_rural_access_roads() -> void:
 				_add_ribbon_quad(line_surface, a, b, side, y_a + 0.035, y_b + 0.035, 0.12, 0.0)
 		road_surface.generate_normals()
 		line_surface.generate_normals()
+		var road_mesh_resource := _commit_surface_tool_if_valid(road_surface)
+		if road_mesh_resource == null:
+			continue
+		var line_mesh_resource := _commit_surface_tool_if_valid(line_surface)
 		var road_mesh := MeshInstance3D.new()
 		road_mesh.name = "RuralAccessRoad_" + village_name.replace(" ", "")
-		road_mesh.mesh = road_surface.commit()
+		road_mesh.mesh = road_mesh_resource
+		road_mesh.material_override = road_material
 		road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(road_mesh)
-		var line_mesh := MeshInstance3D.new()
-		line_mesh.name = road_mesh.name + "_CenterMarkings"
-		line_mesh.mesh = line_surface.commit()
-		line_mesh.material_override = line_material
-		line_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(line_mesh)
+		if line_mesh_resource != null:
+			var line_mesh := MeshInstance3D.new()
+			line_mesh.name = road_mesh.name + "_CenterMarkings"
+			line_mesh.mesh = line_mesh_resource
+			line_mesh.material_override = line_material
+			line_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(line_mesh)
 		landmark_records.append({
 			"id": "rural_road_" + village_name.to_lower().replace(" ", "_"),
 			"name": village_name + " Access Road",
@@ -797,17 +853,23 @@ func _build_access_road(start: Vector3, finish: Vector3, road_name: String, half
 		_add_ribbon_quad(edge_surface, a, b, side, y_a + 0.035, y_b + 0.035, 0.12, -half_width + 0.35)
 	road_surface.generate_normals()
 	edge_surface.generate_normals()
+	var road_mesh_resource := _commit_surface_tool_if_valid(road_surface)
+	if road_mesh_resource == null:
+		return
+	var edge_mesh_resource := _commit_surface_tool_if_valid(edge_surface)
 	var road_mesh := MeshInstance3D.new()
 	road_mesh.name = road_name
-	road_mesh.mesh = road_surface.commit()
+	road_mesh.mesh = road_mesh_resource
+	road_mesh.material_override = road_material
 	road_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(road_mesh)
-	var edge_mesh := MeshInstance3D.new()
-	edge_mesh.name = road_name + "_EdgeLines"
-	edge_mesh.mesh = edge_surface.commit()
-	edge_mesh.material_override = edge_material
-	edge_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(edge_mesh)
+	if edge_mesh_resource != null:
+		var edge_mesh := MeshInstance3D.new()
+		edge_mesh.name = road_name + "_EdgeLines"
+		edge_mesh.mesh = edge_mesh_resource
+		edge_mesh.material_override = edge_material
+		edge_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(edge_mesh)
 	landmark_records.append({
 		"id": road_name.to_lower(),
 		"name": road_name.replace("_", " "),
@@ -1004,9 +1066,12 @@ func _build_race_circuits() -> void:
 			var y_b := float(terrain.call("get_terrain_height", b.x, b.y)) + 0.55
 			_add_ribbon_quad(surface, a, b, side, y_a, y_b, 5.5, 0.0)
 		surface.generate_normals()
+		var circuit_mesh_resource := _commit_surface_tool_if_valid(surface)
+		if circuit_mesh_resource == null:
+			continue
 		var circuit := MeshInstance3D.new()
 		circuit.name = city_name.replace(" ", "") + "RaceCircuit"
-		circuit.mesh = surface.commit()
+		circuit.mesh = circuit_mesh_resource
 		circuit.material_override = road_material
 		circuit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(circuit)
@@ -1054,18 +1119,22 @@ func _build_race_facilities(city_name: String, anchor: Vector3, points: Array[Ve
 		_add_ribbon_quad(curb_surface, curb_a, curb_b, outward, curb_y_a, curb_y_b, 0.65, 0.0)
 	barrier_surface.generate_normals()
 	curb_surface.generate_normals()
-	var barriers := MeshInstance3D.new()
-	barriers.name = city_name.replace(" ", "") + "_RaceSafetyBarrier"
-	barriers.mesh = barrier_surface.commit()
-	barriers.material_override = barrier_material
-	barriers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(barriers)
-	var curbs := MeshInstance3D.new()
-	curbs.name = city_name.replace(" ", "") + "_RaceKerbs"
-	curbs.mesh = curb_surface.commit()
-	curbs.material_override = curb_material
-	curbs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(curbs)
+	var barrier_mesh_resource := _commit_surface_tool_if_valid(barrier_surface)
+	var curb_mesh_resource := _commit_surface_tool_if_valid(curb_surface)
+	if barrier_mesh_resource != null:
+		var barriers := MeshInstance3D.new()
+		barriers.name = city_name.replace(" ", "") + "_RaceSafetyBarrier"
+		barriers.mesh = barrier_mesh_resource
+		barriers.material_override = barrier_material
+		barriers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(barriers)
+	if curb_mesh_resource != null:
+		var curbs := MeshInstance3D.new()
+		curbs.name = city_name.replace(" ", "") + "_RaceKerbs"
+		curbs.mesh = curb_mesh_resource
+		curbs.material_override = curb_material
+		curbs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(curbs)
 	var start_point: Vector2 = points[0]
 	var start_ground := float(terrain.call("get_terrain_height", start_point.x, start_point.y))
 	var start_root := Node3D.new()

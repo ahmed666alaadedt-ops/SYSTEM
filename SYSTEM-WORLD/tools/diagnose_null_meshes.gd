@@ -12,6 +12,7 @@ func _count_meshes(start: Node) -> int:
 			pending.append(child)
 	return count
 
+
 func _initialize() -> void:
 	node_added.connect(_on_diagnostic_node_added)
 	call_deferred("_run_diagnostic")
@@ -46,6 +47,8 @@ func _run_diagnostic() -> void:
 	var invalid_multimesh_mesh_rid_paths: Array[String] = []
 	var mesh_count := 0
 	var multimesh_count := 0
+	var multimesh_total_instances := 0
+	var mesh_resource_classes: Dictionary = {}
 	while not pending.is_empty():
 		var node: Node = pending.pop_back()
 		if node is MeshInstance3D:
@@ -55,6 +58,9 @@ func _run_diagnostic() -> void:
 				null_mesh_paths.append(str(mesh_instance.get_path()))
 			elif not mesh_instance.mesh.get_rid().is_valid():
 				invalid_mesh_rid_paths.append(str(mesh_instance.get_path()))
+			else:
+				var mesh_class := mesh_instance.mesh.get_class()
+				mesh_resource_classes[mesh_class] = int(mesh_resource_classes.get(mesh_class, 0)) + 1
 		if node is MultiMeshInstance3D:
 			multimesh_count += 1
 			var multimesh_instance := node as MultiMeshInstance3D
@@ -62,8 +68,16 @@ func _run_diagnostic() -> void:
 				null_multimesh_paths.append(str(multimesh_instance.get_path()))
 			elif not multimesh_instance.multimesh.mesh.get_rid().is_valid():
 				invalid_multimesh_mesh_rid_paths.append(str(multimesh_instance.get_path()))
+			else:
+				multimesh_total_instances += multimesh_instance.multimesh.instance_count
+				print("SYSTEM MULTIMESH PROBE: path=", str(multimesh_instance.get_path()),
+					" instances=", multimesh_instance.multimesh.instance_count,
+					" mesh_class=", multimesh_instance.multimesh.mesh.get_class())
 		for child in node.get_children():
 			pending.append(child)
+	for mesh_class in mesh_resource_classes.keys():
+		print("SYSTEM MESH RESOURCE CLASS: class=", mesh_class, " count=", mesh_resource_classes[mesh_class])
+	print("SYSTEM MULTIMESH SUMMARY: nodes=", multimesh_count, " total_instances=", multimesh_total_instances)
 	print("SYSTEM MESH DIAGNOSTIC: mesh_instances=", mesh_count,
 		" null_mesh_instances=", null_mesh_paths.size(),
 		" invalid_mesh_rids=", invalid_mesh_rid_paths.size(),

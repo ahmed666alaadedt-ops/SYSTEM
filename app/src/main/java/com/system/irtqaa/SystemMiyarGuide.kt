@@ -107,6 +107,13 @@ fun SystemMiyarGuideGate(
 ) {
     val context = LocalContext.current
 
+    // The verification build enters the live 3D Mayar/Adam stage directly.
+    // The legacy Compose-only tutorial is retained for the release path only.
+    if (BuildConfig.IS_PREVIEW_BUILD) {
+        content()
+        return
+    }
+
     var showGuide by remember {
         mutableStateOf(
             !context.getSharedPreferences(
@@ -252,28 +259,11 @@ private fun SystemMiyarGuideScreen(
 
             Spacer(Modifier.height(25.dp))
 
-            Box(
+            SystemCompanion3DPreview(
                 modifier = Modifier
-                    .size(112.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                cyan.copy(alpha = 0.35f),
-                                gold.copy(alpha = 0.16f),
-                                Color(0xFF101827)
-                            )
-                        ),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "م",
-                    color = gold,
-                    fontSize = 58.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
+                    .fillMaxWidth()
+                    .height(270.dp)
+            )
 
             Spacer(Modifier.height(12.dp))
 

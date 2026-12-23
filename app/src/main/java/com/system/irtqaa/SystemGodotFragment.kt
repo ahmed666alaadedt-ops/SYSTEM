@@ -19,7 +19,11 @@ class SystemGodotFragment : GodotFragment() {
             "res://main.pck",
             "--",
             "--system-world=$requestedWorld"
-        )
+        ).apply {
+            if (arguments?.getBoolean(ARG_COMPANION_PREVIEW, false) == true) {
+                add("--system-companion-preview")
+            }
+        }
     }
 
     override fun getHostPlugins(godot: Godot): Set<GodotPlugin> {
@@ -28,8 +32,12 @@ class SystemGodotFragment : GodotFragment() {
 
     companion object {
         private const val ARG_WORLD_ID = "system_godot_world_id"
+        private const val ARG_COMPANION_PREVIEW = "system_godot_companion_preview"
 
-        fun newInstance(worldId: String): SystemGodotFragment {
+        fun newInstance(
+            worldId: String,
+            companionPreview: Boolean = false
+        ): SystemGodotFragment {
             return SystemGodotFragment().apply {
                 arguments = Bundle().apply {
                     putString(
@@ -40,6 +48,7 @@ class SystemGodotFragment : GodotFragment() {
                             SystemGodotRuntimeContract.WorldId.MODERN.wireValue
                         }
                     )
+                    putBoolean(ARG_COMPANION_PREVIEW, companionPreview)
                 }
             }
         }

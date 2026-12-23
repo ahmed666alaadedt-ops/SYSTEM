@@ -15,11 +15,19 @@ func _run_validation() -> void:
 		_fail("MainScene.tscn did not instantiate as Node3D.")
 		return
 	root.add_child(main_scene)
-	for frame_index in range(14):
+	var region := main_scene.find_child("ModernWorldRegionManager", true, false) as Node3D
+	if region == null:
+		_fail("ModernWorldRegionManager was not created in the main scene.")
+		return
+	# City regions build asynchronously across multiple frames. Wait for the
+	# same completion signal used by the gameplay boot sequence before looking
+	# for streamed tower amenities; a fixed frame delay races on slower runners.
+	if not bool(region.get("initialization_complete")):
+		await region.initialization_completed
+	for frame_index in range(3):
 		await process_frame
 
-	var region := main_scene.find_child("ModernWorldRegionManager", true, false) as Node3D
-	var tower_manager := region.get_node_or_null("BaghdadTowerLandmarksManager") as Node3D if region != null else null
+	var tower_manager := region.get_node_or_null("BaghdadTowerLandmarksManager") as Node3D
 	var amenities := tower_manager.get_node_or_null("ConnectedCityPublicAmenities_Blockout") as Node3D if tower_manager != null else null
 	var district := amenities.get_node_or_null("BaghdadPublicLeisureDistrict") as Node3D if amenities != null else null
 	if district == null:

@@ -1,7 +1,7 @@
 package com.system.irtqaa
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,12 +21,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -45,6 +46,22 @@ class MainActivity : ComponentActivity() {
 fun SystemApp(account: SystemFirebaseAccount) {
     val context = LocalContext.current.applicationContext
     val userId = account.userId
+    val openModernWorld = {
+        val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+            context,
+            SystemGodotActivity::class.java,
+            SystemGodotRuntimeContract.WorldRequest(
+                worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                accountUid = userId
+            )
+        )
+        context.startActivity(
+            worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+    // The fixed 260dp desktop sidebar squeezed the entire home screen on phones.
+    // Use compact, horizontally scrollable navigation on portrait/narrow devices.
+    val isWideLayout = LocalConfiguration.current.screenWidthDp >= 700
     val today = LocalDate.now()
 
     val progressEngine = remember(context) {
@@ -95,10 +112,6 @@ fun SystemApp(account: SystemFirebaseAccount) {
         mutableStateOf("")
     }
 
-    var miyarDialog by remember {
-        mutableStateOf<String?>(null)
-    }
-
     val completedCount = tasks.count { it.isCompleted }
     val totalExperience = progressSnapshot.totalExperience
 
@@ -132,11 +145,11 @@ fun SystemApp(account: SystemFirebaseAccount) {
                         .padding(12.dp)
                 ) {
 
-                    if (
+                    if (isWideLayout && (
                         (selectedTab != 0 && selectedTab != 3) ||
                         (selectedTab == 0 &&
                             (showWorldSelection || selectedWorld.isBlank()))
-                    ) {
+                    )) {
                         // اللوحة الجانبية الثابتة
                         Column(
                             modifier = Modifier
@@ -261,6 +274,60 @@ fun SystemApp(account: SystemFirebaseAccount) {
                             .fillMaxHeight()
                             .padding(start = 8.dp)
                     ) {
+                        if (!isWideLayout) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    "الرئيسية",
+                                    "المهام",
+                                    "المستويات",
+                                    "جزيرة الطمع",
+                                    "المهمات العالمية",
+                                    "فرق اللاعبين",
+                                    "برج التحف والآثار"
+                                ).forEachIndexed { index, title ->
+                                    Button(
+                                        onClick = {
+                                            selectedTab = index
+                                            showWorldSelection = false
+                                            if (index != 0) selectedWorld = ""
+                                        },
+                                        modifier = Modifier.widthIn(min = 104.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (selectedTab == index) gold else panel,
+                                            contentColor = if (selectedTab == index) Color.Black else Color.White
+                                        ),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(title, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+                                            context,
+                                            SystemGodotActivity::class.java,
+                                            SystemGodotRuntimeContract.WorldRequest(
+                                                worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                                                accountUid = userId
+                                            )
+                                        )
+                                        context.startActivity(
+                                            worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    },
+                                    modifier = Modifier.widthIn(min = 150.dp),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("دخول العالم ثلاثي الأبعاد", fontWeight = FontWeight.Bold, maxLines = 1)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
                         when (selectedTab) {
 
                             0 -> {
@@ -270,8 +337,19 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                             showWorldSelection = false
                                         },
                                         onSelectWorld = { world ->
-                                            selectedWorld = world
+                                            val selectedWorldLabel = when (world) {
+                                                "mythology" -> "العالم التاريخي والحضارات"
+                                                "fantasy" -> "عالم الخيال"
+                                                "greed" -> "جزيرة الطمع"
+                                                else -> "العالم الحديث"
+                                            }
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "$selectedWorldLabel: ادخل إلى بغداد ثلاثية الأبعاد أولاً، ثم استخدم البوابة النجمية المخصصة داخل العالم.",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
                                             showWorldSelection = false
+                                            openModernWorld()
                                         }
                                     )
                                 } else if (selectedWorld == "mythology") {
@@ -320,12 +398,8 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         SystemMiyarWelcomeCard(
-                                            onExplainClick = {
-                                                miyarDialog = "explain"
-                                            },
-                                            onTalkClick = {
-                                                miyarDialog = "chat"
-                                            }
+                                            onExplainClick = { openModernWorld() },
+                                            onTalkClick = { openModernWorld() }
                                         )
 
                                         Spacer(Modifier.height(18.dp))
@@ -361,9 +435,7 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                         Spacer(Modifier.height(10.dp))
 
                                         SystemWorldBanner(
-                                            onClick = {
-                                                showWorldSelection = true
-                                            }
+                                            onClick = { openModernWorld() }
                                         )
                                     }
                                 }
@@ -551,47 +623,7 @@ fun SystemApp(account: SystemFirebaseAccount) {
                     }
                 }
 
-                if (miyarDialog != null) {
-                    val dialogTitle =
-                        if (miyarDialog == "explain") {
-                            "مرحباً، أنا ميار"
-                        } else {
-                            "التحدث مع ميار"
-                        }
 
-                    val dialogMessage =
-                        if (miyarDialog == "explain") {
-                            "أنا مرشدتك داخل SYSTEM. سأساعدك على فهم نظام التطور، والمهام، والمستويات، والعوالم، وكيفية استخدام التطبيق. سيتم توسيع الشرح وربطه بأقسام النظام تباعاً."
-                        } else {
-                            "واجهة المحادثة مع ميار ضمن مراحل التطوير. سيجري ربط المحادثة النصية والصوتية عندما تكتمل مكوناتها."
-                        }
-
-                    AlertDialog(
-                        onDismissRequest = {
-                            miyarDialog = null
-                        },
-                        title = {
-                            Text(
-                                dialogTitle,
-                                color = gold,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        text = {
-                            Text(dialogMessage, color = Color.White)
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    miyarDialog = null
-                                }
-                            ) {
-                                Text("حسناً", color = cyan)
-                            }
-                        },
-                        containerColor = Color(0xFF131D30)
-                    )
-                }
             }
         }
     }

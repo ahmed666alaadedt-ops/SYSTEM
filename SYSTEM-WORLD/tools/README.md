@@ -63,6 +63,20 @@ independent world identities. Keep the seed in the asset metadata so a tile can
 be regenerated. The generator enforces 16–128 terrain segments; 48 segments
 produce 4,608 terrain triangles before props and the landmark.
 
+## Character rig contract test
+
+Run the exact 163-bone acceptance test with the Godot 4.3 project:
+
+```bash
+godot --headless --path SYSTEM-WORLD --script res://tools/validate_character_rig_contract.gd
+```
+
+The test exercises the runtime character status against a single 163-bone skeleton,
+45/162/164-bone skeletons, duplicate 163-bone skeletons, and a model with no
+skeleton. Only one skeleton containing exactly 163 bones may report
+`rig_validation_passed=true` and `verified_163_bone`. This is a runtime test
+script; it is not counted as passed until the command is actually executed.
+
 ## Godot import and Android rules
 
 1. Copy or export the generated GLB into the canonical runtime project under

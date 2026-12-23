@@ -27,8 +27,16 @@ func _run_validation() -> void:
 	if not _check(main != null, "Main scene root is not Node3D."):
 		return
 	root.add_child(main)
-	for _frame in range(30):
+	# Recruitment, player, guide and tower operations are mounted by gameplay
+	# initialization after the streamed city is ready. Wait for that explicit
+	# boot state rather than sampling the scene during its lightweight stage.
+	var boot_frames := 0
+	while not bool(main.get("gameplay_initialized")) and boot_frames < 7200:
 		await process_frame
+		boot_frames += 1
+	if not bool(main.get("gameplay_initialized")):
+		_check(false, "Gameplay initialization did not complete before Hunter Tower validation timeout.")
+		return
 
 	var arrival := root.find_child("HunterTowerRecruitmentArrivalZone", true, false) as Area3D
 	var guide := root.find_child("HunterGuildGuideAtTower", true, false) as Area3D

@@ -14,23 +14,56 @@ func _initialize() -> void:
 func _on_test_node_added(node: Node) -> void:
 	if node is MeshInstance3D:
 		var mesh_instance := node as MeshInstance3D
-		if mesh_instance.mesh == null or not mesh_instance.mesh.get_rid().is_valid():
-			print("SYSTEM CHILD QA TRANSIENT MESH ISSUE: ", str(mesh_instance.get_path()))
+		var mesh_resource: Mesh = mesh_instance.mesh
+		if not is_instance_valid(mesh_resource):
+			print("SYSTEM CHILD QA TRANSIENT NULL MESH: ", str(mesh_instance.get_path()))
+		else:
+			var mesh_rid: RID = mesh_resource.get_rid()
+			if not mesh_rid.is_valid():
+				print("SYSTEM CHILD QA TRANSIENT INVALID MESH RID: ", str(mesh_instance.get_path()))
 	elif node is MultiMeshInstance3D:
 		var multi_instance := node as MultiMeshInstance3D
-		if multi_instance.multimesh == null or multi_instance.multimesh.mesh == null:
-			print("SYSTEM CHILD QA TRANSIENT MULTIMESH ISSUE: ", str(multi_instance.get_path()))
+		if not is_instance_valid(multi_instance):
+			return
+		var multi_resource: MultiMesh = multi_instance.multimesh
+		if not is_instance_valid(multi_resource):
+			print("SYSTEM CHILD QA TRANSIENT NULL MULTIMESH: ", str(multi_instance.get_path()))
+			return
+		var multi_mesh: Mesh = multi_resource.mesh
+		if not is_instance_valid(multi_mesh):
+			print("SYSTEM CHILD QA TRANSIENT NULL MULTIMESH MESH: ", str(multi_instance.get_path()))
+			return
+		var multi_mesh_rid: RID = multi_mesh.get_rid()
+		if not multi_mesh_rid.is_valid():
+			print("SYSTEM CHILD QA TRANSIENT INVALID MULTIMESH MESH RID: ", str(multi_instance.get_path()))
+
+
+func _validate_headless_character_profile(character: Node, label: String) -> bool:
+	if DisplayServer.get_name().to_lower() != "headless":
+		return true
+	if is_instance_valid(character.get("imported_model")) or is_instance_valid(character.get("fallback_model")):
+		push_error("SYSTEM CHILD QA: " + label + " unexpectedly loaded render resources in behavior-only headless mode")
+		return false
+	var render_nodes := character.find_children("*", "MeshInstance3D", true, false)
+	if not render_nodes.is_empty():
+		push_error("SYSTEM CHILD QA: " + label + " created render nodes in behavior-only headless mode")
+		return false
+	return true
 
 func _run_validation() -> void:
 	var child := CHARACTER_SCRIPT.new()
 	root.add_child(child)
 	child.call("configure", {
 		"name": "Child Safety QA",
+		"_headless_character_safety_qa": true,
 		"gender": "female",
 		"age": 10,
 		"job": "hunter",
 		"world": "fantasy"
 	}, 1)
+	if not _validate_headless_character_profile(child, "child"):
+		quit(1)
+		return
 	child.call("set_activity", "attack")
 	if str(child.get("current_activity")) != "idle":
 		push_error("SYSTEM CHILD QA: child entered an offensive combat activity")
@@ -67,7 +100,10 @@ func _run_validation() -> void:
 	root.add_child(attacker)
 	var visible_child := CHARACTER_SCRIPT.new()
 	visible_actor.add_child(visible_child)
-	visible_child.call("configure", {"name": "Visible Child QA", "age": 10, "gender": "male"}, 0)
+	visible_child.call("configure", {"name": "Visible Child QA", "age": 10, "gender": "male", "_headless_character_safety_qa": true}, 0)
+	if not _validate_headless_character_profile(visible_child, "visible child"):
+		quit(1)
+		return
 	population.set("pedestrians", {
 		"visible_child": {
 			"actor": visible_actor,
@@ -132,10 +168,14 @@ func _run_validation() -> void:
 	root.add_child(adult)
 	adult.call("configure", {
 		"name": "Adult Combat QA",
+		"_headless_character_safety_qa": true,
 		"gender": "male",
 		"age": 28,
 		"job": "hunter"
 	}, 0)
+	if not _validate_headless_character_profile(adult, "adult"):
+		quit(1)
+		return
 	adult.call("set_activity", "attack")
 	if str(adult.get("current_activity")) != "idle":
 		push_error("SYSTEM NPC QA: adult civilian NPC was allowed to initiate offensive combat")
@@ -153,7 +193,10 @@ func _run_validation() -> void:
 	population.add_child(visible_adult_actor)
 	var visible_adult := CHARACTER_SCRIPT.new()
 	visible_adult_actor.add_child(visible_adult)
-	visible_adult.call("configure", {"name": "Visible Adult QA", "age": 30, "gender": "female"}, 0)
+	visible_adult.call("configure", {"name": "Visible Adult QA", "age": 30, "gender": "female", "_headless_character_safety_qa": true}, 0)
+	if not _validate_headless_character_profile(visible_adult, "visible adult"):
+		quit(1)
+		return
 	var population_records: Dictionary = population.get("pedestrians")
 	population_records["visible_adult"] = {
 		"actor": visible_adult_actor,

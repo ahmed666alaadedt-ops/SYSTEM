@@ -48,11 +48,20 @@ func _run() -> void:
 		_fail("Main scene root is not Node3D.")
 		return
 	root.add_child(main)
-	for _frame in range(18):
+	# MainScene intentionally streams the world and initializes gameplay services
+	# asynchronously. Wait for the production boot flag instead of assuming the
+	# tower manager exists after a small fixed number of frames.
+	var operations: Node
+	for _frame in range(12000):
+		operations = main.get_node_or_null("BaghdadTowerOperationsManager")
+		if operations != null and bool(main.get("gameplay_initialized")):
+			break
 		await process_frame
-	var operations := main.get_node_or_null("BaghdadTowerOperationsManager")
 	if operations == null:
-		_fail("BaghdadTowerOperationsManager was not initialized.")
+		_fail("BaghdadTowerOperationsManager was not created before gameplay boot timed out.")
+		return
+	if not bool(main.get("gameplay_initialized")):
+		_fail("Gameplay boot did not complete before tower operations validation timed out.")
 		return
 	var player: CharacterBody3D = main.get("player") as CharacterBody3D
 	if player == null:
@@ -406,12 +415,25 @@ func _run() -> void:
 					_fail("Customer NPC has no visible character model: " + str(lobby_child.name))
 					return
 				var selected_model_path := str(customer_model.get("selected_model_path"))
-				if age_group == "child" and (not selected_model_path.contains("Child") or str(customer_model.get("age_group")) != "child"):
-					_fail("Child customer did not load a dedicated child character model: " + str(lobby_child.name))
-					return
-				if age_group == "elder" and (not selected_model_path.contains("Elder") or str(customer_model.get("age_group")) != "elder"):
-					_fail("Elderly customer did not load a dedicated elderly character model: " + str(lobby_child.name))
-					return
+				var customer_appearance: Dictionary = customer_model.get("appearance_profile")
+				var customer_gender := str(customer_appearance.get("gender", customer_appearance.get("appearance", "male"))).to_lower()
+				var customer_is_female := customer_gender in ["female", "woman", "girl", "أنثى", "بنت", "امرأة"]
+				# Adam is the shared 163-bone male master across age groups. Age is
+				# an appearance/profile variation, not a separate incompatible rig.
+				if age_group == "child":
+					if str(customer_model.get("age_group")) != "child":
+						_fail("Child customer age profile was not preserved: " + str(lobby_child.name))
+						return
+					if not customer_is_female and selected_model_path != "res://assets/characters/adam_base_male.glb":
+						_fail("Male child customer must derive from Adam's shared 163-bone master: " + str(lobby_child.name))
+						return
+				if age_group == "elder":
+					if str(customer_model.get("age_group")) != "elder":
+						_fail("Elderly customer age profile was not preserved: " + str(lobby_child.name))
+						return
+					if not customer_is_female and selected_model_path != "res://assets/characters/adam_base_male.glb":
+						_fail("Male elderly customer must derive from Adam's shared 163-bone master: " + str(lobby_child.name))
+						return
 		var expected_staff := int(expected_staff_per_tower[tower_id])
 		if visible_staff != expected_staff or uniformed_staff != expected_staff or visible_customers != 100:
 			_fail("Tower %s requires %d uniformed visible staff and 100 visible customer NPCs; found staff=%d uniformed=%d customers=%d." % [tower_id, expected_staff, visible_staff, uniformed_staff, visible_customers])

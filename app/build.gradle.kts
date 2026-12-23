@@ -1,5 +1,6 @@
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
     id("com.android.application")
@@ -16,8 +17,15 @@ android {
         applicationId = "com.system.irtqaa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1-preview"
+
+        // SYSTEM WORLD targets the owner's HONOR 50 (ARM64). Avoid packaging
+        // three unused Godot engine binaries (x86, x86_64 and armeabi-v7a)
+        // into the same universal APK.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // Godot AARs can be added after exporting the canonical project.
@@ -27,11 +35,36 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            // Keep the verification APK beside the installed SYSTEM app.
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-side-by-side"
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "true")
+        }
+        release {
+            buildConfigField("boolean", "IS_PREVIEW_BUILD", "false")
+        }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+googleServices {
+    // Preview package has no separate Firebase Android registration yet.
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
+}
+
+// Preview APK runs as a local guest; Firebase remains enabled for release.
+tasks.configureEach {
+    if (name == "processDebugGoogleServices") {
+        enabled = false
     }
 }
 

@@ -158,6 +158,10 @@ func _load_cell(cell: Vector2i) -> void:
 			var c := a + stride
 			var d := c + 1
 			indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+	# Reject degenerate cell geometry before it reaches ArrayMesh or the
+	# headless dummy renderer. Cell bounds can be clipped at world edges.
+	if vertices.size() < 3 or indices.size() < 3 or indices.size() % 3 != 0:
+		return
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -165,7 +169,9 @@ func _load_cell(cell: Vector2i) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	if indices.size() >= 3 and mesh.get_rid().is_valid():
+	if not mesh.get_rid().is_valid():
+		return
+	if indices.size() >= 3:
 		var surface_tool := SurfaceTool.new()
 		surface_tool.create_from(mesh, 0)
 		surface_tool.generate_normals()
