@@ -50,6 +50,8 @@ func _create_assistant_interface() -> void:
 	if not is_instance_valid(_camera):
 		push_warning("SYSTEM 3D guides: waiting for the gameplay camera.")
 		return
+	# Area3D touch targets rely on viewport physics-object picking.
+	get_viewport().physics_object_picking = true
 
 	_assistant_root = Node3D.new()
 	_assistant_root.name = "SYSTEM3DGuideHub"
