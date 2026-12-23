@@ -56,6 +56,9 @@ func _run_validation() -> void:
 	if heading == null or miyar_button == null or adam_button == null or primary_button == null or secondary_button == null or dialogue == null:
 		_fail("The 3D guide hub is missing its 3D labels or touch targets")
 		return
+	if not get_viewport().physics_object_picking:
+		_fail("Viewport physics-object picking is disabled; 3D guide touch targets cannot receive taps")
+		return
 	for guide_case in [
 		{"node": "MayarGuide3D", "gender": "female"},
 		{"node": "AdamGuide3D", "gender": "male"}
