@@ -107,6 +107,13 @@ fun SystemMiyarGuideGate(
 ) {
     val context = LocalContext.current
 
+    // The verification build enters the live 3D Mayar/Adam stage directly.
+    // The legacy Compose-only tutorial is retained for the release path only.
+    if (BuildConfig.IS_PREVIEW_BUILD) {
+        content()
+        return
+    }
+
     var showGuide by remember {
         mutableStateOf(
             !context.getSharedPreferences(
