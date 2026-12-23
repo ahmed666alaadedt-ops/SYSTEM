@@ -435,9 +435,7 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                         Spacer(Modifier.height(10.dp))
 
                                         SystemWorldBanner(
-                                            onClick = {
-                                                showWorldSelection = true
-                                            }
+                                            onClick = { openModernWorld() }
                                         )
                                     }
                                 }
