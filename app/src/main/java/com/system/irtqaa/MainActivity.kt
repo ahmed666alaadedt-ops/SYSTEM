@@ -328,8 +328,29 @@ fun SystemApp(account: SystemFirebaseAccount) {
                                             showWorldSelection = false
                                         },
                                         onSelectWorld = { world ->
-                                            selectedWorld = world
+                                            val selectedWorldLabel = when (world) {
+                                                "mythology" -> "العالم التاريخي والحضارات"
+                                                "fantasy" -> "عالم الخيال"
+                                                "greed" -> "جزيرة الطمع"
+                                                else -> "العالم الحديث"
+                                            }
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                "$selectedWorldLabel: ادخل إلى بغداد ثلاثية الأبعاد أولاً، ثم استخدم البوابة النجمية المخصصة داخل العالم.",
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                            val worldIntent = SystemGodotRuntimeContract.createWorldIntent(
+                                                context,
+                                                SystemGodotActivity::class.java,
+                                                SystemGodotRuntimeContract.WorldRequest(
+                                                    worldId = SystemGodotRuntimeContract.WorldId.MODERN,
+                                                    accountUid = userId
+                                                )
+                                            )
                                             showWorldSelection = false
+                                            context.startActivity(
+                                                worldIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
                                         }
                                     )
                                 } else if (selectedWorld == "mythology") {
